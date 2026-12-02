@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 280" width="360" height="280" role="img" aria-hidden="true">
+
+<defs><pattern id="elf-dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="2" fill="#E8B44F" opacity="0.25"/></pattern></defs>
+<path d="M41 216 L83 92 L176 28 L236 70 L267 125 L319 151 L298 194Z" fill="#164A35" stroke="#252525" stroke-width="7" stroke-linejoin="round"/>
+<path d="M83 92 L176 28 L162 137Z" fill="#0E3928"/>
+<path d="M41 216 L83 92 L176 28 L236 70 L267 125 L319 151 L298 194Z" fill="url(#elf-dots)"/>
+<path d="M31 204 L299 190 L327 215 L307 244 L63 254 L25 232Z" fill="#C62828" stroke="#252525" stroke-width="7" stroke-linejoin="round"/>
+<path d="M66 228 L284 214" stroke="#E8B44F" stroke-width="7" stroke-dasharray="18 12"/>
+<path d="M314 141 L338 149 L348 171 L336 193 L311 196 L294 176 L297 154Z" fill="#E8B44F" stroke="#252525" stroke-width="7" stroke-linejoin="round"/>
+<polygon points="190.0,60.0 193.7,69.9 204.3,70.4 196.0,76.9 198.8,87.1 190.0,81.3 181.2,87.1 184.0,76.9 175.7,70.4 186.3,69.9" fill="#E8B44F" stroke="#252525" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

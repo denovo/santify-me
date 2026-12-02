@@ -1,0 +1,239 @@
+import { Injectable, type WritableSignal } from '@angular/core';
+import type {
+  FaceLandmarker as MediaPipeFaceLandmarker,
+  PoseLandmarker as MediaPipePoseLandmarker,
+} from '@mediapipe/tasks-vision';
+import { deriveBodyPose, deriveFacePose } from './accessory-geometry';
+import { smoothBodyPose, smoothPose } from './smoothing';
+import { AppState } from './app-state.service';
+import type {
+  BodyPose,
+  FacePose,
+  FaceTransformMatrix,
+  Landmark,
+} from './tracking.types';
+
+type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
+
+@Injectable({ providedIn: 'root' })
+export class FaceTracker {
+  private landmarker: MediaPipeFaceLandmarker | null = null;
+  private bodyLandmarker: MediaPipePoseLandmarker | null = null;
+  private bodyLoad: Promise<void> | null = null;
+  private pose: FacePose | null = null;
+  private bodyPose: BodyPose | null = null;
+  private lastPoseUpdate = 0;
+  private lastInfer = 0;
+  private lastTimestamp = 0;
+  private lastBodyTimestamp = 0;
+  private lastBodyInfer = 0;
+  private lastBodyUpdate = 0;
+  private lastSeenAt = 0;
+  private intervalMs = 42;
+  private durationMs = 0;
+
+  /** Shared with the UI so detection, status copy and loading overlays update together. */
+  readonly hasFace: WritableSignal<boolean>;
+
+  constructor(private readonly state: AppState) {
+    this.hasFace = state.hasFace;
+  }
+
+  get currentPose(): FacePose | null {
+    return this.pose;
+  }
+
+  get currentBodyPose(): BodyPose | null {
+    return this.bodyPose;
+  }
+
+  get lastInferenceMs(): number {
+    return this.durationMs;
+  }
+
+  get inferenceIntervalMs(): number {
+    return this.intervalMs;
+  }
+
+  lostForMs(now: number): number {
+    return this.lastSeenAt === 0 ? Number.POSITIVE_INFINITY : now - this.lastSeenAt;
+  }
+
+  /** Loads MediaPipe on demand. Geometry only; no identity outputs are requested. */
+  async load(): Promise<void> {
+    if (this.landmarker || this.state.modelState() === 'loading') return;
+    this.state.modelState.set('loading');
+    try {
+      const { FilesetResolver, FaceLandmarker } = await import('@mediapipe/tasks-vision');
+      const fileset = await FilesetResolver.forVisionTasks('/wasm');
+      const options = {
+        baseOptions: {
+          modelAssetPath: '/models/face_landmarker.task',
+          delegate: 'GPU' as const,
+        },
+        runningMode: 'VIDEO' as const,
+        numFaces: 1,
+        minFaceDetectionConfidence: 0.5,
+        minFacePresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+        outputFaceBlendshapes: false,
+        outputFacialTransformationMatrixes: true,
+      };
+      try {
+        this.landmarker = await FaceLandmarker.createFromOptions(fileset, options);
+      } catch {
+        this.landmarker = await FaceLandmarker.createFromOptions(fileset, {
+          ...options,
+          baseOptions: { ...options.baseOptions, delegate: 'CPU' },
+        });
+      }
+      this.state.modelState.set('ready');
+      this.state.announce('Festive face tracking ready');
+    } catch (error) {
+      console.error('FaceLandmarker failed to initialise', error);
+      this.state.modelState.set('error');
+      this.state.notice.set(
+        'Face tracking could not start on this browser. You can still upload a photo.',
+      );
+    }
+  }
+
+  /** Lazily load upper-body tracking only when an outfit is requested. */
+  async loadBody(): Promise<void> {
+    if (this.bodyLandmarker) return;
+    if (this.bodyLoad) return this.bodyLoad;
+    this.bodyLoad = (async () => {
+      try {
+        const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+        const fileset = await FilesetResolver.forVisionTasks('/wasm');
+        const options = {
+          baseOptions: {
+            modelAssetPath: '/models/pose_landmarker_lite.task',
+            delegate: 'GPU' as const,
+          },
+          runningMode: 'VIDEO' as const,
+          numPoses: 1,
+          minPoseDetectionConfidence: 0.45,
+          minPosePresenceConfidence: 0.45,
+          minTrackingConfidence: 0.45,
+          outputSegmentationMasks: false,
+        };
+        try {
+          this.bodyLandmarker = await PoseLandmarker.createFromOptions(fileset, options);
+        } catch {
+          this.bodyLandmarker = await PoseLandmarker.createFromOptions(fileset, {
+            ...options,
+            baseOptions: { ...options.baseOptions, delegate: 'CPU' },
+          });
+        }
+        this.state.announce('Outfit tracking ready');
+      } catch (error) {
+        console.error('PoseLandmarker failed to initialise', error);
+        this.state.notice.set(
+          "We couldn't start shoulder tracking. The outfit will use an approximate position instead.",
+        );
+      } finally {
+        this.bodyLoad = null;
+      }
+    })();
+    return this.bodyLoad;
+  }
+
+  /** Throttled inference; smoothing happens on every accepted result. */
+  detect(source: ImageSource, sourceWidth: number, sourceHeight: number, now: number): FacePose | null {
+    if (!this.landmarker || sourceWidth === 0 || sourceHeight === 0) return this.pose;
+    if (now - this.lastInfer < this.intervalMs) return this.pose;
+    this.lastInfer = now;
+
+    const timestamp = Math.max(now, this.lastTimestamp + 1);
+    this.lastTimestamp = timestamp;
+    const started = performance.now();
+    let landmarks: readonly Landmark[] | undefined;
+    let transformMatrix: FaceTransformMatrix | undefined;
+    try {
+      const result = this.landmarker.detectForVideo(source, timestamp);
+      landmarks = result.faceLandmarks[0];
+      transformMatrix = result.facialTransformationMatrixes[0];
+    } catch (error) {
+      console.error('Face inference failed', error);
+      return this.pose;
+    }
+    this.durationMs = performance.now() - started;
+    this.adaptCadence(this.durationMs);
+
+    if (!landmarks?.length) {
+      this.hasFace.set(false);
+      return null;
+    }
+    const target = deriveFacePose(landmarks, sourceWidth, sourceHeight, transformMatrix);
+    if (!target) {
+      this.hasFace.set(false);
+      return null;
+    }
+    const delta = this.pose ? now - this.lastPoseUpdate : 16;
+    this.pose = this.pose ? smoothPose(this.pose, target, delta) : target;
+    this.lastPoseUpdate = now;
+    this.lastSeenAt = now;
+    this.hasFace.set(true);
+    return this.pose;
+  }
+
+  /** Throttled shoulder and torso inference for outfit overlays. */
+  detectBody(
+    source: ImageSource,
+    sourceWidth: number,
+    sourceHeight: number,
+    now: number,
+  ): BodyPose | null {
+    if (!this.bodyLandmarker || sourceWidth === 0 || sourceHeight === 0) return this.bodyPose;
+    if (now - this.lastBodyInfer < 84) return this.bodyPose;
+    this.lastBodyInfer = now;
+    const timestamp = Math.max(now, this.lastBodyTimestamp + 1);
+    this.lastBodyTimestamp = timestamp;
+    let landmarks: readonly Landmark[] | undefined;
+    try {
+      landmarks = this.bodyLandmarker.detectForVideo(source, timestamp).landmarks[0];
+    } catch (error) {
+      console.error('Body inference failed', error);
+      return this.bodyPose;
+    }
+    if (!landmarks?.length) {
+      this.bodyPose = null;
+      return null;
+    }
+    const target = deriveBodyPose(landmarks, sourceWidth, sourceHeight);
+    if (!target) {
+      this.bodyPose = null;
+      return null;
+    }
+    const delta = this.bodyPose ? now - this.lastBodyUpdate : 16;
+    this.bodyPose = this.bodyPose ? smoothBodyPose(this.bodyPose, target, delta) : target;
+    this.lastBodyUpdate = now;
+    return this.bodyPose;
+  }
+
+  reset(): void {
+    this.pose = null;
+    this.bodyPose = null;
+    this.lastSeenAt = 0;
+    this.lastPoseUpdate = 0;
+    this.lastBodyUpdate = 0;
+    this.lastBodyInfer = 0;
+    this.hasFace.set(false);
+  }
+
+  destroy(): void {
+    this.reset();
+    this.landmarker?.close();
+    this.landmarker = null;
+    this.bodyLandmarker?.close();
+    this.bodyLandmarker = null;
+    this.bodyLoad = null;
+    this.state.modelState.set('idle');
+  }
+
+  private adaptCadence(duration: number): void {
+    if (duration > 28) this.intervalMs = Math.min(84, this.intervalMs + 6);
+    else if (duration < 14) this.intervalMs = Math.max(38, this.intervalMs - 3);
+  }
+}

@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Visual design system and asset review board for Santify Me!">
+  <title>Santify Me! Visual Design &amp; Asset Review</title>
+  <style>
+    :root {
+      --cranberry: #c62828;
+      --cranberry-dark: #9e1f1f;
+      --pine: #164a35;
+      --cream: #fff5e4;
+      --cream-deep: #f3e3c8;
+      --gold: #e8b44f;
+      --ink: #252525;
+      --ink-soft: #5a5148;
+      --snow: #ffffff;
+      --shade: #e8dcc8;
+      --approved: #24754a;
+      --review: #a65c12;
+      --max: 1240px;
+      --shadow: 5px 5px 0 var(--ink);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background-color: var(--cream);
+      background-image:
+        linear-gradient(rgba(255, 245, 228, 0.78), rgba(255, 245, 228, 0.78)),
+        url('assets/art/paper-grain.svg');
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      content: "";
+      background: url('assets/art/halftone.svg') repeat;
+      background-size: 24px 24px;
+      opacity: 0.08;
+      mix-blend-mode: multiply;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      width: min(calc(100% - 32px), var(--max));
+      margin-inline: auto;
+    }
+
+    .masthead {
+      position: relative;
+      overflow: hidden;
+      padding: 42px 0 54px;
+      color: var(--snow);
+      background: var(--pine);
+      border-bottom: 6px solid var(--ink);
+    }
+
+    .masthead::after {
+      position: absolute;
+      right: -52px;
+      bottom: -120px;
+      width: 330px;
+      height: 330px;
+      content: "";
+      background: url('assets/art/santa-waving.svg') center / contain no-repeat;
+      opacity: 0.2;
+      transform: rotate(-8deg);
+    }
+
+    .masthead__grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(260px, 0.6fr);
+      gap: 48px;
+      align-items: end;
+    }
+
+    .eyebrow,
+    .section-kicker {
+      margin: 0 0 8px;
+      color: var(--gold);
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      text-wrap: balance;
+    }
+
+    h1 {
+      max-width: 850px;
+      margin: 0;
+      font-size: clamp(2.5rem, 7vw, 5.7rem);
+      line-height: 0.94;
+      letter-spacing: -0.055em;
+    }
+
+    .masthead__intro {
+      max-width: 720px;
+      margin: 24px 0 0;
+      color: var(--cream-deep);
+      font-size: clamp(1rem, 2vw, 1.25rem);
+    }
+
+    .meta-card {
+      padding: 22px;
+      color: var(--ink);
+      background: var(--cream);
+      border: 4px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      transform: rotate(1deg);
+    }
+
+    .meta-card__logo {
+      display: block;
+      width: 100%;
+      max-height: 92px;
+      margin-bottom: 16px;
+    }
+
+    .meta-list {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 5px 14px;
+      margin: 0;
+      font-size: 0.83rem;
+    }
+
+    .meta-list dt {
+      color: var(--ink-soft);
+      font-weight: 700;
+    }
+
+    .meta-list dd {
+      margin: 0;
+      font-weight: 800;
+    }
+
+    .review-bar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 245, 228, 0.96);
+      border-bottom: 3px solid var(--ink);
+      backdrop-filter: blur(12px);
+    }
+
+    .review-bar__inner {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 68px;
+    }
+
+    .review-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .summary-pill {
+      padding: 5px 10px;
+      background: var(--snow);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+    }
+
+    .review-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .small-button {
+      min-height: 36px;
+      padding: 6px 12px;
+      color: var(--ink);
+      background: var(--snow);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 2px 2px 0 var(--ink);
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .small-button:hover {
+      background: var(--cream-deep);
+    }
+
+    .toc {
+      padding: 22px 0;
+      background: var(--cranberry);
+      border-bottom: 4px solid var(--ink);
+    }
+
+    .toc__links {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding: 3px 2px 8px;
+      scrollbar-width: thin;
+    }
+
+    .toc a {
+      flex: none;
+      padding: 7px 12px;
+      color: var(--snow);
+      border: 2px solid var(--snow);
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 800;
+      text-decoration: none;
+    }
+
+    .toc a:hover {
+      color: var(--ink);
+      background: var(--gold);
+      border-color: var(--ink);
+    }
+
+    section {
+      padding: 82px 0;
+      border-bottom: 2px solid rgba(37, 37, 37, 0.17);
+      scroll-margin-top: 70px;
+    }
+
+    .section-heading {
+      display: grid;
+      grid-template-columns: minmax(0, 0.75fr) minmax(300px, 1.25fr);
+      gap: 40px;
+      align-items: end;
+      margin-bottom: 34px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: clamp(2rem, 5vw, 4.2rem);
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+    }
+
+    .section-heading p {
+      max-width: 700px;
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 1.03rem;
+    }
+
+    .principle-grid,
+    .usage-grid,
+    .type-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .principle,
+    .usage-card,
+    .type-card {
+      min-height: 100%;
+      padding: 22px;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .principle:nth-child(2n) {
+      transform: rotate(0.5deg);
+    }
+
+    .principle__number {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      margin-bottom: 20px;
+      place-items: center;
+      color: var(--snow);
+      background: var(--cranberry);
+      border: 2px solid var(--ink);
+      border-radius: 50%;
+      font-weight: 950;
+    }
+
+    .principle h3,
+    .usage-card h3,
+    .type-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.08rem;
+    }
+
+    .principle p,
+    .usage-card p,
+    .type-card p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+    }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .swatch {
+      overflow: hidden;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 3px 3px 0 var(--ink);
+    }
+
+    .swatch__colour {
+      height: 110px;
+      border-bottom: 3px solid var(--ink);
+    }
+
+    .swatch__info {
+      padding: 14px;
+    }
+
+    .swatch__name {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 900;
+    }
+
+    .swatch code {
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+
+    .swatch p {
+      margin: 5px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .brand-lockup {
+      display: grid;
+      min-height: 240px;
+      margin-bottom: 22px;
+      padding: 32px;
+      place-items: center;
+      background: var(--snow);
+      border: 4px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-lockup img {
+      width: min(100%, 780px);
+      max-height: 180px;
+    }
+
+    .type-card {
+      grid-column: span 2;
+    }
+
+    .type-sample--ui {
+      margin: 20px 0 8px;
+      font-size: clamp(1.55rem, 4vw, 3.2rem);
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .type-sample--label {
+      margin: 20px 0 8px;
+      color: var(--pine);
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .texture-stage {
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr;
+      gap: 22px;
+    }
+
+    .shape-board {
+      position: relative;
+      display: grid;
+      min-height: 390px;
+      overflow: hidden;
+      place-items: center;
+      background: var(--cream-deep);
+      border: 4px solid var(--ink);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .shape-board::before {
+      position: absolute;
+      inset: 0;
+      content: "";
+      background: url('assets/art/halftone.svg') repeat;
+      background-size: 18px;
+      opacity: 0.2;
+    }
+
+    .shape-board img {
+      position: relative;
+      width: min(72%, 430px);
+      max-height: 340px;
+    }
+
+    .texture-notes {
+      display: grid;
+      gap: 14px;
+    }
+
+    .note {
+      padding: 18px;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 15px;
+    }
+
+    .note strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .note span {
+      color: var(--ink-soft);
+      font-size: 0.86rem;
+    }
+
+    .asset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .asset-grid--large {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .asset-card {
+      position: relative;
+      display: flex;
+      min-width: 0;
+      overflow: hidden;
+      flex-direction: column;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 120ms ease, box-shadow 120ms ease;
+    }
+
+    .asset-card:hover {
+      transform: translate(-1px, -2px);
+      box-shadow: 6px 7px 0 var(--ink);
+    }
+
+    .asset-card[data-status="approved"] {
+      border-color: var(--approved);
+      box-shadow: 4px 4px 0 var(--approved);
+    }
+
+    .asset-card[data-status="changes"] {
+      border-color: var(--cranberry);
+      box-shadow: 4px 4px 0 var(--cranberry);
+    }
+
+    .asset-card__preview {
+      position: relative;
+      display: grid;
+      min-height: 210px;
+      overflow: hidden;
+      place-items: center;
+      padding: 18px;
+      background:
+        linear-gradient(45deg, rgba(37, 37, 37, 0.035) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(37, 37, 37, 0.035) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(37, 37, 37, 0.035) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(37, 37, 37, 0.035) 75%);
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-size: 16px 16px;
+      border-bottom: 3px solid var(--ink);
+    }
+
+    .asset-grid--large .asset-card__preview {
+      min-height: 310px;
+    }
+
+    .asset-card__preview img {
+      display: block;
+      width: 100%;
+      max-width: 230px;
+      height: 180px;
+      object-fit: contain;
+    }
+
+    .asset-grid--large .asset-card__preview img {
+      max-width: 300px;
+      height: 280px;
+    }
+
+    .asset-card__body {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      padding: 15px;
+    }
+
+    .asset-card__topline {
+      display: flex;
+      gap: 10px;
+      align-items: start;
+      justify-content: space-between;
+    }
+
+    .asset-card h3 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.15;
+    }
+
+    .asset-card__category {
+      flex: none;
+      padding: 3px 7px;
+      color: var(--pine);
+      background: var(--cream);
+      border: 1px solid var(--pine);
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .asset-card__description {
+      min-height: 42px;
+      margin: 9px 0 12px;
+      color: var(--ink-soft);
+      font-size: 0.79rem;
+    }
+
+    .asset-card__path {
+      display: block;
+      overflow: hidden;
+      margin-top: auto;
+      color: var(--ink-soft);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.67rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .asset-review {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+      margin-top: 13px;
+    }
+
+    .status-button {
+      min-height: 34px;
+      padding: 5px 7px;
+      color: var(--ink);
+      background: var(--snow);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+
+    .status-button[aria-pressed="true"][data-status-value="approved"] {
+      color: var(--snow);
+      background: var(--approved);
+    }
+
+    .status-button[aria-pressed="true"][data-status-value="changes"] {
+      color: var(--snow);
+      background: var(--cranberry);
+    }
+
+    .asset-note {
+      grid-column: 1 / -1;
+      width: 100%;
+      min-height: 34px;
+      padding: 7px 9px;
+      resize: vertical;
+      color: var(--ink);
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      font-size: 0.72rem;
+    }
+
+    .screen-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    .screen-card {
+      overflow: hidden;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .screen-card a {
+      display: block;
+      height: 520px;
+      padding: 12px;
+      background: var(--cream-deep);
+    }
+
+    .screen-card img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: top;
+    }
+
+    .screen-card__label {
+      padding: 14px;
+      border-top: 3px solid var(--ink);
+    }
+
+    .screen-card__label strong {
+      display: block;
+    }
+
+    .screen-card__label span {
+      color: var(--ink-soft);
+      font-size: 0.78rem;
+    }
+
+    .placement-table-wrap {
+      overflow-x: auto;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 2px solid var(--cream-deep);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--snow);
+      background: var(--pine);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    td:first-child {
+      font-weight: 900;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .usage-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .usage-card--do {
+      border-color: var(--approved);
+      box-shadow: 4px 4px 0 var(--approved);
+    }
+
+    .usage-card--dont {
+      border-color: var(--cranberry);
+      box-shadow: 4px 4px 0 var(--cranberry);
+    }
+
+    .usage-card ul,
+    .checklist {
+      margin: 16px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .usage-card li,
+    .checklist li {
+      position: relative;
+      margin: 8px 0;
+      padding-left: 26px;
+      color: var(--ink-soft);
+      font-size: 0.9rem;
+    }
+
+    .usage-card li::before {
+      position: absolute;
+      left: 0;
+      font-weight: 950;
+    }
+
+    .usage-card--do li::before {
+      color: var(--approved);
+      content: "✓";
+    }
+
+    .usage-card--dont li::before {
+      color: var(--cranberry);
+      content: "×";
+    }
+
+    .checklist-wrap {
+      display: grid;
+      grid-template-columns: 1fr 0.8fr;
+      gap: 22px;
+    }
+
+    .checklist-card,
+    .review-notes {
+      padding: 26px;
+      background: var(--snow);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .checklist-card h3,
+    .review-notes h3 {
+      margin: 0 0 10px;
+    }
+
+    .checklist label {
+      display: flex;
+      gap: 11px;
+      align-items: start;
+      cursor: pointer;
+    }
+
+    .checklist input {
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      accent-color: var(--pine);
+    }
+
+    .review-notes textarea {
+      width: 100%;
+      min-height: 245px;
+      padding: 14px;
+      resize: vertical;
+      color: var(--ink);
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+    }
+
+    .saved-message {
+      min-height: 20px;
+      margin: 8px 0 0;
+      color: var(--approved);
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    footer {
+      padding: 42px 0 60px;
+      color: var(--cream);
+      background: var(--ink);
+    }
+
+    .footer-inner {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    footer img {
+      width: min(100%, 310px);
+      filter: drop-shadow(0 0 1px var(--cream));
+    }
+
+    footer p {
+      max-width: 430px;
+      margin: 0;
+      color: var(--cream-deep);
+      font-size: 0.82rem;
+      text-align: right;
+    }
+
+    @media (max-width: 950px) {
+      .masthead__grid,
+      .section-heading,
+      .texture-stage,
+      .checklist-wrap {
+        grid-template-columns: 1fr;
+      }
+
+      .meta-card {
+        max-width: 520px;
+      }
+
+      .principle-grid,
+      .palette-grid,
+      .asset-grid,
+      .asset-grid--large,
+      .screen-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .type-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .type-card {
+        grid-column: auto;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(calc(100% - 22px), var(--max));
+      }
+
+      .masthead {
+        padding-top: 28px;
+      }
+
+      .masthead__grid {
+        gap: 30px;
+      }
+
+      .review-bar__inner,
+      .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+        padding-block: 10px;
+      }
+
+      .review-actions {
+        width: 100%;
+      }
+
+      .review-actions button {
+        flex: 1;
+      }
+
+      section {
+        padding: 58px 0;
+      }
+
+      .principle-grid,
+      .palette-grid,
+      .asset-grid,
+      .asset-grid--large,
+      .screen-grid,
+      .usage-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .asset-card__preview,
+      .asset-grid--large .asset-card__preview {
+        min-height: 240px;
+      }
+
+      .screen-card a {
+        height: 620px;
+      }
+
+      footer p {
+        text-align: left;
+      }
+    }
+
+    @media print {
+      .review-bar,
+      .toc,
+      .asset-review,
+      .review-notes,
+      .checklist-card {
+        display: none;
+      }
+
+      body::before {
+        display: none;
+      }
+
+      section {
+        break-inside: avoid;
+      }
+
+      .asset-card {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="shell masthead__grid">
+      <div>
+        <p class="eyebrow">Visual system · Asset review board</p>
+        <h1>Santify Me!</h1>
+        <p class="masthead__intro">
+          A practical review guide for the product’s cut-paper characters, wearable face accessories,
+          screen-print textures, typography, colour, and in-camera composition.
+        </p>
+      </div>
+      <aside class="meta-card" aria-label="Guide details">
+        <img class="meta-card__logo" src="assets/art/wordmark.svg" alt="Santify Me! wordmark">
+        <dl class="meta-list">
+          <dt>Status</dt><dd>Review draft</dd>
+          <dt>Version</dt><dd>1.0</dd>
+          <dt>Updated</dt><dd>1 December 2026</dd>
+          <dt>Source</dt><dd>Generated SVG kit</dd>
+        </dl>
+      </aside>
+    </div>
+  </header>
+
+  <div class="review-bar">
+    <div class="shell review-bar__inner">
+      <div class="review-summary" aria-live="polite">
+        <span>Asset review</span>
+        <span class="summary-pill"><span id="approved-count">0</span> approved</span>
+        <span class="summary-pill"><span id="changes-count">0</span> need changes</span>
+        <span class="summary-pill"><span id="unreviewed-count">0</span> unreviewed</span>
+      </div>
+      <div class="review-actions">
+        <button class="small-button" id="export-review" type="button">Copy review summary</button>
+        <button class="small-button" id="reset-review" type="button">Reset review</button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="toc" aria-label="Style guide sections">
+    <div class="shell toc__links">
+      <a href="#direction">Direction</a>
+      <a href="#brand">Brand</a>
+      <a href="#type">Typography</a>
+      <a href="#texture">Texture</a>
+      <a href="#characters">Characters</a>
+      <a href="#wearables">Wearables</a>
+      <a href="#faces">Face icons</a>
+      <a href="#supporting">Supporting art</a>
+      <a href="#screens">Product examples</a>
+      <a href="#placement">Placement</a>
+      <a href="#usage">Usage</a>
+      <a href="#review">Checklist</a>
+    </div>
+  </nav>
+
+  <main>
+    <section id="direction">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">01 · Creative direction</p>
+            <h2>Festive cut-paper, not polished clip art.</h2>
+          </div>
+          <p>
+            The visual world combines Matisse-like paper shapes, vintage screen-print registration,
+            chunky ink outlines, and cheerful handmade imperfection. It should feel designed, tactile,
+            and knowingly playful without becoming childish or over-detailed.
+          </p>
+        </div>
+        <div class="principle-grid">
+          <article class="principle">
+            <span class="principle__number">1</span>
+            <h3>Cut, don’t sketch</h3>
+            <p>Construct forms from bold silhouettes and overlapping planes. Avoid hairline illustration and fussy contour work.</p>
+          </article>
+          <article class="principle">
+            <span class="principle__number">2</span>
+            <h3>Print, don’t polish</h3>
+            <p>Use halftone, grain, dashed ink, and slight asymmetry to suggest a physical screen-printed object.</p>
+          </article>
+          <article class="principle">
+            <span class="principle__number">3</span>
+            <h3>Read at selfie scale</h3>
+            <p>Every accessory needs a clear silhouette, restrained internal detail, and strong contrast over photography.</p>
+          </article>
+          <article class="principle">
+            <span class="principle__number">4</span>
+            <h3>Follow the face</h3>
+            <p>Artwork is authored around explicit anchor points so it tilts, scales, and sits naturally on a moving face.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="brand">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">02 · Brand system</p>
+            <h2>Warm Christmas colour with black-ink structure.</h2>
+          </div>
+          <p>
+            Cranberry and pine carry the festive identity; cream and snow keep the interface bright;
+            gold adds celebratory emphasis. Ink outlines make every shape legible against both the UI
+            and unpredictable user photography.
+          </p>
+        </div>
+        <div class="palette-grid">
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#c62828"></div>
+            <div class="swatch__info"><div class="swatch__name">Cranberry <code>#C62828</code></div><p>Primary actions, Santa red, active states.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#9e1f1f"></div>
+            <div class="swatch__info"><div class="swatch__name">Dark cranberry <code>#9E1F1F</code></div><p>Shadow planes, hover states, depth.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#164a35"></div>
+            <div class="swatch__info"><div class="swatch__name">Pine <code>#164A35</code></div><p>Secondary brand, elf art, positive UI.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#e8b44f"></div>
+            <div class="swatch__info"><div class="swatch__name">Gold <code>#E8B44F</code></div><p>Sparkle, trim, small festive emphasis.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#fff5e4"></div>
+            <div class="swatch__info"><div class="swatch__name">Cream <code>#FFF5E4</code></div><p>Primary canvas and warm face tone.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#f3e3c8"></div>
+            <div class="swatch__info"><div class="swatch__name">Deep cream <code>#F3E3C8</code></div><p>Secondary planes, ears, panels.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#252525"></div>
+            <div class="swatch__info"><div class="swatch__name">Ink <code>#252525</code></div><p>Outlines, text, hard shadows.</p></div>
+          </article>
+          <article class="swatch">
+            <div class="swatch__colour" style="background:#ffffff"></div>
+            <div class="swatch__info"><div class="swatch__name">Snow <code>#FFFFFF</code></div><p>Beards, trim, cards, clean contrast.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="type">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">03 · Typography</p>
+            <h2>Expressive name, highly readable product UI.</h2>
+          </div>
+          <p>
+            The wordmark is a two-line Toyshop Poster with hand-cut capitals, holly and a striped candy cane.
+            It is artwork, not live interface text. Product copy stays in a bold system sans-serif for
+            speed, accessibility, and a friendly editorial feel.
+          </p>
+        </div>
+        <div class="brand-lockup">
+          <img src="assets/art/wordmark.svg" alt="Full Santify Me! wordmark">
+        </div>
+        <div class="type-grid">
+          <article class="type-card">
+            <h3>Wordmark</h3>
+            <p>Use the supplied outlined SVG. Keep the full name, punctuation, colours, and clear space intact.</p>
+            <img src="assets/art/logo-horizontal.svg" alt="Santify Me horizontal logo" style="width:100%;height:100px;object-fit:contain;margin-top:16px">
+          </article>
+          <article class="type-card">
+            <h3>UI headings</h3>
+            <div class="type-sample--ui">Lovely photo!</div>
+            <p>System sans-serif · 700–900 weight · tight tracking · short, conversational phrases.</p>
+          </article>
+          <article class="type-card">
+            <h3>Labels and metadata</h3>
+            <div class="type-sample--label">Pick your festive look</div>
+            <p>Uppercase is reserved for small navigational or editorial labels—not full sentences.</p>
+          </article>
+        </div>
+        <h3 id="santify-lettering">Santify Me! lettering studies</h3>
+        <div class="type-grid">
+          <article class="type-card">
+            <a href="assets/art/wordmark-paper-cut.svg"><img src="assets/art/wordmark-paper-cut.svg" alt="Santify Me! in the Paper Cut style" style="width:100%;height:120px;object-fit:contain"></a>
+            <h3>Paper Cut</h3>
+            <p>A crooked capital S leads into bouncy lowercase letters. The y drops below the line and Me! kicks upward.</p>
+          </article>
+          <article class="type-card">
+            <a href="assets/art/wordmark-woodcut.svg"><img src="assets/art/wordmark-woodcut.svg" alt="Santify Me! in the Woodcut style" style="width:100%;height:120px;object-fit:contain"></a>
+            <h3>Woodcut</h3>
+            <p>Cranberry capitals with blunt ends, wedge-shaped counters and a pine-green Me!</p>
+          </article>
+          <article class="type-card">
+            <a href="assets/art/wordmark-poster.svg"><img src="assets/art/wordmark-poster.svg" alt="Santify Me! in the Toyshop Poster style" style="width:100%;height:120px;object-fit:contain"></a>
+            <h3>Toyshop Poster</h3>
+            <p>Two lines of chunky lettering with Me! cut out of a tilted pine-green panel.</p>
+          </article>
+        </div>
+        <h3>Alternate wordmarks</h3>
+        <div class="type-grid">
+          <article class="type-card">
+            <a href="assets/art/wordmark-ribbon.svg"><img src="assets/art/wordmark-ribbon.svg" alt="Santa-ify Me! in the Gift Ribbon lettering style" style="width:100%;height:100px;object-fit:contain"></a>
+            <h3>Gift Ribbon</h3>
+            <p>Cream italic lettering across a folded cranberry ribbon.</p>
+          </article>
+          <article class="type-card">
+            <a href="assets/art/wordmark-seal.svg"><img src="assets/art/wordmark-seal.svg" alt="Santa-ify Me! in the North Pole Seal lettering style" style="width:100%;height:100px;object-fit:contain"></a>
+            <h3>North Pole Seal</h3>
+            <p>A two-line holiday seal with a small script signature.</p>
+          </article>
+          <article class="type-card">
+            <a href="assets/art/wordmark-comet.svg"><img src="assets/art/wordmark-comet.svg" alt="Santa-ify Me! in the Christmas Comet lettering style" style="width:100%;height:100px;object-fit:contain"></a>
+            <h3>Christmas Comet</h3>
+            <p>A rising pine-green signature with a cranberry swash and gold stars.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="texture">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">04 · Texture &amp; shape language</p>
+            <h2>Visible construction is part of the charm.</h2>
+          </div>
+          <p>
+            Angular silhouettes, stepped overlaps, chunky rounded joins, and a limited palette make the
+            system cohesive. Texture should enrich large flat areas without softening the silhouette or
+            obscuring facial photography.
+          </p>
+        </div>
+        <div class="texture-stage">
+          <div class="shape-board">
+            <img src="assets/art/santa-celebrating.svg" alt="Santa character showing cut-paper shape language">
+          </div>
+          <div class="texture-notes">
+            <div class="note"><strong>Outline</strong><span>Use near-black ink at roughly 5–7 px in the source SVG. Prefer rounded joins on organic forms.</span></div>
+            <div class="note"><strong>Halftone</strong><span>Keep dots subtle: typically 10–30% opacity. Texture is a second read, never the silhouette.</span></div>
+            <div class="note"><strong>Paper grain</strong><span>Apply gently across cream surfaces to prevent sterile digital flatness.</span></div>
+            <div class="note"><strong>Asymmetry</strong><span>Allow small tilts and uneven planes. Avoid perfect mirroring unless tracking requires it.</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="characters">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">05 · Hero characters</p>
+            <h2>One Santa system, multiple expressive poses.</h2>
+          </div>
+          <p>
+            Character art shares the same face, coat, beard, moustache, hats, limbs, and gloves. Reuse
+            keeps the brand recognisable while pose and expression provide narrative variety.
+          </p>
+        </div>
+        <div class="asset-grid asset-grid--large" id="character-assets"></div>
+      </div>
+    </section>
+
+    <section id="wearables">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">06 · Wearable accessories</p>
+            <h2>Bold enough for camera, precise enough for a face.</h2>
+          </div>
+          <p>
+            These are the production overlays used by MediaPipe tracking. Review silhouette, scale,
+            face clearance, internal contrast, and whether the designated pivot visually belongs at its
+            facial anchor.
+          </p>
+        </div>
+        <div class="asset-grid" id="wearable-assets"></div>
+      </div>
+    </section>
+
+    <section id="faces">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">07 · Face &amp; character icons</p>
+            <h2>Selection portraits that preview the promise.</h2>
+          </div>
+          <p>
+            Portraits are simplified compositions for small controls. They should remain immediately
+            distinguishable at roughly 60–80 px and faithfully foreshadow the full overlay.
+          </p>
+        </div>
+        <div class="asset-grid" id="face-assets"></div>
+      </div>
+    </section>
+
+    <section id="supporting">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">08 · Supporting artwork</p>
+            <h2>Frames, marks, icons, and social surfaces.</h2>
+          </div>
+          <p>
+            Supporting pieces carry the same ink, paper, and festive geometry. Decorative motifs should
+            frame the experience rather than compete with the user’s face or the primary action.
+          </p>
+        </div>
+        <div class="asset-grid" id="supporting-assets"></div>
+      </div>
+    </section>
+
+    <section id="screens">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">09 · In-product examples</p>
+            <h2>Assets working together on a real face.</h2>
+          </div>
+          <p>
+            These mobile captures are the reference compositions for judging scale and placement.
+            Select an image to inspect it at full resolution.
+          </p>
+        </div>
+        <div class="screen-grid">
+          <article class="screen-card">
+            <a href="review/welcome.png" target="_blank"><img src="review/welcome.png" alt="Welcome screen"></a>
+            <div class="screen-card__label"><strong>Welcome</strong><span>Wordmark, hero Santa, primary visual world.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/classic-santa.png" target="_blank"><img src="review/classic-santa.png" alt="Classic Santa overlay on a real face"></a>
+            <div class="screen-card__label"><strong>Classic Santa</strong><span>Hat, moustache, and beard following the face.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/christmas-elf.png" target="_blank"><img src="review/christmas-elf.png" alt="Christmas Elf overlay on a real face"></a>
+            <div class="screen-card__label"><strong>Christmas Elf</strong><span>Hat at hairline; ears clear of glasses and cheeks.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/rudolph.png" target="_blank"><img src="review/rudolph.png" alt="Rudolph overlay on a real face"></a>
+            <div class="screen-card__label"><strong>Rudolph</strong><span>Antlers, ears, and nose balanced around the face.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/realistic-santa-outfit.png" target="_blank"><img src="review/realistic-santa-outfit.png" alt="Realistic Santa hat and shoulder-aware outfit"></a>
+            <div class="screen-card__label"><strong>Realistic Santa + outfit</strong><span>Velvet and fur treatment with a coat aligned to measured shoulders.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/elf-outfit.png" target="_blank"><img src="review/elf-outfit.png" alt="Christmas Elf with shoulder-aware outfit"></a>
+            <div class="screen-card__label"><strong>Elf outfit</strong><span>Green textile tunic aligned from shoulder and hip landmarks.</span></div>
+          </article>
+          <article class="screen-card">
+            <a href="review/realistic-rudolph.png" target="_blank"><img src="review/realistic-rudolph.png" alt="Rudolph with realistic antlers"></a>
+            <div class="screen-card__label"><strong>Realistic antlers</strong><span>Dimensional bone texture with the same head-tracking anchor.</span></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="placement">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">10 · Overlay placement rules</p>
+            <h2>Every asset has an intentional facial home.</h2>
+          </div>
+          <p>
+            Placement uses feature-specific MediaPipe anchors. Accessories rotate around their own
+            visual pivot—not the top-left of the image—and mouth accessories size from measured mouth
+            width where appropriate.
+          </p>
+        </div>
+        <div class="placement-table-wrap">
+          <table>
+            <thead><tr><th>Asset</th><th>Anchor</th><th>Scale basis</th><th>Rotation</th><th>Key review rule</th></tr></thead>
+            <tbody>
+              <tr><td>Classic Santa hat</td><td>Top of head</td><td>1.40 × face width</td><td>Eye-line roll</td><td>Brim sits at hairline without hiding eyes.</td></tr>
+              <tr><td>Subtle Santa hat</td><td>Top of head</td><td>1.18 × face width</td><td>Eye-line roll</td><td>Compact silhouette; workplace-friendly scale.</td></tr>
+              <tr><td>Elf hat</td><td>Top of head</td><td>1.34 × face width</td><td>Eye-line roll</td><td>Band follows forehead; pom remains in frame.</td></tr>
+              <tr><td>Antlers</td><td>Top of head</td><td>1.32 × face width</td><td>Eye-line roll</td><td>Branches clear the face and frame edges.</td></tr>
+              <tr><td>Beard</td><td>Mouth centre</td><td>1.08 × face width</td><td>Eye-line roll</td><td>Top edge begins below lower lip; chin stays covered.</td></tr>
+              <tr><td>Moustache</td><td>Mouth centre</td><td>1.55 × mouth width</td><td>Eye-line roll</td><td>Centred over lips, not the nose or chin.</td></tr>
+              <tr><td>Reindeer ears</td><td>Ear centre</td><td>1.80 × face width</td><td>Eye-line roll</td><td>Inner edges remain outside glasses and cheeks.</td></tr>
+              <tr><td>Elf ears</td><td>Ear centre</td><td>1.80 × face width</td><td>Eye-line roll</td><td>Read as lateral extensions, never cheek patches.</td></tr>
+              <tr><td>Santa outfit</td><td>Shoulder centre</td><td>1.50 × shoulder width</td><td>Shoulder-line roll</td><td>Collar follows the neck opening and both shoulders remain covered.</td></tr>
+              <tr><td>Elf outfit</td><td>Shoulder centre</td><td>1.50 × shoulder width</td><td>Shoulder-line roll</td><td>Tunic follows torso tilt without covering the face or ears.</td></tr>
+              <tr><td>Red nose</td><td>Nose tip</td><td>0.30 × face width</td><td>None</td><td>Stay circular and centred through head tilt.</td></tr>
+              <tr><td>Rosy cheeks</td><td>Between eyes</td><td>0.95 × face width</td><td>Eye-line roll</td><td>Land below eyes and away from nostrils.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="usage">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">11 · Usage guidance</p>
+            <h2>Protect the silhouette and the handmade feel.</h2>
+          </div>
+          <p>
+            The kit is deliberately constrained. New assets should feel cut from the same paper and
+            printed with the same ink, while remaining legible over varied photographs.
+          </p>
+        </div>
+        <div class="usage-grid">
+          <article class="usage-card usage-card--do">
+            <h3>Do</h3>
+            <p>Keep additions visually related to the production kit.</p>
+            <ul>
+              <li>Use the approved eight-colour palette.</li>
+              <li>Build with broad planes and recognisable silhouettes.</li>
+              <li>Retain strong ink outlines over photographic backgrounds.</li>
+              <li>Test overlays on faces with glasses, hair, and head tilt.</li>
+              <li>Keep halftone and grain subordinate to shape.</li>
+              <li>Use the supplied wordmark SVG as a single lockup.</li>
+            </ul>
+          </article>
+          <article class="usage-card usage-card--dont">
+            <h3>Don’t</h3>
+            <p>Avoid visual moves that break the tactile system.</p>
+            <ul>
+              <li>Don’t introduce gradients, glossy highlights, or 3D shading.</li>
+              <li>Don’t use thin hand-drawn line art or stock icon styles.</li>
+              <li>Don’t place ears over eyes, frames, or cheek centres.</li>
+              <li>Don’t rotate accessories around their outer image box.</li>
+              <li>Don’t stretch SVGs independently on one axis.</li>
+              <li>Don’t retype, recolour, or split the wordmark.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="review">
+      <div class="shell">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">12 · Review checklist</p>
+            <h2>Approve the system, not just isolated drawings.</h2>
+          </div>
+          <p>
+            Mark individual assets above, then use this checklist to review cohesion and production
+            readiness. Choices and notes are stored only in this browser.
+          </p>
+        </div>
+        <div class="checklist-wrap">
+          <article class="checklist-card">
+            <h3>System-level approval</h3>
+            <ul class="checklist">
+              <li><label><input type="checkbox" data-check="direction"> The cut-paper / screen-print direction feels distinctive and cohesive.</label></li>
+              <li><label><input type="checkbox" data-check="palette"> The palette has the right festive warmth and contrast.</label></li>
+              <li><label><input type="checkbox" data-check="wordmark"> The wordmark is legible and correctly spaced as “Santify Me!”</label></li>
+              <li><label><input type="checkbox" data-check="characters"> Santa, Rudolph, and Elf feel like one illustration family.</label></li>
+              <li><label><input type="checkbox" data-check="hats"> All three hats have strong silhouettes and sit naturally on the head.</label></li>
+              <li><label><input type="checkbox" data-check="face-fit"> Beard, moustache, nose, cheeks, and ears respect facial features.</label></li>
+              <li><label><input type="checkbox" data-check="small-scale"> Selection portraits remain clear at small mobile sizes.</label></li>
+              <li><label><input type="checkbox" data-check="ready"> The asset kit is ready for production use.</label></li>
+            </ul>
+          </article>
+          <article class="review-notes">
+            <h3>Overall review notes</h3>
+            <textarea id="overall-notes" placeholder="Capture overall feedback, priorities, or approval conditions…"></textarea>
+            <p class="saved-message" id="saved-message"></p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="shell footer-inner">
+      <img src="assets/art/wordmark.svg" alt="Santify Me!">
+      <p>
+        This guide contains a review snapshot of the generated <code>public/art</code> kit.
+        Review status and notes stay local to this browser.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const assetGroups = {
+      characters: [
+        ['santa-waving.svg', 'Santa waving', 'Hero pose', 'Friendly welcome pose with open gesture.'],
+        ['santa-camera.svg', 'Santa with camera', 'Hero pose', 'Camera-forward pose for capture moments.'],
+        ['santa-thumbs-up.svg', 'Santa thumbs-up', 'Hero pose', 'Positive confirmation and success state.'],
+        ['santa-peeking.svg', 'Santa peeking', 'Hero pose', 'Curious secondary pose for camera framing.'],
+        ['santa-laughing.svg', 'Santa laughing', 'Hero pose', 'High-energy expression for joyful moments.'],
+        ['santa-celebrating.svg', 'Santa celebrating', 'Hero pose', 'Raised-arm celebration with star accents.'],
+        ['santa-confused.svg', 'Santa confused', 'Hero pose', 'Gentle problem-state character expression.'],
+        ['rudolph.svg', 'Rudolph', 'Character', 'Full cut-paper reindeer character.'],
+        ['elf.svg', 'Christmas Elf', 'Character', 'Full cut-paper elf character.']
+      ],
+      wearables: [
+        ['accessory-santa-hat.svg', 'Classic Santa hat', 'Hat', 'Large angular red hat with snow trim and pom.'],
+        ['accessory-santa-hat-subtle.svg', 'Subtle Santa hat', 'Hat', 'Compact red cap for restrained festive styling.'],
+        ['accessory-santa-hat-realistic.svg', 'Realistic Santa hat', 'Realistic', 'Velvet, fur, dimensional light, and a soft pom-pom on transparency.'],
+        ['accessory-santa-hat-subtle-realistic.svg', 'Realistic subtle hat', 'Realistic', 'Lower-profile textile Santa cap for restrained styling.'],
+        ['accessory-elf-hat.svg', 'Elf hat', 'Hat', 'Pine cut-paper hat with cranberry band and gold details.'],
+        ['accessory-antlers.svg', 'Antlers', 'Headwear', 'High-contrast branching silhouette anchored above the head.'],
+        ['accessory-antlers-realistic.svg', 'Realistic antlers', 'Realistic', 'Dimensional bone texture and soft edge shadow for photographic faces.'],
+        ['accessory-santa-outfit.svg', 'Santa outfit', 'Outfit', 'Textured coat, fur lapels, belt, and shoulder-aware neckline.'],
+        ['accessory-elf-outfit.svg', 'Elf outfit', 'Outfit', 'Textured green tunic, red collar, and gold trim aligned to shoulders.'],
+        ['accessory-beard.svg', 'Santa beard', 'Face', 'Faceted snow-white beard with warm paper shadow.'],
+        ['accessory-moustache.svg', 'Moustache', 'Face', 'Two-part angular moustache sized from mouth width.'],
+        ['accessory-ears.svg', 'Reindeer ears', 'Face', 'Compact lateral ear shapes designed to clear eyewear.'],
+        ['accessory-elf-ears.svg', 'Elf ears', 'Face', 'Pointed lateral ears with cranberry inner planes.'],
+        ['accessory-nose.svg', 'Rudolph nose', 'Face', 'Circular cranberry nose with compact ink outline.'],
+        ['accessory-cheeks.svg', 'Rosy cheeks', 'Face', 'Warm accent planes positioned below the eyes.']
+      ],
+      faces: [
+        ['face-santa.svg', 'Classic Santa portrait', 'Selector', 'Small-scale preview for Classic and Subtle Santa.'],
+        ['face-rudolph.svg', 'Rudolph portrait', 'Selector', 'Antlers and red nose remain clear at control size.'],
+        ['face-elf.svg', 'Christmas Elf portrait', 'Selector', 'Pine hat and pointed ears identify the character.']
+      ],
+      supporting: [
+        ['camera-frame.svg', 'Camera frame', 'UI art', 'Printed corner marks and stars frame the live image.'],
+        ['logo-horizontal.svg', 'Horizontal logo', 'Brand', 'Compact horizontal lockup for wider placements.'],
+        ['logo-stacked.svg', 'Stacked logo', 'Brand', 'Stacked lockup for square and narrow placements.'],
+        ['wordmark.svg', 'Outlined wordmark', 'Brand', 'Primary Toyshop Poster wordmark.'],
+        ['og-image.svg', 'Social preview', 'Social', 'Share surface with character, logo, and privacy promise.'],
+        ['star.svg', 'Star', 'Motif', 'Primary gold decorative accent.'],
+        ['snowflake.svg', 'Snowflake', 'Motif', 'Winter accent using the same ink treatment.'],
+        ['sparkle.svg', 'Sparkle', 'Motif', 'Small celebratory highlight for success moments.']
+      ]
+    };
+
+    const STORAGE_KEY = 'santaify-style-guide-review-v1';
+    const state = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"assets":{},"checks":{},"notes":""}');
+
+    function assetId(file) {
+      return file.replace('.svg', '');
+    }
+
+    function renderCard(asset) {
+      const [file, title, category, description] = asset;
+      const id = assetId(file);
+      const saved = state.assets[id] || {};
+      const article = document.createElement('article');
+      article.className = 'asset-card';
+      article.dataset.assetId = id;
+      article.dataset.status = saved.status || 'unreviewed';
+      article.innerHTML = `
+        <a class="asset-card__preview" href="assets/art/${file}" target="_blank" aria-label="Open ${title} at full size">
+          <img src="assets/art/${file}" alt="${title}">
+        </a>
+        <div class="asset-card__body">
+          <div class="asset-card__topline">
+            <h3>${title}</h3>
+            <span class="asset-card__category">${category}</span>
+          </div>
+          <p class="asset-card__description">${description}</p>
+          <code class="asset-card__path">public/art/${file}</code>
+          <div class="asset-review" aria-label="Review ${title}">
+            <button class="status-button" type="button" data-status-value="approved" aria-pressed="${saved.status === 'approved'}">Approve</button>
+            <button class="status-button" type="button" data-status-value="changes" aria-pressed="${saved.status === 'changes'}">Needs work</button>
+            <textarea class="asset-note" rows="1" placeholder="Optional asset note" aria-label="Review note for ${title}">${saved.note || ''}</textarea>
+          </div>
+        </div>`;
+      return article;
+    }
+
+    Object.entries(assetGroups).forEach(([group, assets]) => {
+      const host = document.getElementById(`${group === 'characters' ? 'character' : group === 'wearables' ? 'wearable' : group === 'faces' ? 'face' : 'supporting'}-assets`);
+      assets.forEach(asset => host.appendChild(renderCard(asset)));
+    });
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const cards = [...document.querySelectorAll('.asset-card')];
+      const approved = cards.filter(card => card.dataset.status === 'approved').length;
+      const changes = cards.filter(card => card.dataset.status === 'changes').length;
+      document.getElementById('approved-count').textContent = approved;
+      document.getElementById('changes-count').textContent = changes;
+      document.getElementById('unreviewed-count').textContent = cards.length - approved - changes;
+    }
+
+    document.addEventListener('click', event => {
+      const button = event.target.closest('.status-button');
+      if (!button) return;
+      const card = button.closest('.asset-card');
+      const id = card.dataset.assetId;
+      const status = button.dataset.statusValue;
+      const next = card.dataset.status === status ? 'unreviewed' : status;
+      card.dataset.status = next;
+      card.querySelectorAll('.status-button').forEach(candidate => {
+        candidate.setAttribute('aria-pressed', candidate.dataset.statusValue === next);
+      });
+      state.assets[id] = { ...(state.assets[id] || {}), status: next };
+      persist();
+    });
+
+    document.addEventListener('input', event => {
+      if (event.target.matches('.asset-note')) {
+        const card = event.target.closest('.asset-card');
+        const id = card.dataset.assetId;
+        state.assets[id] = { ...(state.assets[id] || {}), note: event.target.value };
+        persist();
+      }
+    });
+
+    document.querySelectorAll('[data-check]').forEach(input => {
+      input.checked = Boolean(state.checks[input.dataset.check]);
+      input.addEventListener('change', () => {
+        state.checks[input.dataset.check] = input.checked;
+        persist();
+      });
+    });
+
+    const notes = document.getElementById('overall-notes');
+    const savedMessage = document.getElementById('saved-message');
+    notes.value = state.notes || '';
+    notes.addEventListener('input', () => {
+      state.notes = notes.value;
+      persist();
+      savedMessage.textContent = 'Saved locally';
+      window.clearTimeout(window.noteTimer);
+      window.noteTimer = window.setTimeout(() => savedMessage.textContent = '', 1600);
+    });
+
+    document.getElementById('reset-review').addEventListener('click', () => {
+      if (!confirm('Clear all asset decisions, checklist choices, and notes?')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    document.getElementById('export-review').addEventListener('click', async event => {
+      const reviewedAssets = Object.entries(state.assets)
+        .filter(([, value]) => value.status && value.status !== 'unreviewed')
+        .map(([id, value]) => `- ${id}: ${value.status}${value.note ? ` — ${value.note}` : ''}`);
+      const checks = Object.entries(state.checks)
+        .filter(([, checked]) => checked)
+        .map(([id]) => `- ${id}`);
+      const summary = [
+        '# Santify Me! asset review',
+        '',
+        '## Asset decisions',
+        reviewedAssets.join('\\n') || '- No assets reviewed',
+        '',
+        '## Approved system checks',
+        checks.join('\\n') || '- No checks completed',
+        '',
+        '## Overall notes',
+        state.notes || 'No overall notes'
+      ].join('\\n');
+      try {
+        await navigator.clipboard.writeText(summary);
+        event.target.textContent = 'Copied';
+        setTimeout(() => event.target.textContent = 'Copy review summary', 1500);
+      } catch {
+        event.target.textContent = 'Copy unavailable';
+      }
+    });
+
+    updateSummary();
+  </script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+import { expect, test } from '@playwright/test';
+
+test('manifest, metadata and icons are present', async ({ page }) => {
+  await page.goto('/');
+  const manifestHref = await page.locator('link[rel="manifest"]').getAttribute('href');
+  expect(manifestHref).toMatch(/(?:^|\/)manifest\.webmanifest\?release=[a-f0-9]{10}$/);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#C62828');
+  const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
+  expect(ogImage).toMatch(/^\/{1,2}release\/[a-f0-9]{10}\/og-image\.png$/);
+  const iconHref = await page.locator('link[rel="icon"]').getAttribute('href');
+  expect(iconHref).toMatch(/^\/{1,2}release\/[a-f0-9]{10}\/favicon\.svg$/);
+
+  const response = await page.request.get(manifestHref!);
+  expect(response.ok()).toBeTruthy();
+  const manifest = await response.json();
+  expect(manifest.name).toContain('Santify Me!');
+  expect(manifest.icons.some((icon: { purpose: string }) => icon.purpose === 'maskable')).toBeTruthy();
+  expect(manifest.icons[0].src).toMatch(/^\/release\/[a-f0-9]{10}\/icons\//);
+  for (const icon of manifest.icons) {
+    const asset = await page.request.get(icon.src);
+    expect(asset.ok()).toBeTruthy();
+  }
+});
+
+test('hashed assets are immutable and the app shell is never cached', async ({ page }) => {
+  await page.goto('/');
+  const shell = await page.request.get('/index.html');
+  expect(shell.headers()['cache-control']).toContain('no-cache');
+
+  const script = await page.locator('script[src]').first().getAttribute('src');
+  expect(script).toMatch(/(?:^|\/)main-[A-Za-z0-9_-]+\.js$/);
+  const scriptResponse = await page.request.get(script!);
+  expect(scriptResponse.headers()['cache-control']).toContain('immutable');
+
+  const wordmark = await page.locator('link[rel="preload"]').getAttribute('href');
+  expect(wordmark).toMatch(/^\/release\/[a-f0-9]{10}\/art\/wordmark\.svg$/);
+  const artResponse = await page.request.get(wordmark!);
+  expect(artResponse.headers()['cache-control']).toContain('immutable');
+});
+
+test('welcome screen works offline after the service worker is installed', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
+    timeout: 20_000,
+  });
+  // Prefetch is asynchronous: wait until the whole app shell is in the cache.
+  await page.waitForFunction(
+    async () => {
+      for (const key of await caches.keys()) {
+        if (!key.endsWith(':assets:shell:cache')) continue;
+        const urls = (await (await caches.open(key)).keys()).map((request) => request.url);
+        return (
+          urls.some((url) => url.endsWith('/index.html')) &&
+          urls.some((url) => /\/main-.*\.js$/.test(url)) &&
+          urls.some((url) => /\/styles-.*\.css$/.test(url))
+        );
+      }
+      return false;
+    },
+    null,
+    { timeout: 30_000 },
+  );
+  // Confirm the cached response is usable before cutting the network.
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        try {
+          return (await fetch('/index.html')).status;
+        } catch {
+          return 0;
+        }
+      }),
+    )
+    .toBe(200);
+
+  await page.context().setOffline(true);
+  // The installed PWA starts at /index.html: Angular's SW cannot treat a bare "/"
+  // navigation as a navigation on emulated Android Chrome (no Accept header).
+  await page.goto('/index.html');
+  await expect(
+    page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
+  ).toBeVisible();
+});
+
+test('layout fits portrait and landscape viewports', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  const shutter = page.getByRole('button', { name: 'Take photo' });
+  await expect(shutter).toBeVisible();
+  const box = await shutter.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(667);
+
+  await page.setViewportSize({ width: 812, height: 375 });
+  await expect(shutter).toBeVisible();
+  const landscapeBox = await shutter.boundingBox();
+  expect(landscapeBox).not.toBeNull();
+});

@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+
+test('welcome screen establishes the brand and privacy promise', async ({ page }) => {
+  await page.goto('/');
+
+  await expect(page).toHaveTitle(/Santify Me! — Free Christmas Profile Picture Maker/);
+  await expect(
+    page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Santify me!' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+  await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
+  await expect(page.locator('.welcome__santa')).toBeVisible();
+});
+
+test('primary actions are reachable by keyboard', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Santify me!' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
+});

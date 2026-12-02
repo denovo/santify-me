@@ -1,0 +1,41 @@
+{
+  "name": "santa-ify-me",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "serve:preview": "node scripts/serve-static.mjs",
+    "build": "node scripts/stamp-assets.mjs && (ng build; rc=$?; node scripts/stamp-assets.mjs --restore; exit $rc)",
+    "watch": "ng build --watch --configuration development",
+    "test": "ng test --watch=false",
+    "test:watch": "ng test",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "art": "python3 scripts/generate-wordmark.py && node scripts/generate-art.mjs && node scripts/generate-icons.mjs && cp public/icons/favicon.svg public/favicon.svg"
+  },
+  "private": true,
+  "packageManager": "npm@11.19.0",
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/forms": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "@angular/router": "^22.3.0",
+    "@angular/service-worker": "^22.3.0",
+    "@mediapipe/tasks-vision": "^1.2.3",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@playwright/test": "^1.65.1",
+    "jsdom": "^31.0.0",
+    "prettier": "^3.8.1",
+    "sharp": "^0.35.6",
+    "typescript": "~6.0.2",
+    "vitest": "^5.0.0"
+  }
+}

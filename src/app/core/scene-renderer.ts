@@ -1,0 +1,181 @@
+import { placeAccessory } from './accessory-geometry';
+import type {
+  AccessorySpec,
+  BodyPose,
+  FacePose,
+  PlacedAccessory,
+  SceneTransform,
+  Viewport,
+} from './tracking.types';
+
+export type ImageCache = Map<string, HTMLImageElement>;
+
+const grainCache = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>();
+
+/** A cached, tileable screen-print grain. Cheap enough for every preview frame. */
+export function applyGrain(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  strength = 0.2,
+): void {
+  let pattern = grainCache.get(ctx);
+  if (pattern === undefined) {
+    const tile = document.createElement('canvas');
+    tile.width = 96;
+    tile.height = 96;
+    const tileCtx = tile.getContext('2d');
+    if (!tileCtx) return;
+    const data = tileCtx.createImageData(96, 96);
+    for (let i = 0; i < data.data.length; i += 4) {
+      const value = 90 + Math.floor(Math.random() * 166);
+      data.data[i] = value;
+      data.data[i + 1] = value;
+      data.data[i + 2] = value;
+      data.data[i + 3] = 70;
+    }
+    tileCtx.putImageData(data, 0, 0);
+    pattern = ctx.createPattern(tile, 'repeat');
+    grainCache.set(ctx, pattern);
+  }
+  if (!pattern) return;
+  ctx.save();
+  ctx.globalAlpha = strength;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+/** Preload SVG accessories so no request happens during capture. */
+export function loadImages(assets: readonly string[]): Promise<ImageCache> {
+  const cache: ImageCache = new Map();
+  return Promise.all(
+    [...new Set(assets)].map(
+      (asset) =>
+        new Promise<void>((resolve) => {
+          const image = new Image();
+          image.decoding = 'async';
+          image.onload = () => {
+            cache.set(asset, image);
+            resolve();
+          };
+          image.onerror = () => resolve(); // missing art never blocks the camera
+          image.src = asset;
+        }),
+    ),
+  ).then(() => cache);
+}
+
+export function placeSceneAccessories(
+  pose: FacePose,
+  specs: readonly AccessorySpec[],
+  images: ImageCache,
+  opacity = 1,
+  bodyPose?: BodyPose | null,
+): PlacedAccessory[] {
+  const placed: PlacedAccessory[] = [];
+  for (const spec of specs) {
+    const image = images.get(spec.asset);
+    if (!image?.naturalWidth) continue;
+    placed.push(
+      placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose),
+    );
+  }
+  return placed;
+}
+
+function drawMeshAccessory(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  item: PlacedAccessory,
+): void {
+  const mesh = item.mesh;
+  if (!mesh) return;
+  for (const triangle of mesh.triangles) {
+    const [v0, v1, v2] = triangle.map((index) => mesh.vertices[index]);
+    const [s0, s1, s2] = [v0.source, v1.source, v2.source];
+    const [d0, d1, d2] = [v0.destination, v1.destination, v2.destination];
+    const denominator =
+      s0.x * (s1.y - s2.y) +
+      s1.x * (s2.y - s0.y) +
+      s2.x * (s0.y - s1.y);
+    if (Math.abs(denominator) < 0.0001) continue;
+
+    const solve = (q0: number, q1: number, q2: number): [number, number, number] => [
+      (q0 * (s1.y - s2.y) + q1 * (s2.y - s0.y) + q2 * (s0.y - s1.y)) /
+        denominator,
+      (q0 * (s2.x - s1.x) + q1 * (s0.x - s2.x) + q2 * (s1.x - s0.x)) /
+        denominator,
+      (q0 * (s1.x * s2.y - s2.x * s1.y) +
+        q1 * (s2.x * s0.y - s0.x * s2.y) +
+        q2 * (s0.x * s1.y - s1.x * s0.y)) /
+        denominator,
+    ];
+    const [a, c, e] = solve(d0.x, d1.x, d2.x);
+    const [b, d, f] = solve(d0.y, d1.y, d2.y);
+
+    // A tiny clip overlap avoids hairline seams between independently filtered triangles.
+    const centre = {
+      x: (d0.x + d1.x + d2.x) / 3,
+      y: (d0.y + d1.y + d2.y) / 3,
+    };
+    const expanded = [d0, d1, d2].map((point) => {
+      const dx = point.x - centre.x;
+      const dy = point.y - centre.y;
+      const length = Math.hypot(dx, dy) || 1;
+      return { x: point.x + (dx / length) * 0.7, y: point.y + (dy / length) * 0.7 };
+    });
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(expanded[0].x, expanded[0].y);
+    ctx.lineTo(expanded[1].x, expanded[1].y);
+    ctx.lineTo(expanded[2].x, expanded[2].y);
+    ctx.closePath();
+    ctx.clip();
+    ctx.transform(a, b, c, d, e, f);
+    ctx.drawImage(image, 0, 0);
+    ctx.restore();
+  }
+}
+
+/**
+ * The single draw path used by both the live preview and the final export.
+ * Mirroring is applied to the whole scene, so video and accessories agree.
+ */
+export function drawScene(
+  ctx: CanvasRenderingContext2D,
+  source: CanvasImageSource,
+  placed: readonly PlacedAccessory[],
+  images: ImageCache,
+  transform: SceneTransform,
+  viewport: Viewport,
+): void {
+  const { width, height, mirror } = viewport;
+  ctx.save();
+  ctx.clearRect(0, 0, width, height);
+  if (mirror) {
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.translate(transform.offsetX, transform.offsetY);
+  ctx.scale(transform.scale, transform.scale);
+  ctx.drawImage(source, 0, 0);
+
+  for (const item of placed) {
+    const image = images.get(item.asset);
+    if (!image) continue;
+    ctx.save();
+    ctx.globalAlpha = item.opacity;
+    if (item.mesh) {
+      drawMeshAccessory(ctx, image, item);
+    } else {
+      ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
+      ctx.rotate(item.rotation);
+      ctx.drawImage(image, -item.pivotX, -item.pivotY, item.width, item.height);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 640" width="700" height="640" role="img" aria-hidden="true">
+
+<defs>
+  <linearGradient id="coat-red" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#8d1018"/><stop offset=".25" stop-color="#d33636"/>
+    <stop offset=".55" stop-color="#a91620"/><stop offset=".78" stop-color="#e44942"/><stop offset="1" stop-color="#790a12"/>
+  </linearGradient>
+  <linearGradient id="coat-fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#f1eadd"/><stop offset="1" stop-color="#c9bcaa"/></linearGradient>
+  <filter id="coat-shadow" x="-10%" y="-12%" width="120%" height="130%"><feDropShadow dx="2" dy="8" stdDeviation="8" flood-color="#1c0e0d" flood-opacity=".42"/></filter>
+  <filter id="coat-cloth"><feTurbulence type="fractalNoise" baseFrequency=".025 .18" numOctaves="3" seed="14" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="gray"/><feComposite in="gray" in2="SourceAlpha" operator="in" result="masked"/><feBlend in="SourceGraphic" in2="masked" mode="soft-light"/></filter>
+  <filter id="coat-fuzz" x="-12%" y="-18%" width="124%" height="136%"><feTurbulence type="fractalNoise" baseFrequency=".035 .25" numOctaves="4" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="8"/></filter>
+</defs>
+<g filter="url(#coat-shadow)">
+  <path d="M24 622 L42 164 Q67 83 176 55 L265 28 L307 122 L350 151 L393 122 L435 28 L524 55 Q633 83 658 164 L676 622Z" fill="url(#coat-red)" filter="url(#coat-cloth)"/>
+  <path d="M42 164 Q98 89 190 68 L171 622 L24 622Z" fill="#740b13" opacity=".3"/>
+  <path d="M658 164 Q602 89 510 68 L529 622 L676 622Z" fill="#f05b50" opacity=".18"/>
+  <path d="M265 28 Q282 92 350 151 Q320 198 282 225 Q244 154 220 67Z" fill="url(#coat-fur)" filter="url(#coat-fuzz)"/>
+  <path d="M435 28 Q418 92 350 151 Q380 198 418 225 Q456 154 480 67Z" fill="url(#coat-fur)" filter="url(#coat-fuzz)"/>
+  <path d="M335 151 L365 151 L375 622 L325 622Z" fill="url(#coat-fur)" filter="url(#coat-fuzz)"/>
+  <path d="M33 411 Q351 374 667 411 L662 486 Q351 458 38 490Z" fill="#211d1c"/>
+  <rect x="301" y="392" width="98" height="104" rx="12" fill="#E8B44F" stroke="#5b4216" stroke-width="9"/>
+  <rect x="325" y="416" width="50" height="56" rx="5" fill="#2a2421"/>
+  <circle cx="350" cy="264" r="14" fill="#2a2421"/><circle cx="350" cy="333" r="14" fill="#2a2421"/>
+  <path d="M83 172 Q69 354 83 590 M617 172 Q631 354 617 590" fill="none" stroke="#ff7468" stroke-width="11" opacity=".28"/>
+</g>
+</svg>

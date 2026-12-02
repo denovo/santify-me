@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "santify-me",
+  // Workers Assets serves the compiled Angular site directly from Cloudflare's
+  // edge. The Free plan includes unlimited static asset requests.
+  "assets": {
+    "directory": "./dist/santify-me/browser",
+    // Angular is a single-page app: unknown routes must return index.html.
+    "not_found_handling": "single-page-application"
+  },
+  // Use the current date when updating this project.
+  "compatibility_date": "2026-12-02",
+  "observability": {
+    "enabled": true
+  }
+}

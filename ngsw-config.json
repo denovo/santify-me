@@ -1,0 +1,35 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "shell",
+      "installMode": "prefetch",
+      "resources": {
+        "files": [
+          "/index.html",
+          "/ngsw-worker.js",
+          "/main-*.js",
+          "/chunk-*.js",
+          "/styles-*.css"
+        ]
+      }
+    },
+    {
+      "name": "brand-art",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/release/*/art/**", "/release/*/icons/**", "/release/*/og-image.png"]
+      }
+    },
+    {
+      "name": "face-tracking",
+      "installMode": "lazy",
+      "updateMode": "prefetch",
+      "resources": {
+        "files": ["/release/*/models/**", "/release/*/wasm/**"]
+      }
+    }
+  ]
+}

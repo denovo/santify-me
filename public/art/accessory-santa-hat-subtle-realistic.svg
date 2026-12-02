@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="600" height="360" role="img" aria-hidden="true">
+<g transform="translate(10 45) scale(1.61 1.12)"><defs>
+  <linearGradient id="velvet" x2=".85" y2=".6"><stop stop-color="#751421"/><stop offset=".3" stop-color="#D54849"/><stop offset=".55" stop-color="#AE202C"/><stop offset=".8" stop-color="#881624"/><stop offset="1" stop-color="#BF3440"/></linearGradient>
+  <linearGradient id="fleece" x2=".06" y2="1"><stop stop-color="#D9CCBC"/><stop offset=".28" stop-color="#FFFCF5"/><stop offset=".58" stop-color="#F4EDE0"/><stop offset="1" stop-color="#B6A899"/></linearGradient>
+  <radialGradient id="wool" cx=".36" cy=".3" r=".76"><stop stop-color="#FFFCF5"/><stop offset=".6" stop-color="#F1E9DD"/><stop offset="1" stop-color="#B7A99A"/></radialGradient>
+  <linearGradient id="nap" x2=".86" y2=".7"><stop stop-color="#F67568" stop-opacity=".05"/><stop offset=".5" stop-color="#EE726A" stop-opacity=".55"/><stop offset="1" stop-color="#F67568" stop-opacity="0"/></linearGradient>
+  <filter id="cloth-grain"><feTurbulence baseFrequency=".55 .31" numOctaves="2" seed="7"/><feColorMatrix type="matrix" values="0 0 0 0 .35  0 0 0 0 .09  0 0 0 0 .12  .24 0 0 0 0"/><feComposite in2="SourceGraphic" operator="in"/><feBlend in2="SourceGraphic" mode="multiply"/></filter>
+  <filter id="pile"><feTurbulence baseFrequency=".42 .25" numOctaves="3" seed="11" result="grain"/><feColorMatrix in="grain" type="saturate" values="0"/><feComposite in2="SourceGraphic" operator="in" result="fibres"/><feBlend in="SourceGraphic" in2="fibres" mode="soft-light"/><feDisplacementMap in2="grain" scale="5"/></filter>
+</defs>
+<g filter="url(#cloth-grain)"><path d="M44 212 C49 170 72 101 113 66 C143 40 182 23 211 29 C254 37 285 73 302 113 C311 135 317 149 332 162 C319 179 300 183 279 167 C256 152 240 127 229 106 C248 137 258 170 277 204 Z" fill="url(#velvet)"/>
+<path d="M58 184 Q83 91 150 62 C104 99 89 157 58 184 Z M91 183 C132 152 170 152 208 120 Q177 159 91 183 Z M224 48 C257 70 267 111 292 138 Q257 111 243 77 Z" fill="url(#nap)"/><path d="M187 64 C216 64 234 88 246 105 C268 139 284 161 312 169 C294 183 260 159 239 123 C228 103 219 84 187 64 Z" fill="#680E1C" opacity=".63"/>
+<path d="M52 194 C89 176 133 178 164 161 C144 180 119 187 97 196 C159 185 219 166 250 145 L277 204 L44 216 Z" fill="#701321" opacity=".44"/>
+</g><g filter="url(#pile)"><path d="M36 199 C42 188 56 189 64 190 C111 177 182 173 224 178 C245 173 265 178 275 181 C294 181 303 194 299 207 C308 220 302 237 288 240 C281 248 269 247 261 244 C206 237 140 239 84 250 C72 255 59 255 51 250 C35 253 25 242 27 231 C17 220 23 204 36 199 Z" fill="url(#fleece)"/><path d="M307 154 C309 144 321 142 328 148 C337 144 346 152 346 160 C356 166 355 178 349 184 C350 195 339 202 331 198 C323 206 312 202 308 196 C297 198 290 188 294 179 C287 171 294 158 302 158 Z" fill="url(#wool)"/></g></g>
+</svg>

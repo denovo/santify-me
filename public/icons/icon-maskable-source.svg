@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Santify Me! app icon">
+<g transform="translate(82 82) scale(0.68)">
+<circle cx="256" cy="256" r="250" fill="#C62828" stroke="#252525" stroke-width="0"/>
+<g transform="translate(-8 26) scale(1.2)"><g transform="rotate(0 200 120) translate(103 -6) scale(.58 .56)">
+<path d="M44 212 C49 170 72 101 113 66 C143 40 182 23 211 29 C254 37 285 73 302 113 C311 135 317 149 332 162 C319 179 300 183 279 167 C256 152 240 127 229 106 C248 137 258 170 277 204 Z" fill="#C62828" stroke="#252525" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M187 64 C216 64 234 88 246 105 C268 139 284 161 312 169 C294 183 260 159 239 123 C228 103 219 84 187 64 Z" fill="#9E1F1F" stroke="#252525" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/><path d="M52 194 C89 176 133 178 164 161 C144 180 119 187 97 196 C159 185 219 166 250 145 L277 204 L44 216 Z" fill="#9E1F1F" stroke="#252525" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M77 147 C89 117 108 94 128 80" fill="none" stroke="#E96450" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M195 66 C211 69 220 80 228 95" fill="none" stroke="#252525" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M36 199 C42 188 56 189 64 190 C111 177 182 173 224 178 C245 173 265 178 275 181 C294 181 303 194 299 207 C308 220 302 237 288 240 C281 248 269 247 261 244 C206 237 140 239 84 250 C72 255 59 255 51 250 C35 253 25 242 27 231 C17 220 23 204 36 199 Z" fill="#FFFFFF" stroke="#252525" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M28 225 C39 239 53 238 64 233 C76 240 92 237 99 231 C138 231 169 223 203 227 C223 222 245 225 258 230 C276 234 290 230 299 219 C302 233 293 239 286 238 C280 246 267 245 261 241 C206 235 137 237 84 247 C69 253 57 252 51 247 C38 251 26 239 28 225 Z" fill="#E8DCC8" stroke="#252525" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M44 208 Q50 201 59 204 M214 188 Q222 184 229 187" fill="none" stroke="#E8DCC8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M307 154 C309 144 321 142 328 148 C337 144 346 152 346 160 C356 166 355 178 349 184 C350 195 339 202 331 198 C323 206 312 202 308 196 C297 198 290 188 294 179 C287 171 294 158 302 158 Z" fill="#FFFFFF" stroke="#252525" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M295 177 C302 185 311 185 317 181 C322 192 335 191 340 183 C346 183 350 178 351 174 C353 180 347 184 347 186 C347 195 339 199 331 195 C323 203 313 199 309 193 C298 196 292 187 295 177 Z" fill="#E8DCC8" stroke="#252525" stroke-width="0" stroke-linecap="round" stroke-linejoin="round"/></g></g>
+<ellipse cx="256" cy="268" rx="124" ry="108" fill="#FFF5E4" stroke="#252525" stroke-width="8"/>
+<ellipse cx="212" cy="254" rx="22" ry="26" fill="#FFFFFF" stroke="#252525" stroke-width="7"/><circle cx="219" cy="258" r="9" fill="#252525" stroke="#252525" stroke-width="0"/>
+<ellipse cx="300" cy="254" rx="22" ry="26" fill="#FFFFFF" stroke="#252525" stroke-width="7"/><circle cx="307" cy="258" r="9" fill="#252525" stroke="#252525" stroke-width="0"/>
+<circle cx="256" cy="286" r="16" fill="#F3E3C8" stroke="#252525" stroke-width="6"/>
+<path d="M188 310 Q256 364 324 310 Q256 334 188 310 Z" fill="#FFFFFF" stroke="#252525" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

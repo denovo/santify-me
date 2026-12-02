@@ -1,0 +1,32 @@
+{
+  "name": "Santify Me! — Free Christmas Profile Picture Maker",
+  "short_name": "Santify Me!",
+  "description": "Turn yourself into Santa, Rudolph or a Christmas elf in seconds. Free, fun and completely private.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF5E4",
+  "theme_color": "#C62828",
+  "categories": ["photo", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

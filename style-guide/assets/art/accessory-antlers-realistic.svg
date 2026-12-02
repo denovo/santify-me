@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 480" width="600" height="480" role="img" aria-hidden="true">
+
+<defs>
+  <linearGradient id="antler-bone" x1="0" y1="1" x2=".72" y2="0">
+    <stop offset="0" stop-color="#2d160d"/><stop offset=".28" stop-color="#6c3e23"/>
+    <stop offset=".54" stop-color="#a17851"/><stop offset=".76" stop-color="#53301d"/><stop offset="1" stop-color="#d5b98e"/>
+  </linearGradient>
+  <filter id="antler-shadow" x="-20%" y="-15%" width="140%" height="145%"><feDropShadow dx="2" dy="7" stdDeviation="6" flood-color="#160d08" flood-opacity=".46"/></filter>
+  <filter id="bone-texture" x="-15%" y="-15%" width="130%" height="130%">
+    <feTurbulence type="fractalNoise" baseFrequency=".025 .18" numOctaves="4" seed="31" result="grain"/>
+    <feDisplacementMap in="SourceGraphic" in2="grain" scale="5" result="displaced"/>
+    <feColorMatrix in="grain" type="saturate" values="0" result="gray"/>
+    <feComposite in="gray" in2="SourceAlpha" operator="in" result="masked"/>
+    <feBlend in="displaced" in2="masked" mode="soft-light"/>
+  </filter>
+</defs>
+<g fill="none" stroke="url(#antler-bone)" stroke-linecap="round" stroke-linejoin="round" filter="url(#antler-shadow)">
+  <g filter="url(#bone-texture)">
+    <path d="M202 444 Q176 379 164 312 Q134 240 121 156 Q112 91 82 36" stroke-width="34"/>
+    <path d="M145 254 Q87 231 48 177" stroke-width="27"/>
+    <path d="M126 176 Q71 150 45 99" stroke-width="24"/>
+    <path d="M103 93 Q76 61 73 29" stroke-width="20"/>
+    <path d="M171 320 Q126 313 91 284" stroke-width="24"/>
+    <path d="M398 444 Q424 379 436 312 Q466 240 479 156 Q488 91 518 36" stroke-width="34"/>
+    <path d="M455 254 Q513 231 552 177" stroke-width="27"/>
+    <path d="M474 176 Q529 150 555 99" stroke-width="24"/>
+    <path d="M497 93 Q524 61 527 29" stroke-width="20"/>
+    <path d="M429 320 Q474 313 509 284" stroke-width="24"/>
+  </g>
+  <path d="M198 425 Q178 362 171 307 M402 425 Q422 362 429 307" stroke="#d6bb91" stroke-width="7" opacity=".48"/>
+  <path d="M126 174 Q77 147 50 103 M474 174 Q523 147 550 103" stroke="#e5cda8" stroke-width="5" opacity=".4"/>
+</g>
+</svg>

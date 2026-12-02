@@ -1,0 +1,78 @@
+import { Component, inject } from '@angular/core';
+import { AppState } from '../core/app-state.service';
+import { CaptureService } from '../core/capture.service';
+
+@Component({
+  selector: 'app-results',
+  template: `
+    <main class="screen results">
+      <header class="results__header">
+        <img src="art/wordmark.svg" alt="Santify Me!" width="366" height="208" />
+      </header>
+
+      <div class="results__stage">
+        <img class="results__santa" src="art/santa-thumbs-up.svg" alt="" aria-hidden="true" />
+        <img
+          class="results__sparkle"
+          src="art/sparkle.svg"
+          alt=""
+          aria-hidden="true"
+        />
+      </div>
+
+      <h1>Well, aren’t you looking festive!</h1>
+      <p class="lede">That’s a cracking Christmas look. Your colleagues aren’t ready for this.</p>
+
+      @if (state.resultUrl()) {
+        <div class="results__photos">
+          <div class="results__square">
+            <img [src]="state.resultUrl()" alt="Your square festive profile picture" width="1080" height="1080" />
+          </div>
+          <div class="results__avatar">
+            <img [src]="state.avatarUrl()" alt="Circular preview of your festive avatar" width="360" height="360" />
+            <span>Profile picture preview</span>
+          </div>
+        </div>
+      }
+
+      <div class="results__actions">
+        <button class="btn btn--primary" type="button" (click)="download()">Download image</button>
+        <button class="btn btn--secondary" type="button" (click)="share()">Share</button>
+        <button class="text-btn" type="button" (click)="retake()">Retake</button>
+      </div>
+
+      <p class="privacy-note">
+        100% festive. 0% uploaded. Your face stays on your device.
+      </p>
+    </main>
+  `,
+})
+export class ResultsScreen {
+  readonly state = inject(AppState);
+  private readonly captureService = inject(CaptureService);
+
+  download(): void {
+    const blob = this.state.resultBlob();
+    if (!blob) return;
+    this.captureService.download(blob);
+    this.state.announce('Download started');
+  }
+
+  async share(): Promise<void> {
+    const blob = this.state.resultBlob();
+    if (!blob) return;
+    const outcome = await this.captureService.share(
+      blob,
+      'I got Santified! Free Christmas profile pictures: 100% festive, 0% uploaded.',
+    );
+    if (outcome === 'shared') this.state.announce('Shared successfully');
+    else if (outcome === 'download') this.state.announce('Sharing unavailable — your image was downloaded');
+  }
+
+  retake(): void {
+    this.state.resetResult();
+    this.state.photo.set(null);
+    this.state.notice.set(null);
+    this.state.screen.set('camera');
+  }
+}

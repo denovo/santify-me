@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 640" width="700" height="640" role="img" aria-hidden="true">
+
+<defs>
+  <linearGradient id="elf-green" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#082f22"/><stop offset=".26" stop-color="#176342"/>
+    <stop offset=".56" stop-color="#0c422e"/><stop offset=".8" stop-color="#23825a"/><stop offset="1" stop-color="#082b20"/>
+  </linearGradient>
+  <linearGradient id="elf-red" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e1019"/><stop offset=".5" stop-color="#d83939"/><stop offset="1" stop-color="#760a12"/></linearGradient>
+  <filter id="elf-shadow" x="-10%" y="-12%" width="120%" height="130%"><feDropShadow dx="2" dy="8" stdDeviation="8" flood-color="#07130d" flood-opacity=".44"/></filter>
+  <filter id="elf-cloth"><feTurbulence type="fractalNoise" baseFrequency=".03 .2" numOctaves="3" seed="26" result="n"/><feColorMatrix in="n" type="saturate" values="0" result="gray"/><feComposite in="gray" in2="SourceAlpha" operator="in" result="masked"/><feBlend in="SourceGraphic" in2="masked" mode="soft-light"/></filter>
+</defs>
+<g filter="url(#elf-shadow)">
+  <path d="M24 622 L42 164 Q68 83 181 53 L265 27 L304 116 L350 151 L396 116 L435 27 L519 53 Q632 83 658 164 L676 622Z" fill="url(#elf-green)" filter="url(#elf-cloth)"/>
+  <path d="M42 164 Q92 98 184 66 L168 622 L24 622Z" fill="#041f17" opacity=".32"/>
+  <path d="M265 27 Q286 89 350 151 L285 231 L218 66Z" fill="url(#elf-red)"/>
+  <path d="M435 27 Q414 89 350 151 L415 231 L482 66Z" fill="url(#elf-red)"/>
+  <path d="M254 49 L286 119 L310 94 L350 151 L390 94 L414 119 L446 49" fill="none" stroke="#E8B44F" stroke-width="14" stroke-linejoin="round"/>
+  <path d="M34 410 Q350 378 666 410 L661 486 Q350 459 39 489Z" fill="#2a2421"/>
+  <rect x="301" y="391" width="98" height="103" rx="12" fill="#E8B44F" stroke="#5b4216" stroke-width="9"/>
+  <rect x="325" y="416" width="50" height="54" rx="5" fill="#2a2421"/>
+  <circle cx="350" cy="262" r="13" fill="#E8B44F"/><circle cx="350" cy="330" r="13" fill="#E8B44F"/>
+  <path d="M74 190 L151 230 M66 280 L161 324 M626 190 L549 230 M634 280 L539 324" stroke="#C62828" stroke-width="28" opacity=".9"/>
+  <path d="M84 190 L151 224 M76 280 L158 317 M616 190 L549 224 M624 280 L542 317" stroke="#FFFFFF" stroke-width="9" opacity=".78"/>
+</g>
+</svg>
