@@ -104,21 +104,6 @@ const CAMERA_MESSAGES: Record<string, string> = {
           @if (state.photo() !== null) {
             <span class="photo-frame__badge">Photo uploaded</span>
           }
-          @for (number of activeCountdown(); track number) {
-            <div
-              class="countdown"
-              role="timer"
-              aria-live="assertive"
-              [attr.aria-label]="'Taking photo in ' + number"
-            >
-              <span class="countdown__ring" aria-hidden="true"></span>
-              <span class="countdown__number">{{ number }}</span>
-              <span class="countdown__label">Get ready!</span>
-              <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
-              <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
-              <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
-            </div>
-          }
         </div>
         <p class="camera__status" role="status">{{ statusText() }}</p>
       </section>
@@ -194,6 +179,21 @@ const CAMERA_MESSAGES: Record<string, string> = {
         />
       </section>
     </main>
+    @for (number of activeCountdown(); track number) {
+      <div
+        class="countdown"
+        role="timer"
+        aria-live="assertive"
+        [attr.aria-label]="'Taking photo in ' + number"
+      >
+        <span class="countdown__ring" aria-hidden="true"></span>
+        <span class="countdown__number">{{ number }}</span>
+        <span class="countdown__label">Get ready!</span>
+        <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
+        <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
+        <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
+      </div>
+    }
   `,
 })
 export class CameraScreen implements AfterViewInit, OnDestroy {
