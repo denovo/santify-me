@@ -216,7 +216,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private raf = 0;
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  private countdownEnabled = false;
+  private countdownEnabled = true;
   private started = false;
   private disposed = false;
   private photoSource: HTMLImageElement | null = null;

@@ -24,6 +24,7 @@ describe('accessory catalog', () => {
     const toggles = { beard: true, moustache: true, cheeks: true, ears: true };
     expect(activeAccessories('subtle', toggles).map((spec) => spec.id)).toEqual([
       'subtle-hat',
+      'moustache',
       'cheeks',
     ]);
     expect(activeAccessories('rudolph', toggles).map((spec) => spec.id)).toEqual([

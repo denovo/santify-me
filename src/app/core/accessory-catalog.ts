@@ -24,7 +24,7 @@ export const CHARACTERS: readonly CharacterInfo[] = [
     label: 'Subtle Santa',
     tagline: 'Workplace friendly',
     portrait: 'art/face-santa.svg',
-    toggles: ['cheeks', 'realistic', 'outfit'],
+    toggles: ['moustache', 'cheeks', 'realistic', 'outfit'],
   },
   {
     id: 'rudolph',
@@ -144,12 +144,12 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     asset: 'art/accessory-moustache.svg',
     anchor: 'mouthCentre',
     anchorRatio: { x: 0.5, y: 0.5 },
-    scale: 1.55,
+    scale: 3,
     scaleBasis: 'mouthWidth',
     offset: { x: 0, y: -0.045 },
     rotation: 'face',
     order: 21,
-    characters: ['santa'],
+    characters: ['santa', 'subtle'],
     toggle: 'moustache',
   },
   {

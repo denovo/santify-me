@@ -440,10 +440,13 @@ function placeBeard(
   const rightFactor = turn > 0 ? 1 - farSideCompression : 1;
   const leftSpan = width * 0.5 * leftFactor;
   const rightSpan = width * 0.5 * rightFactor;
+  // Lift the outer corners towards the ears while the centre stays tucked
+  // behind the moustache. This gives the upper edge a natural cheek curve.
+  const topSideLift = multiply(vertical, -pose.faceHeight * 0.08);
   const top: [Point, Point, Point] = [
-    add(anchor, multiply(horizontal, -leftSpan)),
+    add(add(anchor, multiply(horizontal, -leftSpan)), topSideLift),
     anchor,
-    add(anchor, multiply(horizontal, rightSpan)),
+    add(add(anchor, multiply(horizontal, rightSpan)), topSideLift),
   ];
   const centreShift = multiply(horizontal, Math.sin(pose.yaw) * width * 0.05);
   const contourPoint = (
@@ -490,7 +493,7 @@ function placeBeard(
     add(pose.chin, multiply(vertical, pose.faceHeight * 0.17)),
     multiply(centreShift, 1.15),
   );
-  const lowerSideLift = multiply(vertical, -pose.faceHeight * 0.035);
+  const lowerSideLift = multiply(vertical, -pose.faceHeight * 0.055);
   const lower: [Point, Point, Point] = [
     add(
       add(lowerCentre, multiply(horizontal, -width * 0.42 * leftFactor)),
@@ -506,7 +509,7 @@ function placeBeard(
     add(pose.chin, multiply(vertical, pose.faceHeight * 0.34)),
     multiply(horizontal, Math.sin(pose.yaw) * width * 0.075),
   );
-  const bottomSideLift = multiply(vertical, -pose.faceHeight * 0.025);
+  const bottomSideLift = multiply(vertical, -pose.faceHeight * 0.075);
   const bottom: [Point, Point, Point] = [
     add(
       add(bottomCentre, multiply(horizontal, -width * 0.4 * leftFactor)),

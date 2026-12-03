@@ -192,12 +192,16 @@ describe('placeAccessory', () => {
     );
     expect(topLeft.x).toBeLessThan(pose.leftCheek.x - pose.faceWidth * 0.1);
     expect(topRight.x).toBeGreaterThan(pose.rightCheek.x + pose.faceWidth * 0.1);
+    const topCentre = placed.mesh!.vertices[4].destination;
+    expect(topLeft.y).toBeLessThan(topCentre.y - pose.faceHeight * 0.06);
+    expect(topRight.y).toBeLessThan(topCentre.y - pose.faceHeight * 0.06);
     expect(rightMid.x - leftMid.x).toBeGreaterThan(topWidth * 0.82);
     expect(lowerLeft.x).toBeLessThan(pose.lowerJawLeft.x);
     expect(lowerRight.x).toBeGreaterThan(pose.lowerJawRight.x);
     expect(bottomRight.x - bottomLeft.x).toBeGreaterThan(topWidth * 0.72);
     expect(bottomCentre.y).toBeGreaterThan(pose.chin.y + pose.faceHeight * 0.25);
-    expect(bottomCentre.y - bottomLeft.y).toBeLessThan(pose.faceHeight * 0.06);
+    expect(bottomCentre.y - bottomLeft.y).toBeGreaterThan(pose.faceHeight * 0.05);
+    expect(bottomCentre.y - bottomLeft.y).toBeLessThan(pose.faceHeight * 0.11);
   });
 
   it('compresses only the far beard edge when the head turns', () => {

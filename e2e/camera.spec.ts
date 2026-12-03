@@ -66,5 +66,7 @@ test('switch camera and countdown controls are present and operable', async ({ p
   await page.getByRole('button', { name: 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Switch camera' }).click();
   await expect(page.locator('.camera__status')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Use a three second countdown' })).toBeVisible();
+  const timer = page.getByRole('checkbox', { name: 'Use a three second countdown' });
+  await expect(timer).toBeVisible();
+  await expect(timer).toBeChecked();
 });

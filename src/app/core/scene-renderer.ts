@@ -90,18 +90,29 @@ export interface SceneLighting {
   pitch: number;
 }
 
-function drawSheen(
-  ctx: CanvasRenderingContext2D,
+let sheenCanvas: HTMLCanvasElement | null = null;
+
+/**
+ * Build a lit copy of the artwork in a scratch canvas. The final destination-in
+ * pass clips the gradient to the artwork's own alpha, so transparent corners
+ * never tint the photograph underneath.
+ */
+function sheenedImage(
   image: HTMLImageElement,
   lighting: SceneLighting,
-): void {
-  // Light moves with the turn of the head: brighter on the near side, with a
-  // soft shade opposite. All coordinates stay in source space so the same
-  // transform used for the accessory applies to the highlight.
-  const offset = Math.max(-0.4, Math.min(0.4, lighting.yaw * 0.38));
-  const lift = Math.max(-0.3, Math.min(0.3, lighting.pitch * 0.28));
+): HTMLImageElement | HTMLCanvasElement {
   const width = image.naturalWidth;
   const height = image.naturalHeight;
+  if (!sheenCanvas) sheenCanvas = document.createElement('canvas');
+  if (sheenCanvas.width !== width || sheenCanvas.height !== height) {
+    sheenCanvas.width = width;
+    sheenCanvas.height = height;
+  }
+  const ctx = sheenCanvas.getContext('2d');
+  if (!ctx) return image;
+
+  const offset = Math.max(-0.4, Math.min(0.4, lighting.yaw * 0.38));
+  const lift = Math.max(-0.3, Math.min(0.3, lighting.pitch * 0.28));
   const center = width * (0.5 + offset * 0.5);
   const gradient = ctx.createLinearGradient(
     center - width * 0.45,
@@ -113,11 +124,17 @@ function drawSheen(
   gradient.addColorStop(0.38, 'rgba(255, 245, 228, 0)');
   gradient.addColorStop(0.58, 'rgba(255, 255, 255, 0.42)');
   gradient.addColorStop(1, 'rgba(38, 16, 8, 0.2)');
-  ctx.save();
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(image, 0, 0);
   ctx.globalCompositeOperation = 'soft-light';
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
-  ctx.restore();
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(image, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
+  return sheenCanvas;
 }
 
 function drawMeshAccessory(
@@ -128,6 +145,7 @@ function drawMeshAccessory(
 ): void {
   const mesh = item.mesh;
   if (!mesh) return;
+  const texture = item.sheen && lighting ? sheenedImage(image, lighting) : image;
   for (const triangle of mesh.triangles) {
     const [v0, v1, v2] = triangle.map((index) => mesh.vertices[index]);
     const [s0, s1, s2] = [v0.source, v1.source, v2.source];
@@ -171,8 +189,7 @@ function drawMeshAccessory(
     ctx.closePath();
     ctx.clip();
     ctx.transform(a, b, c, d, e, f);
-    ctx.drawImage(image, 0, 0);
-    if (item.sheen && lighting) drawSheen(ctx, image, lighting);
+    ctx.drawImage(texture, 0, 0);
     ctx.restore();
   }
 }
