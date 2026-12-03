@@ -13,6 +13,17 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
   await expect(page.locator('.welcome__santa')).toBeVisible();
 });
 
+test('snow is decorative and excluded from the camera flow', async ({ page }) => {
+  await page.goto('/');
+  const snow = page.locator('.snow-overlay');
+  await expect(snow).toBeVisible();
+  await expect(snow).toHaveAttribute('aria-hidden', 'true');
+
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
+  await expect(snow).toHaveCount(0);
+});
+
 test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Tab');

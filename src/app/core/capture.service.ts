@@ -101,7 +101,8 @@ export class CaptureService {
     ctx.fillStyle = '#FFF5E4';
     ctx.fillRect(0, 0, size, size);
     const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose);
-    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror });
+    const lighting = { yaw: effectivePose.yaw, pitch: effectivePose.pitch };
+    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror }, lighting);
     applyGrain(ctx, size, size, 0.2);
     const blob = await toBlob(canvas);
     const jpegUrl = URL.createObjectURL(blob);
@@ -145,7 +146,7 @@ export class CaptureService {
         width: avatarSize,
         height: avatarSize,
         mirror,
-      });
+      }, lighting);
       applyGrain(avatarCtx, avatarSize, avatarSize, 0.18);
       avatarCtx.restore();
     }

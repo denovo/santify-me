@@ -127,6 +127,8 @@ export interface PlacedAccessory {
   opacity: number;
   /** Optional piecewise-affine warp. When present it replaces rigid box drawing. */
   mesh?: AccessoryMesh;
+  /** Headwear receives a subtle orientation-driven sheen. */
+  sheen?: boolean;
 }
 
 export interface SceneTransform {

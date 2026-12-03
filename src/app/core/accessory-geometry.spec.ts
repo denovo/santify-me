@@ -122,6 +122,7 @@ describe('placeAccessory', () => {
     expect(placed.height).toBeGreaterThan(placed.width * (240 / 300));
     expect(placed.height).toBeLessThan(placed.width * (240 / 300) + pose.faceHeight * 0.1);
     expect(placed.mesh?.vertices).toHaveLength(9);
+    expect(placed.sheen).toBe(true);
     // The brim pivot lands on the forehead anchor plus its face-local offset.
     expect(placed.y + placed.pivotY).toBeCloseTo(96 + HAT.offset.y * 128, 3);
     expect(placed.x + placed.pivotX).toBeCloseTo(320, 3);

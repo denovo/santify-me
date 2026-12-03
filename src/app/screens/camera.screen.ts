@@ -412,7 +412,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       width: overlay.width,
       height: overlay.height,
       mirror: this.state.mirror(),
-    });
+    }, pose ? { yaw: pose.yaw, pitch: pose.pitch } : undefined);
     applyGrain(ctx, overlay.width, overlay.height, 0.16);
   };
 

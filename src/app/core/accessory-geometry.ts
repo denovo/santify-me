@@ -358,6 +358,7 @@ function meshPlacement(
     rotation: 0,
     opacity,
     mesh,
+    sheen: spec.fit === 'headwear',
   };
 }
 

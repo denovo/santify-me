@@ -85,10 +85,46 @@ export function placeSceneAccessories(
   return placed;
 }
 
+export interface SceneLighting {
+  yaw: number;
+  pitch: number;
+}
+
+function drawSheen(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  lighting: SceneLighting,
+): void {
+  // Light moves with the turn of the head: brighter on the near side, with a
+  // soft shade opposite. All coordinates stay in source space so the same
+  // transform used for the accessory applies to the highlight.
+  const offset = Math.max(-0.4, Math.min(0.4, lighting.yaw * 0.38));
+  const lift = Math.max(-0.3, Math.min(0.3, lighting.pitch * 0.28));
+  const width = image.naturalWidth;
+  const height = image.naturalHeight;
+  const center = width * (0.5 + offset * 0.5);
+  const gradient = ctx.createLinearGradient(
+    center - width * 0.45,
+    height * (0.5 - lift),
+    center + width * 0.45,
+    height * (0.5 + lift),
+  );
+  gradient.addColorStop(0, 'rgba(38, 16, 8, 0.24)');
+  gradient.addColorStop(0.38, 'rgba(255, 245, 228, 0)');
+  gradient.addColorStop(0.58, 'rgba(255, 255, 255, 0.42)');
+  gradient.addColorStop(1, 'rgba(38, 16, 8, 0.2)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'soft-light';
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
 function drawMeshAccessory(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   item: PlacedAccessory,
+  lighting?: SceneLighting,
 ): void {
   const mesh = item.mesh;
   if (!mesh) return;
@@ -136,6 +172,7 @@ function drawMeshAccessory(
     ctx.clip();
     ctx.transform(a, b, c, d, e, f);
     ctx.drawImage(image, 0, 0);
+    if (item.sheen && lighting) drawSheen(ctx, image, lighting);
     ctx.restore();
   }
 }
@@ -151,6 +188,7 @@ export function drawScene(
   images: ImageCache,
   transform: SceneTransform,
   viewport: Viewport,
+  lighting?: SceneLighting,
 ): void {
   const { width, height, mirror } = viewport;
   ctx.save();
@@ -169,7 +207,7 @@ export function drawScene(
     ctx.save();
     ctx.globalAlpha = item.opacity;
     if (item.mesh) {
-      drawMeshAccessory(ctx, image, item);
+      drawMeshAccessory(ctx, image, item, lighting);
     } else {
       ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
       ctx.rotate(item.rotation);
