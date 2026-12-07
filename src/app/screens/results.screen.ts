@@ -20,7 +20,7 @@ import { CaptureService } from '../core/capture.service';
         />
       </div>
 
-      <h1>Well, aren’t you looking festive!</h1>
+      <h1 tabindex="-1">Well, aren’t you looking festive!</h1>
       <p class="lede">That’s a cracking Christmas look. Your colleagues aren’t ready for this.</p>
 
       @if (state.resultUrl()) {

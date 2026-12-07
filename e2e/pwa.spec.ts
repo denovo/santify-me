@@ -26,6 +26,9 @@ test('hashed assets are immutable and the app shell is never cached', async ({ p
   await page.goto('/');
   const shell = await page.request.get('/index.html');
   expect(shell.headers()['cache-control']).toContain('no-cache');
+  expect(shell.headers()['content-security-policy']).toContain("connect-src 'self'");
+  expect(shell.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+  expect(shell.headers()['permissions-policy']).toBe('camera=(self), microphone=()');
 
   const script = await page.locator('script[src]').first().getAttribute('src');
   expect(script).toMatch(/(?:^|\/)main-[A-Za-z0-9_-]+\.js$/);
@@ -105,4 +108,10 @@ test('layout fits portrait and landscape viewports', async ({ page }) => {
     expect(frame?.width).toBeGreaterThan(180);
     expect(frame?.width).toBeCloseTo(frame!.height, 0);
   }
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  expect((await page.locator('.photo-frame').boundingBox())?.width).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Take photo' }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeInViewport({ ratio: 1 });
 });

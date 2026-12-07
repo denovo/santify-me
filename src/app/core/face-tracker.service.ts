@@ -15,8 +15,9 @@ import type {
 
 type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class FaceTracker {
+  private disposed = false;
   private landmarker: MediaPipeFaceLandmarker | null = null;
   private bodyLandmarker: MediaPipePoseLandmarker | null = null;
   private bodyLoad: Promise<void> | null = null;
@@ -65,6 +66,7 @@ export class FaceTracker {
     this.state.modelState.set('loading');
     try {
       const { FilesetResolver, FaceLandmarker } = await import('@mediapipe/tasks-vision');
+      if (this.disposed) return;
       const fileset = await FilesetResolver.forVisionTasks('/wasm');
       const options = {
         baseOptions: {
@@ -79,22 +81,27 @@ export class FaceTracker {
         outputFaceBlendshapes: false,
         outputFacialTransformationMatrixes: true,
       };
+      let landmarker: MediaPipeFaceLandmarker;
       try {
-        this.landmarker = await FaceLandmarker.createFromOptions(fileset, options);
+        landmarker = await FaceLandmarker.createFromOptions(fileset, options);
       } catch {
-        this.landmarker = await FaceLandmarker.createFromOptions(fileset, {
+        if (this.disposed) return;
+        landmarker = await FaceLandmarker.createFromOptions(fileset, {
           ...options,
           baseOptions: { ...options.baseOptions, delegate: 'CPU' },
         });
       }
+      if (this.disposed) {
+        landmarker.close();
+        return;
+      }
+      this.landmarker = landmarker;
       this.state.modelState.set('ready');
       this.state.announce('Festive face tracking ready');
     } catch (error) {
+      if (this.disposed) return;
       console.error('FaceLandmarker failed to initialise', error);
       this.state.modelState.set('error');
-      this.state.notice.set(
-        'Face tracking could not start. Try reopening Santify Me! in an up-to-date browser.',
-      );
     }
   }
 
@@ -105,6 +112,7 @@ export class FaceTracker {
     this.bodyLoad = (async () => {
       try {
         const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
+        if (this.disposed) return;
         const fileset = await FilesetResolver.forVisionTasks('/wasm');
         const options = {
           baseOptions: {
@@ -118,16 +126,24 @@ export class FaceTracker {
           minTrackingConfidence: 0.45,
           outputSegmentationMasks: false,
         };
+        let landmarker: MediaPipePoseLandmarker;
         try {
-          this.bodyLandmarker = await PoseLandmarker.createFromOptions(fileset, options);
+          landmarker = await PoseLandmarker.createFromOptions(fileset, options);
         } catch {
-          this.bodyLandmarker = await PoseLandmarker.createFromOptions(fileset, {
+          if (this.disposed) return;
+          landmarker = await PoseLandmarker.createFromOptions(fileset, {
             ...options,
             baseOptions: { ...options.baseOptions, delegate: 'CPU' },
           });
         }
+        if (this.disposed) {
+          landmarker.close();
+          return;
+        }
+        this.bodyLandmarker = landmarker;
         this.state.announce('Outfit tracking ready');
       } catch (error) {
+        if (this.disposed) return;
         console.error('PoseLandmarker failed to initialise', error);
         this.state.notice.set(
           "We couldn't start shoulder tracking. The outfit will use an approximate position instead.",
@@ -223,6 +239,7 @@ export class FaceTracker {
   }
 
   destroy(): void {
+    this.disposed = true;
     this.reset();
     this.landmarker?.close();
     this.landmarker = null;

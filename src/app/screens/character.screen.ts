@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterNextRender, inject, viewChild } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { CHARACTERS, type CharacterId } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 
@@ -12,7 +12,7 @@ import { AppState } from '../core/app-state.service';
         </button>
         <img src="art/wordmark.svg" alt="Santify Me!" width="366" height="208" />
       </header>
-      <h1 #heading tabindex="-1">Choose your character</h1>
+      <h1 tabindex="-1">Choose your character</h1>
       <p class="lede">
         {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
       </p>
@@ -46,12 +46,6 @@ import { AppState } from '../core/app-state.service';
 export class CharacterScreen {
   readonly state = inject(AppState);
   readonly characters = CHARACTERS;
-  private readonly heading = viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
-
-  constructor() {
-    afterNextRender(() => this.heading().nativeElement.focus());
-  }
-
   choose(id: CharacterId): void {
     this.state.setCharacter(id);
     this.state.screen.set('camera');

@@ -12,53 +12,54 @@ export function classifyCameraError(error: unknown): CameraErrorKind {
   return 'unknown';
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable()
 export class CameraService {
   private stream: MediaStream | null = null;
 
+  private request = 0;
+
   get active(): boolean {
-    return this.stream !== null;
+    return this.stream?.getVideoTracks().some((track) => track.readyState === 'live') ?? false;
   }
 
   async start(facingMode: 'user' | 'environment'): Promise<MediaStream> {
     this.stop();
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new DOMException('MediaDevices unavailable', 'NotFoundError');
-    }
-    const stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: { ideal: facingMode },
-        width: { ideal: 1280 },
-        height: { ideal: 1280 },
-      },
-    });
-    this.stream = stream;
-    return stream;
+    return this.open({ facingMode: { ideal: facingMode } }, this.request);
   }
 
   /** Switch camera, with a deviceId fallback for browsers that ignore facingMode. */
   async switch(desired: 'user' | 'environment'): Promise<{ stream: MediaStream; facingMode: 'user' | 'environment' }> {
+    const current = this.stream?.getVideoTracks()[0]?.getSettings().deviceId;
+    this.stop();
+    const request = this.request;
+    let stream: MediaStream;
     try {
-      const stream = await this.start(desired);
-      return { stream, facingMode: desired };
-    } catch {
+      stream = await this.open({ facingMode: { ideal: desired } }, request);
+    } catch (error) {
+      if (request !== this.request || classifyCameraError(error) === 'denied') throw error;
       const devices = await navigator.mediaDevices.enumerateDevices();
       const cameras = devices.filter((device) => device.kind === 'videoinput');
-      const current = this.stream?.getVideoTracks()[0]?.getSettings().deviceId;
       const alternative = cameras.find((device) => device.deviceId && device.deviceId !== current);
-      if (!alternative) throw new DOMException('No alternative camera', 'NotFoundError');
-      const stream = await this.startWithDevice(alternative.deviceId);
-      return { stream, facingMode: desired };
+      if (!alternative) throw error;
+      stream = await this.open({ deviceId: { exact: alternative.deviceId } }, request);
     }
+    const actual = stream.getVideoTracks()[0]?.getSettings().facingMode;
+    return { stream, facingMode: actual === 'user' || actual === 'environment' ? actual : desired };
   }
 
-  private async startWithDevice(deviceId: string): Promise<MediaStream> {
-    this.stop();
+  private async open(video: MediaTrackConstraints, request: number): Promise<MediaStream> {
+    if (request !== this.request) throw new DOMException('Camera request cancelled', 'AbortError');
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new DOMException('Camera unavailable', 'NotSupportedError');
+    }
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { deviceId: { exact: deviceId }, width: { ideal: 1280 }, height: { ideal: 1280 } },
+      video: { ...video, width: { ideal: 1280 }, height: { ideal: 1280 } },
     });
+    if (request !== this.request) {
+      stream.getTracks().forEach((track) => track.stop());
+      throw new DOMException('Camera request cancelled', 'AbortError');
+    }
     this.stream = stream;
     return stream;
   }
@@ -72,6 +73,7 @@ export class CameraService {
   }
 
   stop(): void {
+    this.request++;
     this.stream?.getTracks().forEach((track) => track.stop());
     this.stream = null;
   }

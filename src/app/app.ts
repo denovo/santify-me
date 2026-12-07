@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { AppState } from './core/app-state.service';
 import { AppUpdate } from './core/app-update.service';
 import { SnowOverlay } from './ui/snow-overlay';
@@ -48,4 +48,15 @@ import { WelcomeScreen } from './screens/welcome.screen';
 export class App {
   readonly state = inject(AppState);
   readonly updates = inject(AppUpdate);
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    let previous = this.state.screen();
+    afterRenderEffect(() => {
+      const screen = this.state.screen();
+      if (screen === previous) return;
+      previous = screen;
+      host.querySelector<HTMLHeadingElement>('main h1')?.focus();
+    });
+  }
 }

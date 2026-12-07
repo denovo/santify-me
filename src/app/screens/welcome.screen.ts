@@ -26,7 +26,7 @@ import { AppState } from '../core/app-state.service';
         />
       </div>
 
-      <h1>Give your profile picture a little Christmas spirit.</h1>
+      <h1 tabindex="-1">Give your profile picture a little Christmas spirit.</h1>
       <p class="lede">
         Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
         No sign-up, no uploading — just festive fun.
@@ -34,19 +34,19 @@ import { AppState } from '../core/app-state.service';
 
       <div class="welcome__actions">
         <button class="btn btn--primary" type="button" (click)="start()">Santify me!</button>
-        <button class="btn btn--secondary" type="button" (click)="fileInput.click()">
+        <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
           Upload a photo
         </button>
         <input
           #fileInput
-          class="sr-only"
+          hidden
           type="file"
           accept="image/*"
           aria-label="Upload a photograph"
           (change)="onFile($event)"
         />
       </div>
-      <p class="welcome__upload-status" role="status">{{ uploadError() }}</p>
+      <p id="upload-status" class="welcome__upload-status" role="status">{{ uploadError() }}</p>
 
       <p class="privacy-note">
         <span class="privacy-note__star" aria-hidden="true">✦</span>

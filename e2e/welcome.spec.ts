@@ -40,6 +40,9 @@ test('snow is decorative and excluded from the camera flow', async ({ page }) =>
 
 test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Upload a photo', exact: true }).focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Upload a photograph')).not.toBeFocused();
   await page.getByRole('button', { name: 'Santify me!' }).focus();
   await expect(page.getByRole('button', { name: 'Santify me!' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -48,5 +51,6 @@ test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Classic Santa' })).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
 });

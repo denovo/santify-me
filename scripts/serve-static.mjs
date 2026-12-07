@@ -5,12 +5,20 @@
  * release assets can be cached immutably.
  */
 import { createServer } from 'node:http';
-import { createReadStream, existsSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../dist/santify-me/browser/', import.meta.url));
 const port = Number(process.env.PORT ?? 4173);
+// Mirror the global response headers used by Cloudflare in production.
+const headers = readFileSync(join(root, '_headers'), 'utf8')
+  .split('\n')
+  .filter((line) => /^  [\w-]+:/.test(line))
+  .map((line) => {
+    const separator = line.indexOf(':');
+    return [line.slice(0, separator).trim(), line.slice(separator + 1).trim()];
+  });
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -32,6 +40,7 @@ createServer((request, response) => {
 
   const immutable = /\/release\/[a-f0-9]{10}\//.test(pathname);
   const revalidated = /\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(pathname);
+  for (const [name, value] of headers) response.setHeader(name, value);
   response.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
   response.setHeader(
     'Cache-Control',

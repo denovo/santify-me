@@ -17,6 +17,11 @@ test.beforeAll(async () => {
 });
 
 test('uploaded photo produces a square export and circular preview', async ({ page }) => {
+  const externalRequests: string[] = [];
+  await page.context().route('https://odml.pa.googleapis.com/**', async (route) => {
+    externalRequests.push(route.request().url());
+    await route.abort();
+  });
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Rudolph' }).click();
@@ -25,6 +30,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   await expect(page.getByText('Photo uploaded')).toBeVisible();
   await expect(page.getByText('Finding your face…')).toBeHidden({ timeout: 30_000 });
+  await expect(page.locator('.camera__status')).toContainText('No face found.');
 
   await page.getByRole('button', { name: 'Take photo' }).click();
   await expect(
@@ -45,6 +51,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
 
   await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible();
+  expect(externalRequests).toEqual([]);
 });
 
 test('an unreadable photo can be replaced on the welcome screen', async ({ page }) => {
