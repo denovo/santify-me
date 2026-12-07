@@ -13,7 +13,7 @@ import { WelcomeScreen } from './screens/welcome.screen';
     @if (state.screen() === 'welcome' || state.screen() === 'results') {
       <app-snow-overlay />
     }
-    <div class="app-shell">
+    <div class="app-shell" [class.app-shell--camera]="state.screen() === 'camera'">
       @switch (state.screen()) {
         @case ('welcome') {
           <app-welcome />

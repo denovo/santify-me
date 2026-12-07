@@ -12,7 +12,6 @@ import {
   CHARACTERS,
   TOGGLE_LABELS,
   activeAccessories,
-  type CharacterId,
   type ToggleId,
 } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
@@ -109,25 +108,6 @@ const CAMERA_MESSAGES: Record<string, string> = {
       </section>
 
       <section class="controls" aria-label="Festive controls">
-        <div class="characters" role="radiogroup" aria-label="Choose a Christmas character">
-          @for (character of characters; track character.id) {
-            <button
-              class="character"
-              type="button"
-              role="radio"
-              [class.is-active]="state.character() === character.id"
-              [attr.aria-checked]="state.character() === character.id"
-              (click)="selectCharacter(character.id)"
-            >
-              <img [src]="character.portrait" alt="" aria-hidden="true" width="200" height="200" />
-              <span class="character__label">{{ character.label }}</span>
-              @if (state.character() === character.id) {
-                <span class="character__check" aria-hidden="true">✓</span>
-              }
-            </button>
-          }
-        </div>
-
         @if (availableToggles().length > 0) {
           <div class="toggles" aria-label="Accessories">
             @for (toggle of availableToggles(); track toggle) {
@@ -162,7 +142,7 @@ const CAMERA_MESSAGES: Record<string, string> = {
             <span class="shutter__disc"></span>
           </button>
           <label class="countdown-toggle">
-            <input type="checkbox" [checked]="countdownEnabled" (change)="setCountdown($event)" />
+            <input type="checkbox" [checked]="state.countdownEnabled()" (change)="setCountdown($event)" />
             <span aria-hidden="true">⏱</span>
             <span class="sr-only">Use a three second countdown</span>
           </label>
@@ -198,7 +178,6 @@ const CAMERA_MESSAGES: Record<string, string> = {
 })
 export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly state = inject(AppState);
-  readonly characters = CHARACTERS;
   readonly availableToggles = computed(
     () => CHARACTERS.find((character) => character.id === this.state.character())?.toggles ?? [],
   );
@@ -216,7 +195,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private raf = 0;
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
-  private countdownEnabled = true;
   private started = false;
   private disposed = false;
   private photoSource: HTMLImageElement | null = null;
@@ -237,7 +215,9 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     document.removeEventListener('visibilitychange', this.onVisibility);
     cancelAnimationFrame(this.raf);
     if (this.countdownTimer) clearInterval(this.countdownTimer);
-    this.camera.stop();
+    // Keep the live stream alive across results → retake so iOS does not ask
+    // for camera permission again. It is stopped when leaving for welcome or
+    // when an uploaded photo replaces the live feed.
     this.tracker.destroy();
   }
 
@@ -264,11 +244,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   back(): void {
+    this.camera.stop();
     this.state.screen.set('welcome');
-  }
-
-  selectCharacter(id: CharacterId): void {
-    this.state.setCharacter(id);
   }
 
   toggleAccessory(id: ToggleId): void {
@@ -280,13 +257,14 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   toggleMirror(): void {
     const next = !this.state.mirror();
-    this.state.mirror.set(next);
+    this.state.setMirror(next);
     this.state.announce(next ? 'Preview mirrored' : 'Preview unmirrored');
   }
 
   setCountdown(event: Event): void {
-    this.countdownEnabled = (event.target as HTMLInputElement).checked;
-    this.state.announce(this.countdownEnabled ? 'Countdown on' : 'Countdown off');
+    const enabled = (event.target as HTMLInputElement).checked;
+    this.state.setCountdownEnabled(enabled);
+    this.state.announce(enabled ? 'Countdown on' : 'Countdown off');
   }
 
   switchCamera(): void {
@@ -299,7 +277,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   shutter(): void {
     if (this.state.capturing() || this.state.countdown() !== null) return;
-    if (this.countdownEnabled) {
+    if (this.state.countdownEnabled()) {
       this.state.countdown.set(3);
       this.state.announce('3');
       this.countdownTimer = setInterval(() => {
@@ -340,10 +318,9 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.photoPose = this.tracker.detect(image, image.naturalWidth, image.naturalHeight, performance.now());
     } else {
       try {
-        const stream = await this.camera.start(this.state.facingMode());
+        if (!this.camera.active) await this.camera.start(this.state.facingMode());
         const video = this.videoRef()?.nativeElement;
         if (video) await this.camera.attach(video);
-        void stream;
       } catch (error) {
         const kind = classifyCameraError(error);
         this.state.notice.set(CAMERA_MESSAGES[kind]);
@@ -420,10 +397,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const next = this.state.facingMode() === 'user' ? 'environment' : 'user';
     try {
       const result = await this.camera.switch(next);
-      this.state.facingMode.set(result.facingMode);
+      this.state.setFacingMode(result.facingMode);
       const video = this.videoRef()?.nativeElement;
       if (video) await this.camera.attach(video);
-      this.state.mirror.set(result.facingMode === 'user');
+      this.state.setMirror(result.facingMode === 'user');
       this.state.notice.set(null);
       this.tracker.reset();
       this.state.announce('Camera switched');

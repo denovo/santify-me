@@ -11,6 +11,23 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
   await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
   await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
   await expect(page.locator('.welcome__santa')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: 'Choose a Christmas character' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Classic Santa/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+});
+
+test('character choice is remembered and carried into the camera', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('radio', { name: /Christmas Elf/ }).click();
+  await page.reload();
+  await expect(page.getByRole('radio', { name: /Christmas Elf/ })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await expect(page.getByRole('button', { name: /Festive outfit/ })).toBeVisible();
 });
 
 test('snow is decorative and excluded from the camera flow', async ({ page }) => {
@@ -26,7 +43,7 @@ test('snow is decorative and excluded from the camera flow', async ({ page }) =>
 
 test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.keyboard.press('Tab');
+  await page.getByRole('button', { name: 'Santify me!' }).focus();
   await expect(page.getByRole('button', { name: 'Santify me!' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();

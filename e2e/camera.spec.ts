@@ -1,20 +1,13 @@
 import { expect, test } from '@playwright/test';
 
-test('camera controls, character selection and toggles work', async ({ page }) => {
+test('camera controls and toggles work with the chosen character', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('radio', { name: /Rudolph/ }).click();
   await page.getByRole('button', { name: 'Santify me!' }).click();
 
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
   await expect(page.getByText('Finding your face…')).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Choose a Christmas character' })).toBeVisible();
-
-  const santa = page.getByRole('radio', { name: /Classic Santa/ });
-  const rudolph = page.getByRole('radio', { name: /Rudolph/ });
-  await expect(santa).toHaveAttribute('aria-checked', 'true');
-
-  await rudolph.click();
-  await expect(rudolph).toHaveAttribute('aria-checked', 'true');
-  await expect(santa).toHaveAttribute('aria-checked', 'false');
+  await expect(page.getByRole('radiogroup', { name: 'Choose a Christmas character' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   const realistic = page.getByRole('button', { name: /Realistic style/ });
   await expect(realistic).toHaveAttribute('aria-pressed', 'false');
@@ -25,9 +18,6 @@ test('camera controls, character selection and toggles work', async ({ page }) =
   await expect(ears).toHaveAttribute('aria-pressed', 'true');
   await ears.click();
   await expect(ears).toHaveAttribute('aria-pressed', 'false');
-
-  await santa.click();
-  await expect(page.getByRole('button', { name: /Festive outfit/ })).toBeVisible();
 
   await expect(page.getByRole('button', { name: 'Mirror the preview' })).toHaveAttribute(
     'aria-pressed',

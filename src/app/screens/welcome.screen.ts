@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { CHARACTERS, type CharacterId } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 
 @Component({
@@ -32,6 +33,25 @@ import { AppState } from '../core/app-state.service';
         No sign-up, no uploading — just festive fun.
       </p>
 
+      <div class="welcome__characters" role="radiogroup" aria-label="Choose a Christmas character">
+        @for (character of characters; track character.id) {
+          <button
+            class="character character--compact"
+            type="button"
+            role="radio"
+            [class.is-active]="state.character() === character.id"
+            [attr.aria-checked]="state.character() === character.id"
+            (click)="selectCharacter(character.id)"
+          >
+            <img [src]="character.portrait" alt="" aria-hidden="true" width="200" height="200" />
+            <span class="character__label">{{ character.label }}</span>
+            @if (state.character() === character.id) {
+              <span class="character__check" aria-hidden="true">✓</span>
+            }
+          </button>
+        }
+      </div>
+
       <div class="welcome__actions">
         <button class="btn btn--primary" type="button" (click)="start()">Santify me!</button>
         <button class="btn btn--secondary" type="button" (click)="fileInput.click()">
@@ -56,7 +76,12 @@ import { AppState } from '../core/app-state.service';
   `,
 })
 export class WelcomeScreen {
-  private readonly state = inject(AppState);
+  readonly state = inject(AppState);
+  readonly characters = CHARACTERS;
+
+  selectCharacter(id: CharacterId): void {
+    this.state.setCharacter(id);
+  }
 
   start(): void {
     this.state.photo.set(null);

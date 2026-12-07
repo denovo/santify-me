@@ -10,6 +10,8 @@ Public site: **https://santify.me/**
 - Cut-paper and realistic hat variants, beard, moustache and outfits
 - Automatic face-aware square export and circular avatar preview
 - Animated 3–2–1 countdown and seasonal face-tracking loader
+- Character, accessory, mirror and timer preferences saved locally between visits
+- Live camera stream reused across retakes to avoid repeated permission prompts
 - Release-based cache busting for artwork, models and WASM
 - Offline-capable PWA with optional, opt-in sponsorship
 

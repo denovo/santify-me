@@ -1084,6 +1084,28 @@ h1 {
 
 /* ---------------- Responsive + motion ---------------- */
 
+.welcome__characters {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.welcome__characters .character {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 6px 2px;
+}
+
+.welcome__characters .character img {
+  width: 44px;
+  height: 44px;
+}
+
+.welcome__characters .character__label {
+  font-size: 0.6rem;
+}
+
 @media (min-width: 600px) {
   .app-shell {
     max-width: 520px;
@@ -1140,6 +1162,91 @@ h1 {
 
   .text-btn {
     min-height: 36px;
+  }
+}
+
+/* Keep the frame and shutter together on standard phone viewports. */
+@media (max-height: 780px) {
+  .app-shell--camera {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    min-height: 0;
+    padding: 8px 16px 10px;
+    overflow: hidden;
+  }
+
+  .camera {
+    flex: 1 1 auto;
+    min-height: 0;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .camera__header {
+    flex: 0 0 auto;
+  }
+
+  .camera__wordmark {
+    width: 90px;
+  }
+
+  .camera__stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .photo-frame {
+    width: min(100%, 36vh);
+    max-height: 36vh;
+    flex: 0 1 auto;
+  }
+
+  .camera__status {
+    flex: 0 0 auto;
+    min-height: 1.5em;
+    margin-top: 4px;
+    font-size: 0.76rem;
+  }
+
+  .controls {
+    flex: 0 0 auto;
+    gap: 6px;
+  }
+
+  .toggles {
+    gap: 6px;
+  }
+
+  .chip {
+    min-height: 34px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+
+  .shutter-row {
+    position: static;
+    gap: 18px;
+    padding: 2px 0;
+  }
+
+  .shutter {
+    width: 70px;
+    height: 70px;
+  }
+
+  .shutter__disc {
+    width: 44px;
+    height: 44px;
+  }
+
+  .text-btn {
+    min-height: 30px;
+    font-size: 0.78rem;
   }
 }
 

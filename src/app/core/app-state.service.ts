@@ -1,8 +1,18 @@
 import { Injectable, signal } from '@angular/core';
-import { DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
+import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
 
 export type Screen = 'welcome' | 'camera' | 'results';
 export type ModelState = 'idle' | 'loading' | 'ready' | 'error';
+
+const PREFERENCES_KEY = 'santify-preferences';
+
+interface StoredPreferences {
+  character?: CharacterId;
+  toggles?: Partial<Record<ToggleId, boolean>>;
+  mirror?: boolean;
+  facingMode?: 'user' | 'environment';
+  countdownEnabled?: boolean;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AppState {
@@ -11,6 +21,7 @@ export class AppState {
   readonly toggles = signal<Record<ToggleId, boolean>>({ ...DEFAULT_TOGGLES });
   readonly mirror = signal(true);
   readonly facingMode = signal<'user' | 'environment'>('user');
+  readonly countdownEnabled = signal(true);
   readonly modelState = signal<ModelState>('idle');
   readonly hasFace = signal(false);
   readonly announcement = signal('');
@@ -26,6 +37,10 @@ export class AppState {
 
   private lastAnnouncement = '';
 
+  constructor() {
+    this.restorePreferences();
+  }
+
   announce(message: string): void {
     // Re-announcing identical text needs a clearing frame for screen readers.
     if (this.lastAnnouncement === message) this.announcement.set('');
@@ -35,11 +50,28 @@ export class AppState {
 
   setToggle(id: ToggleId, value: boolean): void {
     this.toggles.update((current) => ({ ...current, [id]: value }));
+    this.persistPreferences();
   }
 
   setCharacter(id: CharacterId): void {
     this.character.set(id);
     this.announce(`${id} selected`);
+    this.persistPreferences();
+  }
+
+  setMirror(value: boolean): void {
+    this.mirror.set(value);
+    this.persistPreferences();
+  }
+
+  setFacingMode(value: 'user' | 'environment'): void {
+    this.facingMode.set(value);
+    this.persistPreferences();
+  }
+
+  setCountdownEnabled(value: boolean): void {
+    this.countdownEnabled.set(value);
+    this.persistPreferences();
   }
 
   resetResult(): void {
@@ -51,5 +83,44 @@ export class AppState {
 
   clearNotice(): void {
     this.notice.set(null);
+  }
+
+  private restorePreferences(): void {
+    try {
+      const raw = localStorage.getItem(PREFERENCES_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as StoredPreferences;
+      if (CHARACTERS.some((character) => character.id === saved.character)) {
+        this.character.set(saved.character!);
+      }
+      for (const id of Object.keys(DEFAULT_TOGGLES) as ToggleId[]) {
+        const value = saved.toggles?.[id];
+        if (typeof value === 'boolean') this.toggles.update((current) => ({ ...current, [id]: value }));
+      }
+      if (typeof saved.mirror === 'boolean') this.mirror.set(saved.mirror);
+      if (saved.facingMode === 'user' || saved.facingMode === 'environment') {
+        this.facingMode.set(saved.facingMode);
+      }
+      if (typeof saved.countdownEnabled === 'boolean') {
+        this.countdownEnabled.set(saved.countdownEnabled);
+      }
+    } catch {
+      // Corrupt or unavailable storage simply falls back to defaults.
+    }
+  }
+
+  private persistPreferences(): void {
+    try {
+      const saved: StoredPreferences = {
+        character: this.character(),
+        toggles: this.toggles(),
+        mirror: this.mirror(),
+        facingMode: this.facingMode(),
+        countdownEnabled: this.countdownEnabled(),
+      };
+      localStorage.setItem(PREFERENCES_KEY, JSON.stringify(saved));
+    } catch {
+      // Private browsing can block storage; preferences stay in memory.
+    }
   }
 }
