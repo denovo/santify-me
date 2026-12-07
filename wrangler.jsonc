@@ -5,6 +5,8 @@
   // edge. The Free plan includes unlimited static asset requests.
   "assets": {
     "directory": "./dist/santify-me/browser",
+    // The installed app and service worker both request /index.html directly.
+    "html_handling": "none",
     // Angular is a single-page app: unknown routes must return index.html.
     "not_found_handling": "single-page-application"
   },
