@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { activeAccessories, assetsForCharacter } from './accessory-catalog';
-import { APP_URL } from './app-config';
 import { AppState } from './app-state.service';
 import { CameraService, classifyCameraError } from './camera.service';
 import { CaptureService } from './capture.service';
@@ -118,7 +117,7 @@ describe('camera error classification', () => {
 });
 
 describe('share payload', () => {
-  it('includes the public app URL exactly once', async () => {
+  it('shares the JPEG with a single HTTPS link and no extra copy', async () => {
     const service = new CaptureService();
     const captured: ShareData[] = [];
     const originalShare = navigator.share;
@@ -137,10 +136,14 @@ describe('share payload', () => {
 
     try {
       const blob = new Blob(['photo'], { type: 'image/jpeg' });
-      await service.share(blob, 'I got Santified!');
-      expect(captured).toHaveLength(1);
-      expect(captured[0].url).toBe(APP_URL);
-      expect(captured[0].text?.split(APP_URL)).toHaveLength(2);
+      expect(await service.share(blob)).toBe('shared');
+      expect(captured).toEqual([{
+        files: [expect.any(File)],
+        url: 'https://santify.me',
+      }]);
+      const [photo] = captured[0].files!;
+      expect(photo.name).toBe('santa-ify-me.jpg');
+      expect(photo.type).toBe('image/jpeg');
     } finally {
       Object.defineProperty(navigator, 'share', { configurable: true, value: originalShare });
       Object.defineProperty(navigator, 'canShare', { configurable: true, value: originalCanShare });

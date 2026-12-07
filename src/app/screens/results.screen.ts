@@ -69,10 +69,7 @@ export class ResultsScreen {
   async share(): Promise<void> {
     const blob = this.state.resultBlob();
     if (!blob) return;
-    const outcome = await this.captureService.share(
-      blob,
-      'I got Santified! Free Christmas profile pictures: 100% festive, 0% uploaded.',
-    );
+    const outcome = await this.captureService.share(blob);
     if (outcome === 'shared') this.state.announce('Shared successfully');
     else if (outcome === 'download') this.state.announce('Sharing unavailable — your image was downloaded');
   }

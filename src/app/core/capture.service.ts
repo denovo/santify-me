@@ -184,15 +184,11 @@ export class CaptureService {
 
   async share(
     blob: Blob,
-    text: string,
     filename = 'santa-ify-me.jpg',
   ): Promise<'shared' | 'download' | 'cancelled'> {
     const file = new File([blob], filename, { type: 'image/jpeg' });
-    const fullText = text.includes(APP_URL) ? text : `${text}\n\nMake your own: ${APP_URL}`;
     const shareData: ShareData = {
       files: [file],
-      title: 'Santify Me!',
-      text: fullText,
       url: APP_URL,
     };
     if (navigator.canShare?.(shareData) && navigator.share) {
