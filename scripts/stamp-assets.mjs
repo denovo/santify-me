@@ -160,8 +160,10 @@ for (const file of textFiles()) {
     for (const [pattern, replacement] of patterns) {
       contents = contents.replace(pattern, replacement);
     }
-    contents = contents.replaceAll(`//${releasePrefix}`, releasePrefix);
   }
+  // Some replacements see an existing leading slash and produce a protocol-
+  // relative URL. Normalise those to a single root-relative slash.
+  contents = contents.replace(/\/\/release\//g, '/release/');
   writeFileSync(file, contents);
 }
 
