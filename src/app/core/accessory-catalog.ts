@@ -243,10 +243,10 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     id: 'elf-ears',
     asset: 'art/accessory-elf-ears.svg',
     anchor: 'earCentre',
-    // The painted ear roots straddle the cheek line at y = 65.
+    // The painted ear roots are at y = 65; lift them just above the cheek line.
     anchorRatio: { x: 0.5, y: 65 / 150 },
     scale: 1.8,
-    offset: { x: 0, y: 0 },
+    offset: { x: 0, y: -0.055 },
     rotation: 'cheeks',
     order: 11,
     characters: ['elf'],

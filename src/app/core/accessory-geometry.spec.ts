@@ -204,7 +204,7 @@ describe('placeAccessory', () => {
     expect(placed.y + placed.pivotY).toBeCloseTo(330 + Math.cos(body.roll) * offset, 4);
   });
 
-  it('places the painted elf ear roots on both cheeks even when the face tilts', () => {
+  it('places the elf ear roots just above both cheek landmarks on a tilted face', () => {
     const landmarks = [...FRONT];
     landmarks[234] = { x: 0.4, y: 0.45 };
     landmarks[454] = { x: 0.6, y: 0.55 };
@@ -213,10 +213,11 @@ describe('placeAccessory', () => {
     const scaledRoot = 100 * ears.width / 360;
     const centreX = ears.x + ears.pivotX;
     const centreY = ears.y + ears.pivotY;
+    const lift = rotateOffset({ x: 0, y: -pose.faceWidth * 0.055 }, ears.rotation);
     expect(ears.pivotY / ears.height).toBeCloseTo(65 / 150);
     for (const [side, cheek] of [[-1, pose.leftCheek], [1, pose.rightCheek]] as const) {
-      expect(centreX + side * scaledRoot * Math.cos(ears.rotation)).toBeCloseTo(cheek.x);
-      expect(centreY + side * scaledRoot * Math.sin(ears.rotation)).toBeCloseTo(cheek.y);
+      expect(centreX + side * scaledRoot * Math.cos(ears.rotation)).toBeCloseTo(cheek.x + lift.x);
+      expect(centreY + side * scaledRoot * Math.sin(ears.rotation)).toBeCloseTo(cheek.y + lift.y);
     }
   });
 
