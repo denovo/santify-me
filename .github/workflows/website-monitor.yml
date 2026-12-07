@@ -1,0 +1,36 @@
+name: Website monitor
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/check-website.mjs
+      - name: Check Cloudflare analytics injection from this region
+        shell: bash
+        run: |
+          curl --silent --show-error --fail --max-time 10 \
+            --user-agent 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36' \
+            --header 'Accept: text/html' \
+            --header 'Sec-Fetch-Mode: navigate' \
+            --header 'Sec-Fetch-Dest: document' \
+            https://santify.me/ > "$RUNNER_TEMP/santify-home.html"
+          if grep -q 'static.cloudflareinsights.com/beacon.min.js' "$RUNNER_TEMP/santify-home.html"; then
+            echo 'Cloudflare analytics beacon present.'
+          else
+            echo 'Cloudflare analytics beacon not served to this request.'
+          fi
