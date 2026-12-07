@@ -3,6 +3,7 @@ import {
   ElementRef,
   OnDestroy,
   AfterViewInit,
+  afterRenderEffect,
   computed,
   inject,
   signal,
@@ -22,7 +23,9 @@ import { FaceTracker } from '../core/face-tracker.service';
 import { buildCoverTransform } from '../core/accessory-geometry';
 import {
   applyGrain,
+  drawGroupPhoto,
   drawScene,
+  groupPhotoSize,
   loadImages,
   placeSceneAccessories,
   type ImageCache,
@@ -72,7 +75,14 @@ const CAMERA_MESSAGES: Record<string, string> = {
               muted
               aria-hidden="true"
           ></video>
-          <canvas #overlay class="photo-frame__overlay" width="720" height="720" aria-hidden="true"></canvas>
+          <canvas
+            #overlay
+            class="photo-frame__overlay"
+            [class.photo-frame__overlay--group]="isGroupPhoto()"
+            [attr.width]="groupPreviewSize()?.width ?? 720"
+            [attr.height]="groupPreviewSize()?.height ?? 720"
+            aria-hidden="true"
+          ></canvas>
           @if (showTrackingLoader()) {
             <div class="tracking-loader" aria-hidden="true">
               <div class="tracking-loader__card">
@@ -116,8 +126,9 @@ const CAMERA_MESSAGES: Record<string, string> = {
               <button
                 class="chip"
                 type="button"
-                [class.is-on]="state.toggles()[toggle]"
-                [attr.aria-pressed]="state.toggles()[toggle]"
+                  [class.is-on]="state.toggles()[toggle]"
+                  [attr.aria-pressed]="state.toggles()[toggle]"
+                  [disabled]="state.photo() !== null && !previewReady()"
                 (click)="toggleAccessory(toggle)"
               >
                 <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
@@ -178,7 +189,13 @@ const CAMERA_MESSAGES: Record<string, string> = {
 export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly state = inject(AppState);
   readonly cameraChanging = signal(false);
-  private readonly previewReady = signal(false);
+  readonly previewReady = signal(false);
+  private readonly photoPoses = signal<readonly FacePose[]>([]);
+  readonly isGroupPhoto = computed(() => this.photoPoses().length > 1);
+  readonly groupPreviewSize = computed(() => {
+    const photo = this.state.photo();
+    return photo && this.isGroupPhoto() ? groupPhotoSize(photo, 720) : null;
+  });
   readonly canCapture = computed(
     () =>
       this.previewReady() &&
@@ -186,9 +203,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       !this.state.capturing() &&
       this.state.countdown() === null,
   );
-  readonly availableToggles = computed(
-    () => CHARACTERS.find((character) => character.id === this.state.character())?.toggles ?? [],
-  );
+  readonly availableToggles = computed(() => {
+    const toggles = CHARACTERS.find((character) => character.id === this.state.character())?.toggles ?? [];
+    return this.isGroupPhoto() ? toggles.filter((toggle) => toggle !== 'outfit') : toggles;
+  });
   readonly activeCountdown = computed(() => {
     const number = this.state.countdown();
     return number === null ? [] : [number];
@@ -207,11 +225,25 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private disposed = false;
   private previewPrepared = false;
   private photoSource: HTMLImageElement | null = null;
-  private photoPose: FacePose | null = null;
   private photoBodyPose: BodyPose | null = null;
   private images: ImageCache = new Map();
   private overlayCtx: CanvasRenderingContext2D | null = null;
   private readonly onVisibility = (): void => this.handleVisibility();
+
+  constructor() {
+    afterRenderEffect(() => {
+      const size = this.groupPreviewSize();
+      const photo = this.state.photo();
+      const ctx = this.overlayCtx;
+      if (!this.previewPrepared || !size || !photo || !ctx) return;
+      const specs = activeAccessories(this.state.character(), this.state.toggles());
+      drawGroupPhoto(ctx, photo, this.photoPoses(), specs, this.images, {
+        ...size,
+        mirror: this.state.mirror(),
+      });
+      this.previewReady.set(true);
+    });
+  }
 
   ngAfterViewInit(): void {
     document.addEventListener('visibilitychange', this.onVisibility);
@@ -239,6 +271,9 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (this.state.modelState() === 'loading') return 'Warming up the festive tracking…';
     if (this.cameraChanging()) return 'Getting your camera ready…';
     if (!this.previewReady()) return 'Getting your preview ready…';
+    if (this.isGroupPhoto()) {
+      return `${this.photoPoses().length} faces found. The whole photo will be saved.`;
+    }
     if (this.state.hasFace()) return 'Looking tree-mendous. Pick your festive look!';
     return this.state.photo()
       ? 'No face found. Try another photo or take this one without decorations.'
@@ -329,16 +364,15 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   private async preparePreview(): Promise<void> {
-    await this.tracker.load();
-    if (this.disposed) return;
     const image = this.photoSource;
-    if (image) {
-      this.photoPose = this.tracker.detect(image, image.naturalWidth, image.naturalHeight, performance.now());
-    }
+    await this.tracker.load(image ? 'IMAGE' : 'VIDEO');
+    if (this.disposed) return;
+    const photoPoses = image ? this.tracker.detectPhoto(image) : [];
     this.images = await loadImages(ACCESSORIES.map((accessory) => accessory.asset));
     if (this.disposed) return;
     this.previewPrepared = true;
-    this.loop();
+    this.photoPoses.set(photoPoses);
+    if (!this.isGroupPhoto()) this.loop();
   }
 
   private loop = (): void => {
@@ -359,7 +393,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!sourceWidth || !sourceHeight) return;
 
     const pose = image
-      ? this.photoPose
+      ? this.photoPoses()[0]
       : this.tracker.detect(source, sourceWidth, sourceHeight, now);
     const wantsOutfit =
       this.state.toggles().outfit &&
@@ -389,7 +423,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       width: overlay.width,
       height: overlay.height,
       mirror: this.state.mirror(),
-    }, pose ? { yaw: pose.yaw, pitch: pose.pitch } : undefined);
+    });
     applyGrain(ctx, overlay.width, overlay.height, 0.16);
     this.previewReady.set(true);
   };
@@ -441,7 +475,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
 
     const pose = this.state.hasFace()
-      ? (this.photoSource ? this.photoPose : this.tracker.currentPose)
+      ? (this.photoSource ? (this.photoPoses()[0] ?? null) : this.tracker.currentPose)
       : null;
     const bodyPose = this.photoSource ? this.photoBodyPose : this.tracker.currentBodyPose;
     const accessories = pose
@@ -452,14 +486,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.flashTimer = setTimeout(() => this.state.flash.set(false), 160);
 
     try {
-      const result = await this.capture.capture(
-        source,
-        pose,
-        accessories,
-        this.images,
-        this.state.mirror(),
-        bodyPose,
-      );
+      const mirror = this.state.mirror();
+      const result = this.photoSource && this.isGroupPhoto()
+        ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror)
+        : await this.capture.capture(source, pose, accessories, this.images, mirror, bodyPose);
       if (this.disposed || this.state.screen() !== 'camera') {
         URL.revokeObjectURL(result.jpegUrl);
         return;
@@ -485,7 +515,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (document.hidden) {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
-    } else if (!this.cameraChanging() && this.previewPrepared && this.raf === 0) {
+    } else if (!this.isGroupPhoto() && !this.cameraChanging() && this.previewPrepared && this.raf === 0) {
       this.loop();
     }
   }

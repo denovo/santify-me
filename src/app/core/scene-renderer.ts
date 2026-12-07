@@ -10,6 +10,10 @@ import type {
 
 export type ImageCache = Map<string, HTMLImageElement>;
 
+interface LitAccessory extends PlacedAccessory {
+  lighting: SceneLighting;
+}
+
 const grainCache = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>();
 
 /** A cached, tileable screen-print grain. Cheap enough for every preview frame. */
@@ -73,19 +77,20 @@ export function placeSceneAccessories(
   images: ImageCache,
   opacity = 1,
   bodyPose?: BodyPose | null,
-): PlacedAccessory[] {
-  const placed: PlacedAccessory[] = [];
+): LitAccessory[] {
+  const placed: LitAccessory[] = [];
   for (const spec of specs) {
     const image = images.get(spec.asset);
     if (!image?.naturalWidth) continue;
-    placed.push(
-      placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose),
-    );
+    placed.push({
+      ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose),
+      lighting: pose,
+    });
   }
   return placed;
 }
 
-export interface SceneLighting {
+interface SceneLighting {
   yaw: number;
   pitch: number;
 }
@@ -141,11 +146,11 @@ function drawMeshAccessory(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   item: PlacedAccessory,
-  lighting?: SceneLighting,
+  lighting: SceneLighting,
 ): void {
   const mesh = item.mesh;
   if (!mesh) return;
-  const texture = item.sheen && lighting ? sheenedImage(image, lighting) : image;
+  const texture = item.sheen ? sheenedImage(image, lighting) : image;
   for (const triangle of mesh.triangles) {
     const [v0, v1, v2] = triangle.map((index) => mesh.vertices[index]);
     const [s0, s1, s2] = [v0.source, v1.source, v2.source];
@@ -201,11 +206,10 @@ function drawMeshAccessory(
 export function drawScene(
   ctx: CanvasRenderingContext2D,
   source: CanvasImageSource,
-  placed: readonly PlacedAccessory[],
+  placed: readonly LitAccessory[],
   images: ImageCache,
   transform: SceneTransform,
   viewport: Viewport,
-  lighting?: SceneLighting,
 ): void {
   const { width, height, mirror } = viewport;
   ctx.save();
@@ -224,7 +228,7 @@ export function drawScene(
     ctx.save();
     ctx.globalAlpha = item.opacity;
     if (item.mesh) {
-      drawMeshAccessory(ctx, image, item, lighting);
+      drawMeshAccessory(ctx, image, item, item.lighting);
     } else {
       ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
       ctx.rotate(item.rotation);
@@ -233,4 +237,36 @@ export function drawScene(
     ctx.restore();
   }
   ctx.restore();
+}
+
+/** Keep the source's proportions and avoid upscaling smaller photos. */
+export function groupPhotoSize(image: HTMLImageElement, maxEdge: number) {
+  const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
+  return {
+    width: Math.max(1, Math.round(image.naturalWidth * scale)),
+    height: Math.max(1, Math.round(image.naturalHeight * scale)),
+  };
+}
+
+export function drawGroupPhoto(
+  ctx: CanvasRenderingContext2D,
+  source: HTMLImageElement,
+  poses: readonly FacePose[],
+  specs: readonly AccessorySpec[],
+  images: ImageCache,
+  viewport: Viewport,
+): void {
+  const { width, height } = viewport;
+  const scale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+  // Approximate depth from face size so the foreground look wins any overlap.
+  const faceAccessories = specs.filter((spec) => spec.scaleBasis !== 'shoulderWidth');
+  const placed = [...poses]
+    .sort((a, b) => a.faceWidth - b.faceWidth)
+    .flatMap((pose) => placeSceneAccessories(pose, faceAccessories, images));
+  drawScene(ctx, source, placed, images, {
+    scale,
+    offsetX: (width - source.naturalWidth * scale) / 2,
+    offsetY: (height - source.naturalHeight * scale) / 2,
+  }, viewport);
+  applyGrain(ctx, width, height);
 }

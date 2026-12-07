@@ -29,7 +29,7 @@ import { AppState } from '../core/app-state.service';
       <h1 tabindex="-1">Give your profile picture a little Christmas spirit.</h1>
       <p class="lede">
         Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
-        No sign-up, no uploading — just festive fun.
+        Decorate up to six faces in a group photo. Your photos stay on your device.
       </p>
 
       <div class="welcome__actions">

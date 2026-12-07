@@ -1,13 +1,20 @@
 import { Injectable } from '@angular/core';
-import { bodyPoseFromFace, buildCropTransform, placeAccessory } from './accessory-geometry';
+import { bodyPoseFromFace, buildCropTransform } from './accessory-geometry';
 import { APP_URL } from './app-config';
-import { applyGrain, drawScene, placeSceneAccessories, type ImageCache } from './scene-renderer';
+import {
+  applyGrain,
+  drawGroupPhoto,
+  drawScene,
+  groupPhotoSize,
+  placeSceneAccessories,
+  type ImageCache,
+} from './scene-renderer';
 import type { AccessorySpec, BodyPose, FacePose } from './tracking.types';
 
 export interface CaptureResult {
   blob: Blob;
   jpegUrl: string;
-  avatarUrl: string;
+  avatarUrl: string | null;
 }
 
 function sourceSize(source: CanvasImageSource): { width: number; height: number } {
@@ -101,8 +108,7 @@ export class CaptureService {
     ctx.fillStyle = '#FFF5E4';
     ctx.fillRect(0, 0, size, size);
     const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose);
-    const lighting = { yaw: effectivePose.yaw, pitch: effectivePose.pitch };
-    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror }, lighting);
+    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror });
     applyGrain(ctx, size, size, 0.2);
     const blob = await toBlob(canvas);
     const jpegUrl = URL.createObjectURL(blob);
@@ -127,31 +133,38 @@ export class CaptureService {
         effectivePose,
         outfitBody,
       );
-      const avatarPlaced = specs
-        .map((spec) => {
-          const image = images.get(spec.asset);
-          return image?.naturalWidth
-            ? placeAccessory(
-                effectivePose,
-                spec,
-                image.naturalWidth,
-                image.naturalHeight,
-                1,
-                bodyPose,
-              )
-            : null;
-        })
-        .filter((item): item is NonNullable<typeof item> => item !== null);
-      drawScene(avatarCtx, source, avatarPlaced, images, avatarTransform, {
+      drawScene(avatarCtx, source, placed, images, avatarTransform, {
         width: avatarSize,
         height: avatarSize,
         mirror,
-      }, lighting);
+      });
       applyGrain(avatarCtx, avatarSize, avatarSize, 0.18);
       avatarCtx.restore();
     }
 
     return { blob, jpegUrl, avatarUrl: avatar.toDataURL('image/png') };
+  }
+
+  async captureGroup(
+    source: HTMLImageElement,
+    poses: readonly FacePose[],
+    specs: readonly AccessorySpec[],
+    images: ImageCache,
+    mirror: boolean,
+  ): Promise<CaptureResult> {
+    const { width, height } = groupPhotoSize(source, 2160);
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror });
+    // Round-off at the canvas edge, or transparency in the source, uses the app's matte.
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#FFF5E4';
+    ctx.fillRect(0, 0, width, height);
+    const blob = await toBlob(canvas);
+    return { blob, jpegUrl: URL.createObjectURL(blob), avatarUrl: null };
   }
 
   download(blob: Blob, filename = 'santa-ify-me.jpg'): void {

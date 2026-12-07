@@ -25,20 +25,28 @@ import { CaptureService } from '../core/capture.service';
 
       @if (state.resultUrl()) {
         <div class="results__photos">
-          <div class="results__square">
-            <img [src]="state.resultUrl()" alt="Your square festive profile picture" width="1080" height="1080" />
-          </div>
-          <div class="results__avatar">
-            <img [src]="state.avatarUrl()" alt="Circular preview of your festive avatar" width="360" height="360" />
-            <span>Profile picture preview</span>
-          </div>
+          @if (state.avatarUrl(); as avatar) {
+            <div class="results__photo results__square">
+              <img [src]="state.resultUrl()" alt="Your square festive profile picture" width="1080" height="1080" />
+            </div>
+            <div class="results__avatar">
+              <img [src]="avatar" alt="Circular preview of your festive avatar" width="360" height="360" />
+              <span>Profile picture preview</span>
+            </div>
+          } @else {
+            <div class="results__photo results__group">
+              <img [src]="state.resultUrl()" alt="Your festive group photo" />
+            </div>
+          }
         </div>
       }
 
       <div class="results__actions">
         <button class="btn btn--primary" type="button" (click)="download()">Download image</button>
         <button class="btn btn--secondary" type="button" (click)="share()">Share</button>
-        <button class="text-btn" type="button" (click)="retake()">Retake</button>
+        <button class="text-btn" type="button" (click)="retake()">
+          {{ groupResult() ? 'Choose another photo' : 'Retake' }}
+        </button>
       </div>
 
       <p class="privacy-note">
@@ -69,10 +77,15 @@ export class ResultsScreen {
     else if (outcome === 'download') this.state.announce('Sharing unavailable — your image was downloaded');
   }
 
+  groupResult(): boolean {
+    return this.state.resultUrl() !== null && this.state.avatarUrl() === null;
+  }
+
   retake(): void {
+    const group = this.groupResult();
     this.state.resetResult();
     this.state.photo.set(null);
     this.state.notice.set(null);
-    this.state.screen.set('camera');
+    this.state.screen.set(group ? 'welcome' : 'camera');
   }
 }

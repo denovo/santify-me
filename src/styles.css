@@ -390,6 +390,10 @@ h1 {
   pointer-events: none;
 }
 
+.photo-frame__overlay--group {
+  object-fit: contain;
+}
+
 .photo-frame__decoration {
   position: absolute;
   inset: 0;
@@ -981,10 +985,8 @@ h1 {
   width: 100%;
 }
 
-.results__square {
+.results__photo {
   position: relative;
-  width: min(74%, 330px);
-  aspect-ratio: 1;
   padding: 6px;
   border: 4px solid var(--ink);
   border-radius: 10px;
@@ -992,15 +994,27 @@ h1 {
   box-shadow: 5px 5px 0 var(--ink);
 }
 
-.results__square img {
+.results__square {
+  width: min(74%, 330px);
+  aspect-ratio: 1;
+}
+
+.results__group {
+  width: 100%;
+}
+
+.results__photo img {
   display: block;
   width: 100%;
-  height: 100%;
   border-radius: 3px;
+}
+
+.results__square img {
+  height: 100%;
   object-fit: cover;
 }
 
-.results__square::after {
+.results__photo::after {
   content: '';
   position: absolute;
   inset: 6px;

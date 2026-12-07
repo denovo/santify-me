@@ -54,6 +54,55 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   expect(externalRequests).toEqual([]);
 });
 
+test('a group photo decorates all three faces in the preview and full-frame download', async ({ page }) => {
+  // Test collage made from NASA's public-domain Eileen Collins portrait, via scikit-image's astronaut fixture.
+  const groupPath = 'e2e/fixtures/group-photo.jpg';
+  const original = await sharp(groupPath).raw().toBuffer();
+  await page.goto('/');
+  await page.getByLabel('Upload a photograph').setInputFiles(groupPath);
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
+  await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
+  await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /Mirror the preview/ }).click();
+  const canvas = page.locator('canvas.photo-frame__overlay');
+  await expect(canvas).toHaveAttribute('width', '690');
+  await expect(canvas).toHaveAttribute('height', '300');
+
+  const readPreview = async () => {
+    const dataUrl = await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
+    return sharp(Buffer.from(dataUrl.split(',')[1], 'base64')).removeAlpha().raw().toBuffer();
+  };
+  const changedPanels = (before: Buffer, after: Buffer) => {
+    const changes = [0, 0, 0];
+    for (let pixel = 0; pixel < 690 * 300; pixel++) {
+      const offset = pixel * 3;
+      if (Math.abs(before[offset] - after[offset]) > 40) {
+        changes[Math.floor((pixel % 690) / 230)]++;
+      }
+    }
+    return changes.every((pixels) => pixels > 100);
+  };
+  await expect.poll(async () => changedPanels(original, await readPreview())).toBe(true);
+  const dressed = await readPreview();
+  await page.getByRole('button', { name: /Fluffy beard/ }).click();
+  await expect.poll(async () => changedPanels(dressed, await readPreview())).toBe(true);
+  await page.getByRole('button', { name: /Fluffy beard/ }).click();
+
+  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download image' }).click();
+  const { data, info } = await sharp(await (await download).path())
+    .raw().toBuffer({ resolveWithObject: true });
+  expect({ width: info.width, height: info.height }).toEqual({ width: 690, height: 300 });
+  expect(changedPanels(original, data)).toBe(true);
+
+  await page.getByRole('button', { name: 'Choose another photo' }).click();
+  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+});
+
 test('an unreadable photo can be replaced on the welcome screen', async ({ page }) => {
   await page.goto('/');
   const upload = page.getByLabel('Upload a photograph');

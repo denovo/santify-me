@@ -61,7 +61,7 @@ export class FaceTracker {
   }
 
   /** Loads MediaPipe on demand. Geometry only; no identity outputs are requested. */
-  async load(): Promise<void> {
+  async load(mode: 'IMAGE' | 'VIDEO' = 'VIDEO'): Promise<void> {
     if (this.landmarker || this.state.modelState() === 'loading') return;
     this.state.modelState.set('loading');
     try {
@@ -73,8 +73,8 @@ export class FaceTracker {
           modelAssetPath: '/models/face_landmarker.task',
           delegate: 'GPU' as const,
         },
-        runningMode: 'VIDEO' as const,
-        numFaces: 1,
+        runningMode: mode,
+        numFaces: mode === 'IMAGE' ? 6 : 1,
         minFaceDetectionConfidence: 0.5,
         minFacePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -102,6 +102,28 @@ export class FaceTracker {
       if (this.disposed) return;
       console.error('FaceLandmarker failed to initialise', error);
       this.state.modelState.set('error');
+    }
+  }
+
+  detectPhoto(image: HTMLImageElement): FacePose[] {
+    if (!this.landmarker) return [];
+    try {
+      const { faceLandmarks, facialTransformationMatrixes } = this.landmarker.detect(image);
+      const poses = faceLandmarks.flatMap((landmarks, index) => {
+        const pose = deriveFacePose(
+          landmarks,
+          image.naturalWidth,
+          image.naturalHeight,
+          facialTransformationMatrixes[index],
+        );
+        return pose ? [pose] : [];
+      });
+      this.hasFace.set(poses.length > 0);
+      return poses;
+    } catch (error) {
+      console.error('Photo face inference failed', error);
+      this.state.modelState.set('error');
+      return [];
     }
   }
 
