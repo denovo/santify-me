@@ -28,9 +28,12 @@ jobs:
             --header 'Accept: text/html' \
             --header 'Sec-Fetch-Mode: navigate' \
             --header 'Sec-Fetch-Dest: document' \
+            --dump-header "$RUNNER_TEMP/santify-headers.txt" \
             https://santify.me/ > "$RUNNER_TEMP/santify-home.html"
           if grep -q 'static.cloudflareinsights.com/beacon.min.js' "$RUNNER_TEMP/santify-home.html"; then
-            echo 'Cloudflare analytics beacon present.'
+            grep -qiE '^content-security-policy:.*script-src [^;]*https://static\.cloudflareinsights\.com/beacon\.min\.js' \
+              "$RUNNER_TEMP/santify-headers.txt"
+            echo 'Cloudflare analytics beacon present and allowed by the security policy.'
           else
             echo 'Cloudflare analytics beacon not served to this request.'
           fi
