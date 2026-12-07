@@ -118,7 +118,7 @@ if (argument === '--restore') {
 restore();
 const files = binaryFiles();
 const hash = createHash('sha256');
-const sourceFiles = textFiles().filter((file) => !file.endsWith('ngsw-config.json'));
+const sourceFiles = textFiles();
 for (const file of [...files, ...sourceFiles].sort()) {
   hash.update(relative(root, file));
   hash.update(readFileSync(file));

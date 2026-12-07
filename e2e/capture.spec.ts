@@ -45,6 +45,20 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible();
 });
 
+test('an unreadable photo can be replaced on the welcome screen', async ({ page }) => {
+  await page.goto('/');
+  const upload = page.getByLabel('Upload a photograph');
+  await upload.setInputFiles({
+    name: 'unreadable.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not an image'),
+  });
+  await expect(page.getByText('That photo could not be opened.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);
+  await upload.setInputFiles(photoPath);
+  await expect(page.getByText('Photo uploaded')).toBeVisible();
+});
+
 test('timer shows an animated 3, 2, 1 overlay before capture', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);

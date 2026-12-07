@@ -93,7 +93,7 @@ export class FaceTracker {
       console.error('FaceLandmarker failed to initialise', error);
       this.state.modelState.set('error');
       this.state.notice.set(
-        'Face tracking could not start on this browser. You can still upload a photo.',
+        'Face tracking could not start. Try reopening Santify Me! in an up-to-date browser.',
       );
     }
   }

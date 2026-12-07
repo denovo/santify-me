@@ -29,37 +29,6 @@
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest?release=__RELEASE__" />
     <link rel="preload" as="image" href="/art/wordmark.svg" />
-    <script>
-      // A new release makes old hashed assets unreachable. If a stale service
-      // worker serves an old index, clear its caches once and reload cleanly.
-      (function () {
-        var release = '__RELEASE__';
-        try {
-          var stored = localStorage.getItem('santify-release');
-          if (stored === release) return;
-          localStorage.setItem('santify-release', release);
-          if (!stored) return;
-          var pending = [];
-          if ('caches' in window) {
-            pending.push(
-              caches.keys().then(function (keys) {
-                return Promise.all(keys.map(function (key) { return caches.delete(key); }));
-              }),
-            );
-          }
-          if (navigator.serviceWorker) {
-            pending.push(
-              navigator.serviceWorker.getRegistrations().then(function (regs) {
-                return Promise.all(regs.map(function (reg) { return reg.unregister(); }));
-              }),
-            );
-          }
-          Promise.all(pending).then(function () { location.reload(); });
-        } catch (error) {
-          // Storage can be unavailable; the app still runs with fresh assets.
-        }
-      })();
-    </script>
   </head>
   <body>
     <app-root></app-root>

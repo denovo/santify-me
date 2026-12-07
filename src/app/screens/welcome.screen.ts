@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CHARACTERS, type CharacterId } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 
@@ -66,6 +66,7 @@ import { AppState } from '../core/app-state.service';
           (change)="onFile($event)"
         />
       </div>
+      <p class="welcome__upload-status" role="status">{{ uploadError() }}</p>
 
       <p class="privacy-note">
         <span class="privacy-note__star" aria-hidden="true">✦</span>
@@ -78,12 +79,14 @@ import { AppState } from '../core/app-state.service';
 export class WelcomeScreen {
   readonly state = inject(AppState);
   readonly characters = CHARACTERS;
+  readonly uploadError = signal('');
 
   selectCharacter(id: CharacterId): void {
     this.state.setCharacter(id);
   }
 
   start(): void {
+    this.state.clearNotice();
     this.state.photo.set(null);
     this.state.screen.set('camera');
   }
@@ -97,16 +100,17 @@ export class WelcomeScreen {
   }
 
   private async loadPhoto(file: File): Promise<void> {
+    this.uploadError.set('');
     const image = new Image();
     const url = URL.createObjectURL(file);
     image.src = url;
     try {
       await image.decode();
+      this.state.clearNotice();
       this.state.photo.set(image);
       this.state.screen.set('camera');
     } catch {
-      this.state.notice.set('That photo could not be opened. Please try another image.');
-      this.state.screen.set('camera');
+      this.uploadError.set('That photo could not be opened. Try another image.');
     } finally {
       URL.revokeObjectURL(url);
     }

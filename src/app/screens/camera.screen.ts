@@ -29,12 +29,12 @@ import {
 import type { BodyPose, FacePose } from '../core/tracking.types';
 
 const CAMERA_MESSAGES: Record<string, string> = {
-  denied: 'Camera access was blocked. Allow it in your browser settings, or upload a photo instead.',
-  'not-found': 'No camera was found. You can upload a photo instead.',
-  busy: 'Your camera is being used by another app. Close it and try again.',
-  insecure: 'Camera access needs a secure (HTTPS) connection. Upload a photo instead.',
-  unsupported: 'This browser cannot open a camera. Upload a photo instead.',
-  unknown: 'The camera could not start. Upload a photo instead.',
+  denied: 'Camera access was blocked. Allow camera access in your browser settings, or go back to upload a photo.',
+  'not-found': 'No camera was found. Go back to upload a photo.',
+  busy: 'Another app is using your camera. Close it and try again, or go back to upload a photo.',
+  insecure: 'Camera access needs a secure (HTTPS) connection. Go back to upload a photo.',
+  unsupported: 'This browser cannot open a camera. Go back to upload a photo.',
+  unknown: 'The camera could not start. Go back to upload a photo.',
 };
 
 @Component({
@@ -147,16 +147,6 @@ const CAMERA_MESSAGES: Record<string, string> = {
             <span class="sr-only">Use a three second countdown</span>
           </label>
         </div>
-
-        <button class="text-btn" type="button" (click)="fileInput.click()">Or upload a photo</button>
-        <input
-          #fileInput
-          class="sr-only"
-          type="file"
-          accept="image/*"
-          aria-label="Upload a photograph instead of using the camera"
-          (change)="onFile($event)"
-        />
       </section>
     </main>
     @for (number of activeCountdown(); track number) {
@@ -216,8 +206,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.raf);
     if (this.countdownTimer) clearInterval(this.countdownTimer);
     // Keep the live stream alive across results → retake so iOS does not ask
-    // for camera permission again. It is stopped when leaving for welcome or
-    // when an uploaded photo replaces the live feed.
+    // for camera permission again. It is stopped when leaving for welcome.
     this.tracker.destroy();
   }
 
@@ -295,14 +284,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       return;
     }
     void this.captureNow();
-  }
-
-  onFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    void this.usePhoto(file);
   }
 
   private async begin(): Promise<void> {
@@ -406,27 +387,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.state.announce('Camera switched');
     } catch {
       this.state.notice.set('That camera could not be opened. The other one is still available.');
-    }
-  }
-
-  private async usePhoto(file: File): Promise<void> {
-    const image = new Image();
-    const url = URL.createObjectURL(file);
-    image.src = url;
-    try {
-      await image.decode();
-      this.camera.stop();
-      this.photoSource = image;
-      this.state.photo.set(image);
-      await this.tracker.load();
-      this.photoPose = this.tracker.detect(image, image.naturalWidth, image.naturalHeight, performance.now());
-      this.photoBodyPose = null;
-      this.state.notice.set(null);
-      this.state.announce('Photo uploaded');
-    } catch {
-      this.state.notice.set('That photo could not be opened. Please try another image.');
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
 

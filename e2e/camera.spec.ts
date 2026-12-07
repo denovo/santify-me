@@ -30,7 +30,7 @@ test('camera controls and toggles work with the chosen character', async ({ page
   );
 });
 
-test('camera permission denial offers the upload fallback', async ({ browser }) => {
+test('camera permission denial directs users to the welcome upload', async ({ browser }) => {
   const context = await browser.newContext({ permissions: [] });
   await context.grantPermissions([]);
   const page = await context.newPage();
@@ -46,8 +46,12 @@ test('camera permission denial offers the upload fallback', async ({ browser }) 
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
-  await expect(page.locator('.camera__status')).toContainText('Camera access was blocked');
-  await expect(page.getByRole('button', { name: 'Or upload a photo' })).toBeVisible();
+  await expect(page.locator('.camera__status')).toContainText('Go back to upload a photo', {
+    ignoreCase: true,
+  });
+  await expect(page.locator('input[type="file"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to welcome' }).click();
+  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
   await context.close();
 });
 

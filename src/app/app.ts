@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { AppState } from './core/app-state.service';
+import { AppUpdate } from './core/app-update.service';
 import { SnowOverlay } from './ui/snow-overlay';
 import { SponsorCard } from './ui/sponsor-card';
 import { CameraScreen } from './screens/camera.screen';
@@ -14,6 +15,12 @@ import { WelcomeScreen } from './screens/welcome.screen';
       <app-snow-overlay />
     }
     <div class="app-shell" [class.app-shell--camera]="state.screen() === 'camera'">
+      @if (state.screen() === 'welcome' && updates.updateAvailable()) {
+        <div class="app-update">
+          <strong role="status">New version available</strong>
+          <button class="btn btn--primary" type="button" (click)="updates.reload()">Update</button>
+        </div>
+      }
       @switch (state.screen()) {
         @case ('welcome') {
           <app-welcome />
@@ -36,4 +43,5 @@ import { WelcomeScreen } from './screens/welcome.screen';
 })
 export class App {
   readonly state = inject(AppState);
+  readonly updates = inject(AppUpdate);
 }

@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
+  "appData": { "release": "__RELEASE__" },
   "assetGroups": [
     {
       "name": "shell",
@@ -17,10 +18,14 @@
     },
     {
       "name": "brand-art",
-      "installMode": "lazy",
-      "updateMode": "prefetch",
+      "installMode": "prefetch",
       "resources": {
-        "files": ["/release/*/art/**", "/release/*/icons/**", "/release/*/og-image.png"]
+        "files": [
+          "/release/*/art/**",
+          "/release/*/icons/**",
+          "/release/*/favicon.svg",
+          "/release/*/manifest.webmanifest"
+        ]
       }
     },
     {
