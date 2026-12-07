@@ -46,6 +46,7 @@ const FRONT = landmarks({
 const HAT = ACCESSORIES.find((spec) => spec.id === 'santa-hat') as AccessorySpec;
 const BEARD = ACCESSORIES.find((spec) => spec.id === 'beard') as AccessorySpec;
 const MOUSTACHE = ACCESSORIES.find((spec) => spec.id === 'moustache') as AccessorySpec;
+const ELF_EARS = ACCESSORIES.find((spec) => spec.id === 'elf-ears') as AccessorySpec;
 
 function beardPoint(placed: ReturnType<typeof placeAccessory>, x: number, y: number) {
   return placed.mesh!.vertices.find(({ source }) => source.x === x && source.y === y)!.destination;
@@ -201,6 +202,22 @@ describe('placeAccessory', () => {
     const offset = OUTFIT.offset.y * body.shoulderWidth;
     expect(placed.x + placed.pivotX).toBeCloseTo(320 - Math.sin(body.roll) * offset, 4);
     expect(placed.y + placed.pivotY).toBeCloseTo(330 + Math.cos(body.roll) * offset, 4);
+  });
+
+  it('places the painted elf ear roots on both cheeks even when the face tilts', () => {
+    const landmarks = [...FRONT];
+    landmarks[234] = { x: 0.4, y: 0.45 };
+    landmarks[454] = { x: 0.6, y: 0.55 };
+    const pose = deriveFacePose(landmarks, 640, 480)!;
+    const ears = placeAccessory({ ...pose, faceWidth: pose.faceWidth * 1.1 }, ELF_EARS, 360, 150);
+    const scaledRoot = 100 * ears.width / 360;
+    const centreX = ears.x + ears.pivotX;
+    const centreY = ears.y + ears.pivotY;
+    expect(ears.pivotY / ears.height).toBeCloseTo(65 / 150);
+    for (const [side, cheek] of [[-1, pose.leftCheek], [1, pose.rightCheek]] as const) {
+      expect(centreX + side * scaledRoot * Math.cos(ears.rotation)).toBeCloseTo(cheek.x);
+      expect(centreY + side * scaledRoot * Math.sin(ears.rotation)).toBeCloseTo(cheek.y);
+    }
   });
 
   it('warps the beard around the jaw and extends it below the chin', () => {

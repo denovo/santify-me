@@ -311,6 +311,10 @@ export function rotateOffset(offset: Point, roll: number): Point {
 
 function rotationFor(spec: AccessorySpec, pose: FacePose, bodyPose?: BodyPose | null): number {
   if (spec.rotation === 'face') return pose.roll;
+  if (spec.rotation === 'cheeks') {
+    const line = subtract(pose.rightCheek, pose.leftCheek);
+    return Math.atan2(line.y, line.x);
+  }
   if (spec.rotation === 'body') return (bodyPose ?? bodyPoseFromFace(pose)).roll;
   if (spec.rotation === 'none') return 0;
   return spec.rotation;
@@ -619,10 +623,16 @@ export function placeAccessory(
   }
   const body = bodyPose ?? (spec.anchor === 'shoulderCentre' ? bodyPoseFromFace(pose) : null);
   const anchor = anchorPoint(pose, spec.anchor, body);
-  const roll = spec.rotation === 'body' ? (body?.roll ?? 0) : pose.roll;
+  const rotation = rotationFor(spec, pose, body);
+  const faceWidth = spec.rotation === 'cheeks'
+    ? distance(pose.leftCheek, pose.rightCheek)
+    : pose.faceWidth;
+  const roll = spec.rotation === 'cheeks'
+    ? rotation
+    : spec.rotation === 'body' ? (body?.roll ?? 0) : pose.roll;
   const offsetBasis = spec.scaleBasis === 'shoulderWidth'
     ? (body?.shoulderWidth ?? pose.faceWidth * 2.05)
-    : pose.faceWidth;
+    : faceWidth;
   const offset = rotateOffset(
     { x: spec.offset.x * offsetBasis, y: spec.offset.y * offsetBasis },
     roll,
@@ -632,7 +642,7 @@ export function placeAccessory(
       ? pose.mouthWidth
       : spec.scaleBasis === 'shoulderWidth'
         ? (body?.shoulderWidth ?? pose.faceWidth * 2.05)
-        : pose.faceWidth;
+        : faceWidth;
   const width = spec.scale * basis;
   let height = imageWidth > 0 ? (width * imageHeight) / imageWidth : width;
   let centre = add(anchor, offset);
@@ -656,7 +666,7 @@ export function placeAccessory(
     height,
     pivotX: width * spec.anchorRatio.x,
     pivotY: height * spec.anchorRatio.y,
-    rotation: rotationFor(spec, pose, body),
+    rotation,
     opacity,
     mouthCutout: cutout,
   };

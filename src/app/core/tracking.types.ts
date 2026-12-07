@@ -81,7 +81,7 @@ export type AnchorId =
   | 'earCentre'
   | 'shoulderCentre';
 
-export type RotationMode = 'face' | 'body' | 'none' | number;
+export type RotationMode = 'face' | 'cheeks' | 'body' | 'none' | number;
 
 export interface AccessorySpec {
   id: string;

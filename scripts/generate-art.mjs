@@ -368,9 +368,9 @@ ${halftone('elf-dots', C.gold, 0.25)}
 <path d="M314 141 L338 149 L348 171 L336 193 L311 196 L294 176 L297 154Z" fill="${C.gold}" stroke="${C.ink}" stroke-width="7" stroke-linejoin="round"/>
 ${star(190, 75, 15)}`),
   'accessory-elf-ears': () => svg(360, 150, `
-<path d="M67 80 L40 106 L9 50 L17 24 L64 50Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
-<path d="M293 80 L320 106 L351 50 L343 24 L296 50Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
-<path d="M54 68 L22 44 L41 87Z M306 68 L338 44 L319 87Z" fill="${C.red}" opacity=".62"/>`),
+<path d="M87 80 L60 106 L29 50 L37 24 L84 50Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
+<path d="M273 80 L300 106 L331 50 L323 24 L276 50Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
+<path d="M74 68 L42 44 L61 87Z M286 68 L318 44 L299 87Z" fill="${C.red}" opacity=".62"/>`),
 
   'accessory-santa-outfit': () => svg(700, 640, `
 <defs>
