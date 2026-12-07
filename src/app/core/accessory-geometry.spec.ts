@@ -282,8 +282,13 @@ describe('placeAccessory', () => {
       expect(beardPoint(beard, 305, 14).y).toBeCloseTo(pose.rightCheek.y);
       expect(beardPoint(beard, 70, 38).y).toBeLessThan(centre.y);
       expect(beardPoint(beard, 250, 38).y).toBeLessThan(centre.y);
-      expect(beardPoint(beard, 138, 44).y).toBeCloseTo(centre.y);
-      expect(beardPoint(beard, 182, 44).y).toBeCloseTo(centre.y);
+      for (const [near, far] of [[138, 114], [182, 206]]) {
+        const nearLip = beardPoint(beard, near, 44);
+        const fartherFromLip = beardPoint(beard, far, 42);
+        expect(nearLip.y).toBeLessThan(centre.y);
+        expect(nearLip.y).toBeGreaterThan(centre.y - pose.faceWidth * 0.04);
+        expect(fartherFromLip.y).toBeLessThan(nearLip.y);
+      }
       expect(centre.y).toBeCloseTo(pose.lowerLipEdge.y + BEARD.offset.y * pose.faceWidth);
       expect(beardPoint(beard, 160, 250).y).toBeGreaterThan(pose.chin.y);
     }

@@ -548,6 +548,7 @@ function placeBeard(
     factor: number,
   ) => {
     const fromLip = subtract(cheek, anchor);
+    const cornerFromLip = subtract(mouthCorner, pose.lowerLipEdge);
     const edge = clamp(
       side * dot(fromLip, horizontal) + pose.faceWidth * 0.075 * factor,
       span * 0.7,
@@ -556,7 +557,8 @@ function placeBeard(
     return {
       edge,
       rise: Math.min(-pose.faceHeight * 0.08, dot(fromLip, vertical)),
-      flat: Math.min(edge * 0.65, Math.abs(dot(subtract(mouthCorner, anchor), horizontal)) * 0.85),
+      lipSpan: clamp(Math.abs(dot(cornerFromLip, horizontal)) * 0.85, edge * 0.15, edge * 0.65),
+      lipRise: clamp(-dot(cornerFromLip, vertical) * 0.3, 0, pose.faceWidth * 0.04),
     };
   };
   // The outer cheek landmarks sit alongside the middle of the ears.
@@ -565,9 +567,12 @@ function placeBeard(
   const rim = BEARD_COLUMNS.map((x) => {
     const side = x < 0.5 ? left : right;
     const along = ((x - 0.5) / (145 / 320)) * side.edge;
-    const ramp = clamp((Math.abs(along) - side.flat) / (side.edge - side.flat), 0, 1);
-    // The rounded sides stay at ear height while the flat centre follows the lip.
-    const rise = side.rise * ramp * ramp * (3 - 2 * ramp);
+    const lip = clamp(Math.abs(along) / side.lipSpan, 0, 1);
+    const cheek = clamp((Math.abs(along) - side.lipSpan) / (side.edge - side.lipSpan), 0, 1);
+    // Ease the shallow curve under the lip into the steeper rise to the ears.
+    const lipLift = side.lipRise * lip * lip * (3 - 2 * lip);
+    const cheekLift = (side.rise + side.lipRise) * cheek * cheek * (3 - 2 * cheek);
+    const rise = cheekLift - lipLift;
     return add(add(anchor, multiply(horizontal, along)), multiply(vertical, rise));
   });
   const padding = multiply(vertical, -topPadding);
