@@ -1,7 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
 
-export type Screen = 'welcome' | 'camera' | 'results';
+export type Screen = 'welcome' | 'character' | 'camera' | 'results';
 export type ModelState = 'idle' | 'loading' | 'ready' | 'error';
 
 const PREFERENCES_KEY = 'santify-preferences';

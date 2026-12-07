@@ -4,12 +4,13 @@ import { AppUpdate } from './core/app-update.service';
 import { SnowOverlay } from './ui/snow-overlay';
 import { SponsorCard } from './ui/sponsor-card';
 import { CameraScreen } from './screens/camera.screen';
+import { CharacterScreen } from './screens/character.screen';
 import { ResultsScreen } from './screens/results.screen';
 import { WelcomeScreen } from './screens/welcome.screen';
 
 @Component({
   selector: 'app-root',
-  imports: [WelcomeScreen, CameraScreen, ResultsScreen, SponsorCard, SnowOverlay],
+  imports: [WelcomeScreen, CharacterScreen, CameraScreen, ResultsScreen, SponsorCard, SnowOverlay],
   template: `
     @if (state.screen() === 'welcome' || state.screen() === 'results') {
       <app-snow-overlay />
@@ -24,6 +25,9 @@ import { WelcomeScreen } from './screens/welcome.screen';
       @switch (state.screen()) {
         @case ('welcome') {
           <app-welcome />
+        }
+        @case ('character') {
+          <app-character />
         }
         @case ('camera') {
           <app-camera />

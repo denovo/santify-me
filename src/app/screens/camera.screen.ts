@@ -60,7 +60,6 @@ const CAMERA_MESSAGES: Record<string, string> = {
       </header>
 
       <section class="camera__stage" aria-label="Photo preview">
-        <img class="camera__peek" src="art/santa-peeking.svg" alt="" aria-hidden="true" />
         <div class="photo-frame" [class.photo-frame--flash]="state.flash()">
           <video
             #video
@@ -104,8 +103,8 @@ const CAMERA_MESSAGES: Record<string, string> = {
             <span class="photo-frame__badge">Photo uploaded</span>
           }
         </div>
-        <p class="camera__status" role="status">{{ statusText() }}</p>
       </section>
+      <p class="camera__status" role="status">{{ statusText() }}</p>
 
       <section class="controls" aria-label="Festive controls">
         @if (availableToggles().length > 0) {

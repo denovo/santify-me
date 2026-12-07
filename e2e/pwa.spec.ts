@@ -87,14 +87,22 @@ test('layout fits portrait and landscape viewports', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
-  const shutter = page.getByRole('button', { name: 'Take photo' });
-  await expect(shutter).toBeVisible();
-  const box = await shutter.boundingBox();
-  expect(box).not.toBeNull();
-  expect(box!.y + box!.height).toBeLessThanOrEqual(667);
+  const classic = page.getByRole('button', { name: 'Classic Santa' });
+  const portrait = await classic.locator('img').boundingBox();
+  expect(portrait?.width).toBeGreaterThanOrEqual(88);
+  await classic.click();
 
-  await page.setViewportSize({ width: 812, height: 375 });
-  await expect(shutter).toBeVisible();
-  const landscapeBox = await shutter.boundingBox();
-  expect(landscapeBox).not.toBeNull();
+  for (const viewport of [
+    { width: 375, height: 667 },
+    { width: 390, height: 844 },
+    { width: 812, height: 375 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator('.photo-frame')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('region', { name: 'Festive controls' })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('button', { name: 'Take photo' })).toBeInViewport({ ratio: 1 });
+    const frame = await page.locator('.photo-frame').boundingBox();
+    expect(frame?.width).toBeGreaterThan(180);
+    expect(frame?.width).toBeCloseTo(frame!.height, 0);
+  }
 });

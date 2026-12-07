@@ -15,15 +15,15 @@ export const CHARACTERS: readonly CharacterInfo[] = [
   {
     id: 'santa',
     label: 'Classic Santa',
-    tagline: 'Full festive glory',
+    tagline: 'Big hat and fluffy beard',
     portrait: 'art/face-santa.svg',
     toggles: ['beard', 'moustache', 'cheeks', 'realistic', 'outfit'],
   },
   {
     id: 'subtle',
     label: 'Subtle Santa',
-    tagline: 'Workplace friendly',
-    portrait: 'art/face-santa.svg',
+    tagline: 'Smaller hat and moustache',
+    portrait: 'art/accessory-santa-hat-subtle.svg',
     toggles: ['moustache', 'cheeks', 'realistic', 'outfit'],
   },
   {

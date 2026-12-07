@@ -19,8 +19,10 @@ test.beforeAll(async () => {
 test('uploaded photo produces a square export and circular preview', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Rudolph' }).click();
 
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   await expect(page.getByText('Photo uploaded')).toBeVisible();
   await expect(page.getByText('Finding your face…')).toBeHidden({ timeout: 30_000 });
 
@@ -56,12 +58,14 @@ test('an unreadable photo can be replaced on the welcome screen', async ({ page 
   await expect(page.getByText('That photo could not be opened.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);
   await upload.setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.getByText('Photo uploaded')).toBeVisible();
 });
 
 test('timer shows an animated 3, 2, 1 overlay before capture', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('checkbox', { name: 'Use a three second countdown' }).check();
   await page.getByRole('button', { name: 'Take photo' }).click();
 
@@ -77,6 +81,7 @@ test('timer shows an animated 3, 2, 1 overlay before capture', async ({ page }) 
 test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Take photo' }).click();
   await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible({ timeout: 30_000 });
 
@@ -88,6 +93,7 @@ test('download uses the santa-ify-me filename', async ({ page }) => {
 test('retake returns to the camera screen', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Take photo' }).click();
   await page.getByRole('button', { name: 'Retake' }).click();
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();

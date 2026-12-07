@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('camera controls and toggles work with the chosen character', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('radio', { name: /Rudolph/ }).click();
   await page.getByRole('button', { name: 'Santify me!' }).click();
+  await expect(page.locator('video')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rudolph' }).click();
 
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
   await expect(page.getByText('Finding your face…')).toBeVisible();
-  await expect(page.getByRole('radiogroup', { name: 'Choose a Christmas character' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   const realistic = page.getByRole('button', { name: /Realistic style/ });
   await expect(realistic).toHaveAttribute('aria-pressed', 'false');
@@ -46,6 +47,7 @@ test('camera permission denial directs users to the welcome upload', async ({ br
 
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.locator('.camera__status')).toContainText('Go back to upload a photo', {
     ignoreCase: true,
   });
@@ -58,6 +60,7 @@ test('camera permission denial directs users to the welcome upload', async ({ br
 test('switch camera and countdown controls are present and operable', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Switch camera' }).click();
   await expect(page.locator('.camera__status')).toBeVisible();
   const timer = page.getByRole('checkbox', { name: 'Use a three second countdown' });
