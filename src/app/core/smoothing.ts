@@ -56,6 +56,7 @@ export function smoothPose(
     from +
     shortestAngleDelta(from, to) *
       (1 - Math.exp(-Math.max(0, Math.min(deltaMs, 100)) / tau));
+  const lipTau = Math.min(config.centreTau, 24);
 
   return {
     centre: smoothPoint(previous.centre, target.centre, config.centreTau),
@@ -70,10 +71,14 @@ export function smoothPose(
     lowerJawLeft: smoothPoint(previous.lowerJawLeft, target.lowerJawLeft, config.centreTau),
     lowerJawRight: smoothPoint(previous.lowerJawRight, target.lowerJawRight, config.centreTau),
     noseTip: smoothPoint(previous.noseTip, target.noseTip, config.centreTau),
+    noseBase: smoothPoint(previous.noseBase, target.noseBase, config.centreTau),
     betweenEyes: smoothPoint(previous.betweenEyes, target.betweenEyes, config.centreTau),
     leftMouth: smoothPoint(previous.leftMouth, target.leftMouth, config.centreTau),
     rightMouth: smoothPoint(previous.rightMouth, target.rightMouth, config.centreTau),
-    lowerLip: smoothPoint(previous.lowerLip, target.lowerLip, config.centreTau),
+    upperLip: smoothPoint(previous.upperLip, target.upperLip, lipTau),
+    lowerLip: smoothPoint(previous.lowerLip, target.lowerLip, lipTau),
+    lowerLipEdge: smoothPoint(previous.lowerLipEdge, target.lowerLipEdge, lipTau),
+    mouthOpening: target.mouthOpening,
     mouthCentre: smoothPoint(previous.mouthCentre, target.mouthCentre, config.centreTau),
     earCentre: smoothPoint(previous.earCentre, target.earCentre, config.centreTau),
     faceWidth: smoothValue(previous.faceWidth, target.faceWidth, deltaMs, config.widthTau),

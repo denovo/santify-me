@@ -28,10 +28,15 @@ export interface FacePose {
   lowerJawLeft: Point;
   lowerJawRight: Point;
   noseTip: Point;
+  noseBase: Point;
   betweenEyes: Point;
   leftMouth: Point;
   rightMouth: Point;
+  upperLip: Point;
   lowerLip: Point;
+  lowerLipEdge: Point;
+  /** Inner lip contour, ordered around the opening. */
+  mouthOpening: readonly Point[];
   mouthCentre: Point;
   earCentre: Point;
   faceWidth: number;
@@ -69,8 +74,10 @@ export type AnchorId =
   | 'topOfHead'
   | 'chin'
   | 'noseTip'
+  | 'noseBase'
   | 'betweenEyes'
   | 'mouthCentre'
+  | 'lowerLipEdge'
   | 'earCentre'
   | 'shoulderCentre';
 
@@ -97,7 +104,7 @@ export interface AccessorySpec {
   /** Hide when this toggle is enabled, allowing an asset variant to replace it. */
   excludesToggle?: string;
   /** Feature-specific non-rigid fitting for artwork that must follow the face contour. */
-  fit?: 'headwear' | 'beard';
+  fit?: 'headwear' | 'beard' | 'moustache';
 }
 
 export interface AccessoryMeshVertex {
@@ -129,6 +136,8 @@ export interface PlacedAccessory {
   mesh?: AccessoryMesh;
   /** Headwear receives a subtle orientation-driven sheen. */
   sheen?: boolean;
+  /** Source-space region where the original open mouth should show through. */
+  mouthCutout?: readonly Point[];
 }
 
 export interface SceneTransform {

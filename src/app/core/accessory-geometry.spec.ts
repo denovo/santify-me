@@ -30,19 +30,22 @@ const FRONT = landmarks({
   149: { x: 0.46, y: 0.76 },
   378: { x: 0.54, y: 0.76 },
   1: { x: 0.5, y: 0.55 },
+  2: { x: 0.5, y: 0.565 },
   168: { x: 0.5, y: 0.42 },
   33: { x: 0.43, y: 0.42 },
   133: { x: 0.48, y: 0.42 },
   362: { x: 0.52, y: 0.42 },
   263: { x: 0.57, y: 0.42 },
   13: { x: 0.5, y: 0.61 },
-  14: { x: 0.5, y: 0.63 },
+  14: { x: 0.5, y: 0.611 },
+  17: { x: 0.5, y: 0.65 },
   61: { x: 0.46, y: 0.62 },
   291: { x: 0.54, y: 0.62 },
 });
 
 const HAT = ACCESSORIES.find((spec) => spec.id === 'santa-hat') as AccessorySpec;
 const BEARD = ACCESSORIES.find((spec) => spec.id === 'beard') as AccessorySpec;
+const MOUSTACHE = ACCESSORIES.find((spec) => spec.id === 'moustache') as AccessorySpec;
 const OUTFIT = ACCESSORIES.find((spec) => spec.id === 'santa-outfit') as AccessorySpec;
 
 describe('smoothGroupPoses', () => {
@@ -212,7 +215,7 @@ describe('placeAccessory', () => {
     const bottomRight = placed.mesh!.vertices[14].destination;
     const topWidth = topRight.x - topLeft.x;
     expect(placed.y + placed.pivotY).toBeCloseTo(
-      pose.mouthCentre.y + BEARD.offset.y * pose.faceWidth,
+      pose.lowerLipEdge.y + BEARD.offset.y * pose.faceWidth,
       3,
     );
     expect(topLeft.x).toBeLessThan(pose.leftCheek.x - pose.faceWidth * 0.1);
@@ -227,6 +230,34 @@ describe('placeAccessory', () => {
     expect(bottomCentre.y).toBeGreaterThan(pose.chin.y + pose.faceHeight * 0.25);
     expect(bottomCentre.y - bottomLeft.y).toBeGreaterThan(pose.faceHeight * 0.05);
     expect(bottomCentre.y - bottomLeft.y).toBeLessThan(pose.faceHeight * 0.11);
+  });
+
+  it('anchors the moustache at the nose and separates both pieces of facial hair as the jaw opens', () => {
+    const closed = deriveFacePose(FRONT, 640, 480)!;
+    const openLandmarks = [...FRONT];
+    openLandmarks[13] = { x: 0.5, y: 0.605 };
+    openLandmarks[14] = { x: 0.5, y: 0.69 };
+    openLandmarks[17] = { x: 0.5, y: 0.72 };
+    openLandmarks[152] = { x: 0.5, y: 0.86 };
+    const open = deriveFacePose(openLandmarks, 640, 480)!;
+    const moustacheClosed = placeAccessory(closed, MOUSTACHE, 180, 80);
+    const moustacheOpen = placeAccessory(open, MOUSTACHE, 180, 80);
+    const beardClosed = placeAccessory(closed, BEARD, 320, 250);
+    const beardOpen = placeAccessory(open, BEARD, 320, 250);
+
+    expect(moustacheOpen.x + moustacheOpen.pivotX).toBeCloseTo(open.noseBase.x);
+    expect(moustacheOpen.y + moustacheOpen.pivotY).toBeGreaterThan(open.noseBase.y);
+    expect(moustacheOpen.y + moustacheOpen.pivotY)
+      .toBeLessThan(moustacheClosed.y + moustacheClosed.pivotY);
+    expect(beardOpen.y + beardOpen.pivotY).toBeGreaterThan(open.lowerLipEdge.y);
+    expect(beardOpen.y + beardOpen.pivotY - beardClosed.y - beardClosed.pivotY)
+      .toBeCloseTo(open.lowerLipEdge.y - closed.lowerLipEdge.y);
+    expect(moustacheClosed.mouthCutout).toBeUndefined();
+    expect(beardClosed.mouthCutout).toBeUndefined();
+    expect(moustacheOpen.mouthCutout).toBe(open.mouthOpening);
+    expect(beardOpen.mouthCutout).toBe(open.mouthOpening);
+    expect(open.mouthOpening).toContainEqual(open.upperLip);
+    expect(open.mouthOpening).toContainEqual(open.lowerLip);
   });
 
   it('compresses only the far beard edge when the head turns', () => {

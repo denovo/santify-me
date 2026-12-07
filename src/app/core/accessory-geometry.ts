@@ -14,6 +14,7 @@ import type {
 } from './tracking.types';
 
 const MIN_LANDMARKS = 468;
+const INNER_LIP = [78, 80, 82, 13, 312, 310, 308, 318, 317, 14, 87, 88];
 
 function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -128,6 +129,7 @@ export function deriveFacePose(
   const lowerJawLeft = p(149);
   const lowerJawRight = p(378);
   const noseTip = p(1);
+  const noseBase = p(2);
   const betweenEyes = p(168);
   const upperLip = p(13);
   const lowerLip = p(14);
@@ -188,10 +190,14 @@ export function deriveFacePose(
     lowerJawLeft,
     lowerJawRight,
     noseTip,
+    noseBase,
     betweenEyes,
     leftMouth,
     rightMouth,
+    upperLip,
     lowerLip,
+    lowerLipEdge: p(17),
+    mouthOpening: INNER_LIP.map(p),
     mouthCentre,
     earCentre,
     faceWidth,
@@ -432,7 +438,7 @@ function placeBeard(
     { x: spec.offset.x * pose.faceWidth, y: spec.offset.y * pose.faceWidth },
     pose.roll,
   );
-  const anchor = add(pose.mouthCentre, offset);
+  const anchor = add(anchorPoint(pose, spec.anchor), offset);
   const width = spec.scale * Math.max(pose.faceWidth, pose.jawWidth * 1.04);
   const turn = Math.sin(pose.yaw);
   const farSideCompression = clamp(Math.abs(turn) * 0.62, 0, 0.5);
@@ -440,8 +446,7 @@ function placeBeard(
   const rightFactor = turn > 0 ? 1 - farSideCompression : 1;
   const leftSpan = width * 0.5 * leftFactor;
   const rightSpan = width * 0.5 * rightFactor;
-  // Lift the outer corners towards the ears while the centre stays tucked
-  // behind the moustache. This gives the upper edge a natural cheek curve.
+  // Lift the outer corners towards the ears while the centre follows the lower lip.
   const topSideLift = multiply(vertical, -pose.faceHeight * 0.08);
   const top: [Point, Point, Point] = [
     add(add(anchor, multiply(horizontal, -leftSpan)), topSideLift),
@@ -459,7 +464,10 @@ function placeBeard(
     const maximum = side < 0 ? leftSpan : rightSpan;
     const measured = Math.abs(dot(subtract(point, anchor), horizontal)) + outward;
     const horizontalDistance = clamp(measured, width * minimumRatio, maximum);
-    const verticalDistance = dot(subtract(point, anchor), vertical) + down;
+    const verticalDistance = Math.max(
+      dot(subtract(point, anchor), vertical) + down,
+      -pose.faceHeight * 0.06,
+    );
     return add(
       add(anchor, multiply(horizontal, side * horizontalDistance)),
       multiply(vertical, verticalDistance),
@@ -532,7 +540,19 @@ function placeBeard(
     sourceRows,
     [beforeTop, top, mid, lower, bottom],
   );
-  return meshPlacement(spec, mesh, anchor, opacity);
+  return {
+    ...meshPlacement(spec, mesh, anchor, opacity),
+    mouthCutout: mouthCutout(pose),
+  };
+}
+
+function mouthGap(pose: FacePose, down: Point): number {
+  return Math.max(0, dot(subtract(pose.lowerLip, pose.upperLip), down));
+}
+
+function mouthCutout(pose: FacePose): readonly Point[] | undefined {
+  const down = rotateOffset({ x: 0, y: 1 }, pose.roll);
+  return mouthGap(pose, down) > pose.faceWidth * 0.025 ? pose.mouthOpening : undefined;
 }
 
 /** Place one accessory in source-image pixel space. */
@@ -567,8 +587,19 @@ export function placeAccessory(
         ? (body?.shoulderWidth ?? pose.faceWidth * 2.05)
         : pose.faceWidth;
   const width = spec.scale * basis;
-  const height = imageWidth > 0 ? (width * imageHeight) / imageWidth : width;
-  const centre = { x: anchor.x + offset.x, y: anchor.y + offset.y };
+  let height = imageWidth > 0 ? (width * imageHeight) / imageWidth : width;
+  let centre = add(anchor, offset);
+  let cutout: readonly Point[] | undefined;
+  if (spec.fit === 'moustache') {
+    const down = rotateOffset({ x: 0, y: 1 }, pose.roll);
+    // The nose holds the top in place. The opening adds a small lift, and we
+    // compress vertically if the upper lip leaves too little room for the curls.
+    const lift = Math.min(mouthGap(pose, down) * 0.2, pose.faceWidth * 0.027);
+    centre = add(centre, multiply(down, -lift));
+    const lipClearance = dot(subtract(pose.upperLip, centre), down);
+    height = Math.min(height, Math.max(pose.faceWidth * 0.08, lipClearance / 0.45));
+    cutout = mouthCutout(pose);
+  }
   return {
     id: spec.id,
     asset: spec.asset,
@@ -580,6 +611,7 @@ export function placeAccessory(
     pivotY: height * spec.anchorRatio.y,
     rotation: rotationFor(spec, pose, body),
     opacity,
+    mouthCutout: cutout,
   };
 }
 

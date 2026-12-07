@@ -84,9 +84,22 @@ test('a group photo decorates all three faces in the preview and full-frame down
   };
   await expect.poll(async () => changedPanels(original, await readPreview())).toBe(true);
   const dressed = await readPreview();
-  await page.getByRole('button', { name: /Fluffy beard/ }).click();
+  const beard = page.getByRole('button', { name: /Fluffy beard/ });
+  const moustache = page.getByRole('button', { name: /Moustache/ });
+  await beard.click();
   await expect.poll(async () => changedPanels(dressed, await readPreview())).toBe(true);
-  await page.getByRole('button', { name: /Fluffy beard/ }).click();
+  const noBeard = await readPreview();
+  await moustache.click();
+  await expect.poll(async () => changedPanels(noBeard, await readPreview())).toBe(true);
+  const bare = await readPreview();
+  // Sample inside each open mouth in the fixture; toggling facial hair must not paint over it.
+  const mouthOffsets = [[98, 206], [353, 211], [576, 201]]
+    .map(([x, y]) => (y * 690 + x) * 3);
+  for (const offset of mouthOffsets) {
+    expect(dressed.subarray(offset, offset + 3)).toEqual(bare.subarray(offset, offset + 3));
+  }
+  await beard.click();
+  await moustache.click();
 
   await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
   await page.getByRole('button', { name: 'Take photo' }).click();
@@ -98,6 +111,9 @@ test('a group photo decorates all three faces in the preview and full-frame down
     .raw().toBuffer({ resolveWithObject: true });
   expect({ width: info.width, height: info.height }).toEqual({ width: 690, height: 300 });
   expect(changedPanels(original, data)).toBe(true);
+  for (const offset of mouthOffsets) {
+    expect(Math.abs(data[offset] - original[offset])).toBeLessThan(25);
+  }
 
   await page.getByRole('button', { name: 'Choose another photo' }).click();
   await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();

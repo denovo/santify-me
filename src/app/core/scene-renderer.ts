@@ -227,6 +227,21 @@ export function drawScene(
     if (!image) continue;
     ctx.save();
     ctx.globalAlpha = item.opacity;
+    if (item.mouthCutout?.length) {
+      const [first, ...rest] = item.mouthCutout;
+      ctx.beginPath();
+      // A viewport-sized rectangle in source coordinates, with the lips cut out.
+      ctx.rect(
+        -transform.offsetX / transform.scale,
+        -transform.offsetY / transform.scale,
+        width / transform.scale,
+        height / transform.scale,
+      );
+      ctx.moveTo(first.x, first.y);
+      for (const point of rest) ctx.lineTo(point.x, point.y);
+      ctx.closePath();
+      ctx.clip('evenodd');
+    }
     if (item.mesh) {
       drawMeshAccessory(ctx, image, item, item.lighting);
     } else {
