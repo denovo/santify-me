@@ -7,8 +7,6 @@ const pose = (roll: number, x = 100): FacePose => ({
   centre: { x, y: 100 },
   leftCheek: { x: x - 40, y: 100 },
   rightCheek: { x: x + 40, y: 100 },
-  leftEarBase: { x: x - 38, y: 110 },
-  rightEarBase: { x: x + 38, y: 110 },
   foreheadLeft: { x: x - 29, y: 55 },
   foreheadRight: { x: x + 29, y: 55 },
   topOfHead: { x, y: 40 },

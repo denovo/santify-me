@@ -132,9 +132,6 @@ export function deriveFacePose(
 
   const leftCheek = p(234);
   const rightCheek = p(454);
-  // Outer face contour just below the cheekbones, beside the earlobes.
-  const leftEarBase = p(93);
-  const rightEarBase = p(323);
   const foreheadLeft = p(103);
   const foreheadRight = p(332);
   const topOfHead = p(10);
@@ -196,8 +193,6 @@ export function deriveFacePose(
     centre: { x: (leftCheek.x + rightCheek.x) / 2, y: (topOfHead.y + chin.y) / 2 },
     leftCheek,
     rightCheek,
-    leftEarBase,
-    rightEarBase,
     foreheadLeft,
     foreheadRight,
     topOfHead,
@@ -468,13 +463,6 @@ function placeBeard(
   const rightFactor = turn > 0 ? 1 - farSideCompression : 1;
   const leftSpan = width * 0.5 * leftFactor;
   const rightSpan = width * 0.5 * rightFactor;
-  // Lift the outer corners towards the ears while the centre follows the lower lip.
-  const topSideLift = multiply(vertical, -pose.faceHeight * 0.08);
-  const top: [Point, Point, Point] = [
-    add(add(anchor, multiply(horizontal, -leftSpan)), topSideLift),
-    anchor,
-    add(add(anchor, multiply(horizontal, rightSpan)), topSideLift),
-  ];
   const centreShift = multiply(horizontal, Math.sin(pose.yaw) * width * 0.05);
   const contourPoint = (
     point: Point,
@@ -552,58 +540,48 @@ function placeBeard(
     ),
   ];
   const topPadding = pose.faceHeight * 0.025;
-  const padTop = (row: readonly Point[]) =>
-    row.map((point) => add(point, multiply(vertical, -topPadding)));
-  const sourceRows = [0, spec.anchorRatio.y, 0.48, 0.76, 1];
-  const opening = clamp((mouthGap(pose, vertical) / pose.faceWidth - 0.035) / 0.17, 0, 1);
-  const strength = opening * opening * (3 - 2 * opening);
-  let mesh: AccessoryMesh;
-  if (strength > 0) {
-    const sampleRow = ([left, centre, right]: readonly [Point, Point, Point], x: number): Point =>
-      x < 0.5 ? interpolatePoint(left, centre, x * 2) : interpolatePoint(centre, right, (x - 0.5) * 2);
-    const rimSide = (
-      ear: Point,
-      mouthCorner: Point,
-      side: -1 | 1,
-      span: number,
-      factor: number,
-    ) => {
-      const edge = clamp(
-        side * dot(subtract(ear, anchor), horizontal) + pose.faceWidth * 0.075 * factor,
-        span * 0.7,
-        span,
-      );
-      return {
-        edge,
-        rise: Math.min(-pose.faceHeight * 0.08, dot(subtract(ear, anchor), vertical)),
-        flat: Math.min(edge * 0.65, Math.abs(dot(subtract(mouthCorner, anchor), horizontal)) * 0.85),
-      };
-    };
-    const left = rimSide(pose.leftEarBase, pose.leftMouth, -1, leftSpan, leftFactor);
-    const right = rimSide(pose.rightEarBase, pose.rightMouth, 1, rightSpan, rightFactor);
-    const rim = BEARD_RIM.map(({ x, y }) => {
-      const side = x < 0.5 ? left : right;
-      const along = ((x - 0.5) / (145 / 320)) * side.edge;
-      const ramp = clamp((Math.abs(along) - side.flat) / (side.edge - side.flat), 0, 1);
-      // A level shelf under the lip blends into a rounded rise to each ear.
-      const rise = side.rise * ramp * ramp * (3 - 2 * ramp);
-      const rounded = add(add(anchor, multiply(horizontal, along)), multiply(vertical, rise));
-      const closedTop = sampleRow(top, x);
-      const original = y < spec.anchorRatio.y
-        ? add(closedTop, multiply(vertical, topPadding * (y / spec.anchorRatio.y - 1)))
-        : interpolatePoint(closedTop, sampleRow(mid, x), (y - spec.anchorRatio.y) / (0.48 - spec.anchorRatio.y));
-      return interpolatePoint(original, rounded, strength);
-    });
-    mesh = gridMesh(
-      imageWidth,
-      imageHeight,
-      [0, BEARD_RIM_ROW, 0.48, 0.76, 1],
-      [padTop(rim), rim, ...[mid, lower, bottom].map((row) => BEARD_COLUMNS.map((x) => sampleRow(row, x)))],
-      BEARD_COLUMNS,
+  const rimSide = (
+    cheek: Point,
+    mouthCorner: Point,
+    side: -1 | 1,
+    span: number,
+    factor: number,
+  ) => {
+    const fromLip = subtract(cheek, anchor);
+    const edge = clamp(
+      side * dot(fromLip, horizontal) + pose.faceWidth * 0.075 * factor,
+      span * 0.7,
+      span,
     );
-  } else {
-    mesh = gridMesh(imageWidth, imageHeight, sourceRows, [padTop(top), top, mid, lower, bottom]);
-  }
+    return {
+      edge,
+      rise: Math.min(-pose.faceHeight * 0.08, dot(fromLip, vertical)),
+      flat: Math.min(edge * 0.65, Math.abs(dot(subtract(mouthCorner, anchor), horizontal)) * 0.85),
+    };
+  };
+  // The outer cheek landmarks sit alongside the middle of the ears.
+  const left = rimSide(pose.leftCheek, pose.leftMouth, -1, leftSpan, leftFactor);
+  const right = rimSide(pose.rightCheek, pose.rightMouth, 1, rightSpan, rightFactor);
+  const rim = BEARD_COLUMNS.map((x) => {
+    const side = x < 0.5 ? left : right;
+    const along = ((x - 0.5) / (145 / 320)) * side.edge;
+    const ramp = clamp((Math.abs(along) - side.flat) / (side.edge - side.flat), 0, 1);
+    // The rounded sides stay at ear height while the flat centre follows the lip.
+    const rise = side.rise * ramp * ramp * (3 - 2 * ramp);
+    return add(add(anchor, multiply(horizontal, along)), multiply(vertical, rise));
+  });
+  const padding = multiply(vertical, -topPadding);
+  const sampleRow = ([left, centre, right]: readonly Point[]): Point[] =>
+    BEARD_COLUMNS.map((x) =>
+      x < 0.5 ? interpolatePoint(left, centre, x * 2) : interpolatePoint(centre, right, (x - 0.5) * 2),
+    );
+  const mesh = gridMesh(
+    imageWidth,
+    imageHeight,
+    [0, BEARD_RIM_ROW, 0.48, 0.76, 1],
+    [rim.map((point) => add(point, padding)), rim, ...[mid, lower, bottom].map(sampleRow)],
+    BEARD_COLUMNS,
+  );
   return {
     ...meshPlacement(spec, mesh, anchor, opacity),
     mouthCutout: mouthCutout(pose),

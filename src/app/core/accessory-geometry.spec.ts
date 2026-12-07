@@ -21,8 +21,6 @@ function landmarks(overrides: Record<number, { x: number; y: number }>): Landmar
 const FRONT = landmarks({
   234: { x: 0.4, y: 0.5 },
   454: { x: 0.6, y: 0.5 },
-  93: { x: 0.405, y: 0.545 },
-  323: { x: 0.595, y: 0.55 },
   103: { x: 0.43, y: 0.3 },
   332: { x: 0.57, y: 0.3 },
   10: { x: 0.5, y: 0.2 },
@@ -48,6 +46,10 @@ const FRONT = landmarks({
 const HAT = ACCESSORIES.find((spec) => spec.id === 'santa-hat') as AccessorySpec;
 const BEARD = ACCESSORIES.find((spec) => spec.id === 'beard') as AccessorySpec;
 const MOUSTACHE = ACCESSORIES.find((spec) => spec.id === 'moustache') as AccessorySpec;
+
+function beardPoint(placed: ReturnType<typeof placeAccessory>, x: number, y: number) {
+  return placed.mesh!.vertices.find(({ source }) => source.x === x && source.y === y)!.destination;
+}
 const OUTFIT = ACCESSORIES.find((spec) => spec.id === 'santa-outfit') as AccessorySpec;
 
 describe('smoothGroupPoses', () => {
@@ -204,25 +206,23 @@ describe('placeAccessory', () => {
   it('warps the beard around the jaw and extends it below the chin', () => {
     const pose = deriveFacePose(FRONT, 640, 480)!;
     const placed = placeAccessory(pose, BEARD, 320, 250);
-    expect(placed.mesh?.vertices).toHaveLength(15);
-    expect(placed.mesh?.triangles).toHaveLength(16);
-    const topLeft = placed.mesh!.vertices[3].destination;
-    const topRight = placed.mesh!.vertices[5].destination;
-    const leftMid = placed.mesh!.vertices[6].destination;
-    const rightMid = placed.mesh!.vertices[8].destination;
-    const lowerLeft = placed.mesh!.vertices[9].destination;
-    const lowerRight = placed.mesh!.vertices[11].destination;
-    const bottomLeft = placed.mesh!.vertices[12].destination;
-    const bottomCentre = placed.mesh!.vertices[13].destination;
-    const bottomRight = placed.mesh!.vertices[14].destination;
+    const topLeft = beardPoint(placed, 15, 14);
+    const topRight = beardPoint(placed, 305, 14);
+    const leftMid = beardPoint(placed, 0, 120);
+    const rightMid = beardPoint(placed, 320, 120);
+    const lowerLeft = beardPoint(placed, 0, 190);
+    const lowerRight = beardPoint(placed, 320, 190);
+    const bottomLeft = beardPoint(placed, 0, 250);
+    const bottomCentre = beardPoint(placed, 160, 250);
+    const bottomRight = beardPoint(placed, 320, 250);
     const topWidth = topRight.x - topLeft.x;
     expect(placed.y + placed.pivotY).toBeCloseTo(
       pose.lowerLipEdge.y + BEARD.offset.y * pose.faceWidth,
       3,
     );
-    expect(topLeft.x).toBeLessThan(pose.leftCheek.x - pose.faceWidth * 0.1);
-    expect(topRight.x).toBeGreaterThan(pose.rightCheek.x + pose.faceWidth * 0.1);
-    const topCentre = placed.mesh!.vertices[4].destination;
+    expect(topLeft.x).toBeLessThan(pose.leftCheek.x);
+    expect(topRight.x).toBeGreaterThan(pose.rightCheek.x);
+    const topCentre = beardPoint(placed, 160, 44);
     expect(topLeft.y).toBeLessThan(topCentre.y - pose.faceHeight * 0.06);
     expect(topRight.y).toBeLessThan(topCentre.y - pose.faceHeight * 0.06);
     expect(rightMid.x - leftMid.x).toBeGreaterThan(topWidth * 0.82);
@@ -262,7 +262,7 @@ describe('placeAccessory', () => {
     expect(open.mouthOpening).toContainEqual(open.lowerLip);
   });
 
-  it('keeps the open beard attached at the ears while its centre follows the jaw', () => {
+  it('keeps both beard tips at mid-ear height as the mouth opens and closes', () => {
     const closed = deriveFacePose(FRONT, 640, 480)!;
     const halfOpen = {
       ...closed,
@@ -275,46 +275,26 @@ describe('placeAccessory', () => {
       lowerLipEdge: { ...closed.lowerLipEdge, y: closed.lowerLipEdge.y + 32 },
       chin: { ...closed.chin, y: closed.chin.y + 36 },
     };
-    const closedBeard = placeAccessory(closed, BEARD, 320, 250);
-    const halfMesh = placeAccessory(halfOpen, BEARD, 320, 250).mesh!;
-    const wideMesh = placeAccessory(wideOpen, BEARD, 320, 250).mesh!;
-    const upperEdge = (mesh: typeof wideMesh) => mesh.vertices
-      .filter(({ source }) => source.y > 0 && source.y < 50)
-      .map(({ destination }) => destination);
-    const rim = upperEdge(wideMesh);
-    const leftEar = rim[1];
-    const centre = rim[6];
-    const rightEar = rim[11];
-    expect(closedBeard.mesh?.vertices).toHaveLength(15);
-    expect(upperEdge(halfMesh)[1].y).toBeLessThan(closedBeard.mesh!.vertices[3].destination.y);
-    expect(leftEar.y).toBeLessThan(upperEdge(halfMesh)[1].y);
-    expect(leftEar.y).toBeCloseTo(wideOpen.leftEarBase.y);
-    expect(rightEar.y).toBeCloseTo(wideOpen.rightEarBase.y);
-    expect(rim[3].y).toBeLessThan(rim[5].y);
-    expect(rim[9].y).toBeLessThan(rim[7].y);
-    expect(rim[5].y).toBeCloseTo(centre.y);
-    expect(rim[7].y).toBeCloseTo(centre.y);
-    expect(centre.y).toBeGreaterThan(wideOpen.lowerLipEdge.y);
-    expect(wideMesh.vertices.at(-3)?.destination.y).toBeGreaterThan(wideOpen.chin.y);
-    expect(placeAccessory(closed, BEARD, 320, 250)).toEqual(closedBeard);
+    for (const pose of [closed, halfOpen, wideOpen]) {
+      const beard = placeAccessory(pose, BEARD, 320, 250);
+      const centre = beardPoint(beard, 160, 44);
+      expect(beardPoint(beard, 15, 14).y).toBeCloseTo(pose.leftCheek.y);
+      expect(beardPoint(beard, 305, 14).y).toBeCloseTo(pose.rightCheek.y);
+      expect(beardPoint(beard, 70, 38).y).toBeLessThan(centre.y);
+      expect(beardPoint(beard, 250, 38).y).toBeLessThan(centre.y);
+      expect(beardPoint(beard, 138, 44).y).toBeCloseTo(centre.y);
+      expect(beardPoint(beard, 182, 44).y).toBeCloseTo(centre.y);
+      expect(centre.y).toBeCloseTo(pose.lowerLipEdge.y + BEARD.offset.y * pose.faceWidth);
+      expect(beardPoint(beard, 160, 250).y).toBeGreaterThan(pose.chin.y);
+    }
   });
 
   it('compresses only the far beard edge when the head turns', () => {
     const pose = deriveFacePose(FRONT, 640, 480)!;
     const front = placeAccessory(pose, BEARD, 320, 250);
     const turned = placeAccessory({ ...pose, yaw: 0.7 }, BEARD, 320, 250);
-    const frontCentre = front.mesh!.vertices[4].destination;
-    const frontRight = front.mesh!.vertices[5].destination;
-    const turnedCentre = turned.mesh!.vertices[4].destination;
-    const turnedRight = turned.mesh!.vertices[5].destination;
-    const frontSpan = Math.hypot(
-      frontRight.x - frontCentre.x,
-      frontRight.y - frontCentre.y,
-    );
-    const turnedSpan = Math.hypot(
-      turnedRight.x - turnedCentre.x,
-      turnedRight.y - turnedCentre.y,
-    );
+    const frontSpan = beardPoint(front, 305, 14).x - beardPoint(front, 160, 44).x;
+    const turnedSpan = beardPoint(turned, 305, 14).x - beardPoint(turned, 160, 44).x;
     expect(turnedSpan).toBeLessThan(frontSpan * 0.8);
   });
 });

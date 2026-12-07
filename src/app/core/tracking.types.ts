@@ -19,8 +19,6 @@ export interface FacePose {
   centre: Point;
   leftCheek: Point;
   rightCheek: Point;
-  leftEarBase: Point;
-  rightEarBase: Point;
   foreheadLeft: Point;
   foreheadRight: Point;
   topOfHead: Point;

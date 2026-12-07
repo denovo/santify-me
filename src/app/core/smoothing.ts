@@ -62,8 +62,6 @@ export function smoothPose(
     centre: smoothPoint(previous.centre, target.centre, config.centreTau),
     leftCheek: smoothPoint(previous.leftCheek, target.leftCheek, config.centreTau),
     rightCheek: smoothPoint(previous.rightCheek, target.rightCheek, config.centreTau),
-    leftEarBase: smoothPoint(previous.leftEarBase, target.leftEarBase, config.centreTau),
-    rightEarBase: smoothPoint(previous.rightEarBase, target.rightEarBase, config.centreTau),
     foreheadLeft: smoothPoint(previous.foreheadLeft, target.foreheadLeft, config.centreTau),
     foreheadRight: smoothPoint(previous.foreheadRight, target.foreheadRight, config.centreTau),
     topOfHead: smoothPoint(previous.topOfHead, target.topOfHead, config.centreTau),
