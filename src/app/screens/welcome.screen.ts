@@ -34,6 +34,9 @@ import { AppState } from '../core/app-state.service';
 
       <div class="welcome__actions">
         <button class="btn btn--primary" type="button" (click)="start()">Santify me!</button>
+        <button class="btn btn--secondary" type="button" (click)="start(true)">
+          Group selfie (2–3 people)
+        </button>
         <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
           Upload a photo
         </button>
@@ -61,8 +64,9 @@ export class WelcomeScreen {
   readonly uploadError = signal('');
   private readonly destroyRef = inject(DestroyRef);
 
-  start(): void {
+  start(groupSelfie = false): void {
     this.state.clearNotice();
+    this.state.groupSelfie.set(groupSelfie);
     this.state.photo.set(null);
     this.state.screen.set('character');
   }
@@ -84,6 +88,7 @@ export class WelcomeScreen {
       await image.decode();
       if (this.destroyRef.destroyed) return;
       this.state.clearNotice();
+      this.state.groupSelfie.set(false);
       this.state.photo.set(image);
       this.state.screen.set('character');
     } catch {

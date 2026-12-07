@@ -71,9 +71,10 @@ const CAMERA_MESSAGES: Record<string, string> = {
             #video
             class="photo-frame__video"
             [class.mirrored]="state.mirror()"
-              playsinline
-              muted
-              aria-hidden="true"
+            [class.photo-frame__video--group]="state.groupSelfie()"
+            playsinline
+            muted
+            aria-hidden="true"
           ></video>
           <canvas
             #overlay
@@ -114,6 +115,8 @@ const CAMERA_MESSAGES: Record<string, string> = {
           <img class="photo-frame__decoration" src="art/camera-frame.svg" alt="" aria-hidden="true" />
           @if (state.photo() !== null) {
             <span class="photo-frame__badge">Photo uploaded</span>
+          } @else if (state.groupSelfie()) {
+            <span class="photo-frame__badge">Group selfie</span>
           }
         </div>
       </section>
@@ -126,9 +129,9 @@ const CAMERA_MESSAGES: Record<string, string> = {
               <button
                 class="chip"
                 type="button"
-                  [class.is-on]="state.toggles()[toggle]"
-                  [attr.aria-pressed]="state.toggles()[toggle]"
-                  [disabled]="state.photo() !== null && !previewReady()"
+                [class.is-on]="state.toggles()[toggle]"
+                [attr.aria-pressed]="state.toggles()[toggle]"
+                [disabled]="state.photo() !== null && !previewReady()"
                 (click)="toggleAccessory(toggle)"
               >
                 <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
@@ -191,6 +194,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly cameraChanging = signal(false);
   readonly previewReady = signal(false);
   private readonly photoPoses = signal<readonly FacePose[]>([]);
+  private readonly selfieFaceCount = signal(0);
   readonly isGroupPhoto = computed(() => this.photoPoses().length > 1);
   readonly groupPreviewSize = computed(() => {
     const photo = this.state.photo();
@@ -205,7 +209,9 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   );
   readonly availableToggles = computed(() => {
     const toggles = CHARACTERS.find((character) => character.id === this.state.character())?.toggles ?? [];
-    return this.isGroupPhoto() ? toggles.filter((toggle) => toggle !== 'outfit') : toggles;
+    return this.isGroupPhoto() || this.state.groupSelfie()
+      ? toggles.filter((toggle) => toggle !== 'outfit')
+      : toggles;
   });
   readonly activeCountdown = computed(() => {
     const number = this.state.countdown();
@@ -273,6 +279,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!this.previewReady()) return 'Getting your preview ready…';
     if (this.isGroupPhoto()) {
       return `${this.photoPoses().length} faces found. The whole photo will be saved.`;
+    }
+    if (this.state.groupSelfie()) {
+      const count = this.selfieFaceCount();
+      if (count === 0) return 'No faces in frame. Move into the light so everyone can be seen.';
+      if (count === 1) return '1 face in frame. Make room for everyone.';
+      return `${count} faces in frame. The whole photo will be saved.`;
     }
     if (this.state.hasFace()) return 'Looking tree-mendous. Pick your festive look!';
     return this.state.photo()
@@ -365,7 +377,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private async preparePreview(): Promise<void> {
     const image = this.photoSource;
-    await this.tracker.load(image ? 'IMAGE' : 'VIDEO');
+    await this.tracker.load(image ? 'IMAGE' : 'VIDEO', this.state.groupSelfie());
     if (this.disposed) return;
     const photoPoses = image ? this.tracker.detectPhoto(image) : [];
     this.images = await loadImages(ACCESSORIES.map((accessory) => accessory.asset));
@@ -392,6 +404,19 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const sourceHeight = image ? image.naturalHeight : (video as HTMLVideoElement).videoHeight;
     if (!sourceWidth || !sourceHeight) return;
 
+    const specs = activeAccessories(this.state.character(), this.state.toggles());
+    if (!image && video && this.state.groupSelfie()) {
+      const poses = this.tracker.detectGroup(video, now);
+      this.selfieFaceCount.set(poses.length);
+      drawGroupPhoto(ctx, video, poses, specs, this.images, {
+        width: overlay.width,
+        height: overlay.height,
+        mirror: this.state.mirror(),
+      });
+      this.previewReady.set(true);
+      return;
+    }
+
     const pose = image
       ? this.photoPoses()[0]
       : this.tracker.detect(source, sourceWidth, sourceHeight, now);
@@ -415,7 +440,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const lost = image ? 0 : this.tracker.lostForMs(now);
     const opacity = lost < 300 ? 1 : lost < 1200 ? 1 - ((lost - 300) / 900) * 0.65 : 0;
     const transform = buildCoverTransform(sourceWidth, sourceHeight, overlay.width, overlay.height);
-    const specs = activeAccessories(this.state.character(), this.state.toggles());
     const placed = pose
       ? placeSceneAccessories(pose, specs, this.images, opacity, bodyPose)
       : [];
@@ -431,6 +455,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private async openCamera(switching: boolean): Promise<void> {
     this.cameraChanging.set(true);
     this.previewReady.set(false);
+    this.selfieFaceCount.set(0);
     this.state.clearNotice();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -465,7 +490,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private async captureNow(): Promise<void> {
     const video = this.videoRef()?.nativeElement;
-    const source: CanvasImageSource | null =
+    const source =
       this.photoSource ??
       (video && video.readyState >= 2 && this.camera.active ? video : null);
     if (!source) {
@@ -478,18 +503,18 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       ? (this.photoSource ? (this.photoPoses()[0] ?? null) : this.tracker.currentPose)
       : null;
     const bodyPose = this.photoSource ? this.photoBodyPose : this.tracker.currentBodyPose;
-    const accessories = pose
-      ? activeAccessories(this.state.character(), this.state.toggles())
-      : [];
+    const accessories = activeAccessories(this.state.character(), this.state.toggles());
     this.state.capturing.set(true);
     this.state.flash.set(true);
     this.flashTimer = setTimeout(() => this.state.flash.set(false), 160);
 
     try {
       const mirror = this.state.mirror();
-      const result = this.photoSource && this.isGroupPhoto()
-        ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror)
-        : await this.capture.capture(source, pose, accessories, this.images, mirror, bodyPose);
+      const result = source instanceof HTMLVideoElement && this.state.groupSelfie()
+        ? await this.captureGroupSelfie(source, accessories, mirror)
+        : this.photoSource && this.isGroupPhoto()
+          ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror)
+          : await this.capture.capture(source, pose, pose ? accessories : [], this.images, mirror, bodyPose);
       if (this.disposed || this.state.screen() !== 'camera') {
         URL.revokeObjectURL(result.jpegUrl);
         return;
@@ -509,6 +534,18 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     } finally {
       if (!this.disposed) this.state.capturing.set(false);
     }
+  }
+
+  private captureGroupSelfie(video: HTMLVideoElement, specs: ReturnType<typeof activeAccessories>, mirror: boolean) {
+    // Detect on the same frame that is exported, including after a countdown.
+    const frame = document.createElement('canvas');
+    frame.width = video.videoWidth;
+    frame.height = video.videoHeight;
+    const ctx = frame.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.drawImage(video, 0, 0);
+    const poses = this.tracker.detectGroupCapture(frame, performance.now());
+    return this.capture.captureGroup(frame, poses, specs, this.images, mirror);
   }
 
   private handleVisibility(): void {

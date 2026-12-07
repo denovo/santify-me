@@ -98,6 +98,35 @@ export function smoothPose(
   };
 }
 
+/** Match nearby faces by position and size, never by MediaPipe's result order. */
+export function smoothGroupPoses(
+  previous: readonly FacePose[],
+  targets: readonly FacePose[],
+  deltaMs: number,
+): FacePose[] {
+  const candidates: { from: number; to: number; cost: number }[] = [];
+  previous.forEach((pose, from) => {
+    targets.forEach((target, to) => {
+      const scaleChange = Math.abs(Math.log(target.faceWidth / pose.faceWidth));
+      const distance = Math.hypot(target.centre.x - pose.centre.x, target.centre.y - pose.centre.y);
+      const meanWidth = (target.faceWidth + pose.faceWidth) / 2;
+      const cost = distance / meanWidth + scaleChange;
+      if (cost < 0.85) candidates.push({ from, to, cost });
+    });
+  });
+  candidates.sort((a, b) => a.cost - b.cost);
+  const matched = [...targets];
+  const usedSources = new Set<number>();
+  const usedTargets = new Set<number>();
+  for (const { from, to } of candidates) {
+    if (usedSources.has(from) || usedTargets.has(to)) continue;
+    matched[to] = smoothPose(previous[from], targets[to], deltaMs);
+    usedSources.add(from);
+    usedTargets.add(to);
+  }
+  return matched;
+}
+
 /** Smooth upper-body landmarks independently from the faster face tracker. */
 export function smoothBodyPose(previous: BodyPose, target: BodyPose, deltaMs: number): BodyPose {
   const point = (a: { x: number; y: number }, b: { x: number; y: number }) => ({

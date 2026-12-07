@@ -9,6 +9,7 @@ import {
   rotateOffset,
 } from './accessory-geometry';
 import { ACCESSORIES } from './accessory-catalog';
+import { smoothGroupPoses } from './smoothing';
 import type { AccessorySpec, Landmark } from './tracking.types';
 
 function landmarks(overrides: Record<number, { x: number; y: number }>): Landmark[] {
@@ -43,6 +44,30 @@ const FRONT = landmarks({
 const HAT = ACCESSORIES.find((spec) => spec.id === 'santa-hat') as AccessorySpec;
 const BEARD = ACCESSORIES.find((spec) => spec.id === 'beard') as AccessorySpec;
 const OUTFIT = ACCESSORIES.find((spec) => spec.id === 'santa-outfit') as AccessorySpec;
+
+describe('smoothGroupPoses', () => {
+  it('follows nearby faces when the detector reorders them and someone new enters', () => {
+    const faceAt = (x: number) =>
+      deriveFacePose(FRONT.map((point) => ({ ...point, x: point.x + x })), 640, 480)!;
+    const left = faceAt(-0.2);
+    const right = faceAt(0.2);
+    const movedRight = faceAt(0.21);
+    const movedLeft = faceAt(-0.19);
+    const newcomer = faceAt(0);
+
+    const [first, second, third] = smoothGroupPoses(
+      [left, right],
+      [movedRight, newcomer, movedLeft],
+      16,
+    );
+    expect(first.centre.x).toBeGreaterThan(right.centre.x);
+    expect(first.centre.x).toBeLessThan(movedRight.centre.x);
+    expect(second).toBe(newcomer);
+    expect(third.centre.x).toBeGreaterThan(left.centre.x);
+    expect(third.centre.x).toBeLessThan(movedLeft.centre.x);
+    expect(smoothGroupPoses([first, second, third], [], 16)).toEqual([]);
+  });
+});
 
 describe('deriveFacePose', () => {
   it('derives geometry in source pixels from normalised landmarks', () => {

@@ -14,7 +14,11 @@ import { AppState } from '../core/app-state.service';
       </header>
       <h1 tabindex="-1">Choose your character</h1>
       <p class="lede">
-        {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
+        @if (state.groupSelfie()) {
+          Pick one look for everyone in your group selfie.
+        } @else {
+          {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
+        }
       </p>
       <div class="characters">
         @for (character of characters; track character.id) {

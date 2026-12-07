@@ -239,34 +239,53 @@ export function drawScene(
   ctx.restore();
 }
 
+type GroupPhotoSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
+
+function groupSourceSize(source: GroupPhotoSource) {
+  if (source instanceof HTMLImageElement) {
+    return { width: source.naturalWidth, height: source.naturalHeight };
+  }
+  if (source instanceof HTMLVideoElement) {
+    return { width: source.videoWidth, height: source.videoHeight };
+  }
+  return { width: source.width, height: source.height };
+}
+
 /** Keep the source's proportions and avoid upscaling smaller photos. */
-export function groupPhotoSize(image: HTMLImageElement, maxEdge: number) {
-  const scale = Math.min(1, maxEdge / Math.max(image.naturalWidth, image.naturalHeight));
+export function groupPhotoSize(source: GroupPhotoSource, maxEdge: number) {
+  const { width, height } = groupSourceSize(source);
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
   return {
-    width: Math.max(1, Math.round(image.naturalWidth * scale)),
-    height: Math.max(1, Math.round(image.naturalHeight * scale)),
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
   };
 }
 
 export function drawGroupPhoto(
   ctx: CanvasRenderingContext2D,
-  source: HTMLImageElement,
+  source: GroupPhotoSource,
   poses: readonly FacePose[],
   specs: readonly AccessorySpec[],
   images: ImageCache,
   viewport: Viewport,
 ): void {
   const { width, height } = viewport;
-  const scale = Math.min(width / source.naturalWidth, height / source.naturalHeight);
+  const sourceSize = groupSourceSize(source);
+  const scale = Math.min(width / sourceSize.width, height / sourceSize.height);
+  const offsetX = (width - sourceSize.width * scale) / 2;
+  const offsetY = (height - sourceSize.height * scale) / 2;
   // Approximate depth from face size so the foreground look wins any overlap.
   const faceAccessories = specs.filter((spec) => spec.scaleBasis !== 'shoulderWidth');
   const placed = [...poses]
     .sort((a, b) => a.faceWidth - b.faceWidth)
     .flatMap((pose) => placeSceneAccessories(pose, faceAccessories, images));
-  drawScene(ctx, source, placed, images, {
-    scale,
-    offsetX: (width - source.naturalWidth * scale) / 2,
-    offsetY: (height - source.naturalHeight * scale) / 2,
-  }, viewport);
+  // Keep artwork inside the original frame even when the preview is letterboxed.
+  ctx.clearRect(0, 0, width, height);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(offsetX, offsetY, sourceSize.width * scale, sourceSize.height * scale);
+  ctx.clip();
+  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport);
   applyGrain(ctx, width, height);
+  ctx.restore();
 }

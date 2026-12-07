@@ -22,6 +22,7 @@ export class AppState {
   readonly mirror = signal(true);
   readonly facingMode = signal<'user' | 'environment'>('user');
   readonly countdownEnabled = signal(true);
+  readonly groupSelfie = signal(false);
   readonly modelState = signal<ModelState>('idle');
   readonly hasFace = signal(false);
   readonly announcement = signal('');

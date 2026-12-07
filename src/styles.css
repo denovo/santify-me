@@ -381,6 +381,10 @@ h1 {
   background: var(--cream-deep);
 }
 
+.photo-frame__video--group {
+  object-fit: contain;
+}
+
 .photo-frame__video.mirrored {
   transform: scaleX(-1);
 }

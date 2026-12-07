@@ -1,15 +1,15 @@
 import { Injectable, type WritableSignal } from '@angular/core';
 import type {
   FaceLandmarker as MediaPipeFaceLandmarker,
+  FaceLandmarkerResult,
   PoseLandmarker as MediaPipePoseLandmarker,
 } from '@mediapipe/tasks-vision';
 import { deriveBodyPose, deriveFacePose } from './accessory-geometry';
-import { smoothBodyPose, smoothPose } from './smoothing';
+import { smoothBodyPose, smoothGroupPoses, smoothPose } from './smoothing';
 import { AppState } from './app-state.service';
 import type {
   BodyPose,
   FacePose,
-  FaceTransformMatrix,
   Landmark,
 } from './tracking.types';
 
@@ -22,6 +22,8 @@ export class FaceTracker {
   private bodyLandmarker: MediaPipePoseLandmarker | null = null;
   private bodyLoad: Promise<void> | null = null;
   private pose: FacePose | null = null;
+  private groupPoses: readonly FacePose[] = [];
+  private lastGroupUpdate = 0;
   private bodyPose: BodyPose | null = null;
   private lastPoseUpdate = 0;
   private lastInfer = 0;
@@ -61,7 +63,7 @@ export class FaceTracker {
   }
 
   /** Loads MediaPipe on demand. Geometry only; no identity outputs are requested. */
-  async load(mode: 'IMAGE' | 'VIDEO' = 'VIDEO'): Promise<void> {
+  async load(mode: 'IMAGE' | 'VIDEO' = 'VIDEO', groupSelfie = false): Promise<void> {
     if (this.landmarker || this.state.modelState() === 'loading') return;
     this.state.modelState.set('loading');
     try {
@@ -74,7 +76,7 @@ export class FaceTracker {
           delegate: 'GPU' as const,
         },
         runningMode: mode,
-        numFaces: mode === 'IMAGE' ? 6 : 1,
+        numFaces: mode === 'IMAGE' ? 6 : groupSelfie ? 3 : 1,
         minFaceDetectionConfidence: 0.5,
         minFacePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -108,16 +110,7 @@ export class FaceTracker {
   detectPhoto(image: HTMLImageElement): FacePose[] {
     if (!this.landmarker) return [];
     try {
-      const { faceLandmarks, facialTransformationMatrixes } = this.landmarker.detect(image);
-      const poses = faceLandmarks.flatMap((landmarks, index) => {
-        const pose = deriveFacePose(
-          landmarks,
-          image.naturalWidth,
-          image.naturalHeight,
-          facialTransformationMatrixes[index],
-        );
-        return pose ? [pose] : [];
-      });
+      const poses = this.facePoses(this.landmarker.detect(image), image.naturalWidth, image.naturalHeight);
       this.hasFace.set(poses.length > 0);
       return poses;
     } catch (error) {
@@ -179,31 +172,9 @@ export class FaceTracker {
 
   /** Throttled inference; smoothing happens on every accepted result. */
   detect(source: ImageSource, sourceWidth: number, sourceHeight: number, now: number): FacePose | null {
-    if (!this.landmarker || sourceWidth === 0 || sourceHeight === 0) return this.pose;
-    if (now - this.lastInfer < this.intervalMs) return this.pose;
-    this.lastInfer = now;
-
-    const timestamp = Math.max(now, this.lastTimestamp + 1);
-    this.lastTimestamp = timestamp;
-    const started = performance.now();
-    let landmarks: readonly Landmark[] | undefined;
-    let transformMatrix: FaceTransformMatrix | undefined;
-    try {
-      const result = this.landmarker.detectForVideo(source, timestamp);
-      landmarks = result.faceLandmarks[0];
-      transformMatrix = result.facialTransformationMatrixes[0];
-    } catch (error) {
-      console.error('Face inference failed', error);
-      return this.pose;
-    }
-    this.durationMs = performance.now() - started;
-    this.adaptCadence(this.durationMs);
-
-    if (!landmarks?.length) {
-      this.hasFace.set(false);
-      return null;
-    }
-    const target = deriveFacePose(landmarks, sourceWidth, sourceHeight, transformMatrix);
+    const targets = this.inferVideo(source, sourceWidth, sourceHeight, now);
+    if (!targets) return this.pose;
+    const target = targets[0];
     if (!target) {
       this.hasFace.set(false);
       return null;
@@ -214,6 +185,21 @@ export class FaceTracker {
     this.lastSeenAt = now;
     this.hasFace.set(true);
     return this.pose;
+  }
+
+  detectGroup(video: HTMLVideoElement, now: number): readonly FacePose[] {
+    const age = now - this.lastGroupUpdate;
+    if (age > 250) this.groupPoses = [];
+    const targets = this.inferVideo(video, video.videoWidth, video.videoHeight, now);
+    if (targets) {
+      this.groupPoses = smoothGroupPoses(this.groupPoses, targets, age);
+      this.lastGroupUpdate = now;
+    }
+    return this.groupPoses;
+  }
+
+  detectGroupCapture(frame: HTMLCanvasElement, now: number): readonly FacePose[] {
+    return this.inferVideo(frame, frame.width, frame.height, now, true) ?? [];
   }
 
   /** Throttled shoulder and torso inference for outfit overlays. */
@@ -252,12 +238,46 @@ export class FaceTracker {
 
   reset(): void {
     this.pose = null;
+    this.groupPoses = [];
+    this.lastGroupUpdate = 0;
+    this.lastInfer = 0;
     this.bodyPose = null;
     this.lastSeenAt = 0;
     this.lastPoseUpdate = 0;
     this.lastBodyUpdate = 0;
     this.lastBodyInfer = 0;
     this.hasFace.set(false);
+  }
+
+  private inferVideo(
+    source: ImageSource,
+    width: number,
+    height: number,
+    now: number,
+    force = false,
+  ): FacePose[] | null {
+    if (!this.landmarker || width === 0 || height === 0) return null;
+    if (!force && now - this.lastInfer < this.intervalMs) return null;
+    this.lastInfer = now;
+    const timestamp = Math.max(now, this.lastTimestamp + 1);
+    this.lastTimestamp = timestamp;
+    const started = performance.now();
+    try {
+      const result = this.landmarker.detectForVideo(source, timestamp);
+      this.durationMs = performance.now() - started;
+      this.adaptCadence(this.durationMs);
+      return this.facePoses(result, width, height);
+    } catch (error) {
+      console.error('Face inference failed', error);
+      return null;
+    }
+  }
+
+  private facePoses(result: FaceLandmarkerResult, width: number, height: number): FacePose[] {
+    return result.faceLandmarks.flatMap((landmarks, index) => {
+      const pose = deriveFacePose(landmarks, width, height, result.facialTransformationMatrixes[index]);
+      return pose ? [pose] : [];
+    });
   }
 
   destroy(): void {

@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import sharp from 'sharp';
 
 test('camera controls and toggles work with the chosen character', async ({ page }) => {
   await page.goto('/');
@@ -29,6 +31,74 @@ test('camera controls and toggles work with the chosen character', async ({ page
     'aria-pressed',
     'false',
   );
+});
+
+test('a group selfie tracks two and three people and saves the whole camera frame', async ({ page }) => {
+  const fixture = readFileSync('e2e/fixtures/group-photo.jpg');
+  await page.addInitScript((jpeg) => {
+    let faces = 2;
+    document.addEventListener('show-third-face', () => { faces = 3; });
+    document.addEventListener('hide-third-face', () => { faces = 2; });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const image = new Image();
+      image.src = jpeg;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(20);
+      const track = stream.getVideoTracks()[0];
+      const draw = () => {
+        if (track.readyState === 'ended') return;
+        ctx.drawImage(image, 0, 0);
+        if (faces === 2) {
+          ctx.fillStyle = '#eee';
+          ctx.fillRect(460, 0, 230, canvas.height);
+        }
+        requestAnimationFrame(draw);
+      };
+      draw();
+      return stream;
+    };
+  }, `data:image/jpeg;base64,${fixture.toString('base64')}`);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: /Group selfie/ }).click();
+  await expect(page.getByText('Pick one look for everyone in your group selfie.')).toBeVisible();
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
+  const status = page.locator('.camera__status');
+  await expect(status).toContainText('2 faces in frame.');
+  await page.evaluate(() => document.dispatchEvent(new Event('show-third-face')));
+  await expect(status).toContainText('3 faces in frame.');
+  await page.evaluate(() => document.dispatchEvent(new Event('hide-third-face')));
+  await expect(status).toContainText('2 faces in frame.');
+  await page.evaluate(() => document.dispatchEvent(new Event('show-third-face')));
+  await expect(status).toContainText('3 faces in frame.');
+  await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Mirror the preview' }).click();
+  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download image' }).click();
+  const { data, info } = await sharp(await (await download).path())
+    .raw().toBuffer({ resolveWithObject: true });
+  expect({ width: info.width, height: info.height }).toEqual({ width: 690, height: 300 });
+  const original = await sharp(fixture).raw().toBuffer();
+  const changed = [0, 0, 0];
+  for (let pixel = 0; pixel < info.width * info.height; pixel++) {
+    const offset = pixel * 3;
+    if (Math.abs(data[offset] - original[offset]) > 40) {
+      changed[Math.floor((pixel % info.width) / 230)]++;
+    }
+  }
+  expect(changed.every((pixels) => pixels > 100)).toBe(true);
+
+  await page.getByRole('button', { name: 'Retake' }).click();
+  await expect(status).toContainText('3 faces in frame.');
 });
 
 test('camera permission denial directs users to the welcome upload', async ({ browser }) => {

@@ -146,7 +146,7 @@ export class CaptureService {
   }
 
   async captureGroup(
-    source: HTMLImageElement,
+    source: HTMLImageElement | HTMLCanvasElement,
     poses: readonly FacePose[],
     specs: readonly AccessorySpec[],
     images: ImageCache,
