@@ -32,9 +32,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run retain-release-assets -- https://santify.me
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: d52b26a839470e964ed7c3af559ba76f
+          wranglerVersion: '4.171.0'
           command: deploy

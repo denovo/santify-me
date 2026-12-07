@@ -6,6 +6,7 @@
     "start": "ng serve",
     "serve:preview": "node scripts/serve-static.mjs",
     "build": "node scripts/stamp-assets.mjs && (ng build; rc=$?; node scripts/stamp-assets.mjs --restore; exit $rc)",
+    "retain-release-assets": "node scripts/retain-release-assets.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test --watch=false",
     "test:watch": "ng test",

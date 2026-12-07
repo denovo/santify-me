@@ -29,6 +29,7 @@ export class AppUpdate {
     merge(
       timer(0, CHECK_INTERVAL_MS),
       fromEvent(document, 'visibilitychange'),
+      fromEvent(window, 'focus'),
       fromEvent(window, 'online'),
       fromEvent(window, 'pageshow'),
     )
