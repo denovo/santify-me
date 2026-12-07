@@ -15,6 +15,14 @@ import type {
 
 const MIN_LANDMARKS = 468;
 const INNER_LIP = [78, 80, 82, 13, 312, 310, 308, 318, 317, 14, 87, 88];
+// Points on the painted upper edge of accessory-beard.svg (320 × 250).
+// Sample the rim itself so the warp curves the outline rather than the image bounds.
+const BEARD_RIM = [
+  [0, 14], [15, 14], [34, 30], [70, 38], [114, 42], [138, 44], [160, 44],
+  [182, 44], [206, 42], [250, 38], [286, 30], [305, 14], [320, 14],
+].map(([x, y]) => ({ x: x / 320, y: y / 250 }));
+const BEARD_COLUMNS = BEARD_RIM.map(({ x }) => x);
+const BEARD_RIM_ROW = BEARD_RIM.map(({ y }) => y);
 
 function distance(a: Point, b: Point): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -38,6 +46,10 @@ function dot(a: Point, b: Point): number {
 
 function midpoint(a: Point, b: Point): Point {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+}
+
+function interpolatePoint(a: Point, b: Point, t: number): Point {
+  return add(a, multiply(subtract(b, a), t));
 }
 
 function unit(from: Point, to: Point, fallbackAngle = 0): Point {
@@ -330,13 +342,16 @@ function meshBounds(mesh: AccessoryMesh): {
 function gridMesh(
   imageWidth: number,
   imageHeight: number,
-  sourceRows: readonly number[],
+  sourceRows: readonly (number | readonly number[])[],
   destinationRows: readonly (readonly Point[])[],
   sourceColumns = [0, 0.5, 1],
 ): AccessoryMesh {
   const vertices = sourceRows.flatMap((sourceY, row) =>
     sourceColumns.map((sourceX, column) => ({
-      source: { x: sourceX * imageWidth, y: sourceY * imageHeight },
+      source: {
+        x: sourceX * imageWidth,
+        y: (typeof sourceY === 'number' ? sourceY : sourceY[column]) * imageHeight,
+      },
       destination: destinationRows[row][column],
     })),
   );
@@ -544,43 +559,47 @@ function placeBeard(
   const strength = opening * opening * (3 - 2 * opening);
   let mesh: AccessoryMesh;
   if (strength > 0) {
-    const widenRow = ([left, centre, right]: readonly [Point, Point, Point]): Point[] =>
-      [left, midpoint(left, centre), centre, midpoint(centre, right), right];
-    const cheek = (
-      from: Point,
+    const sampleRow = ([left, centre, right]: readonly [Point, Point, Point], x: number): Point =>
+      x < 0.5 ? interpolatePoint(left, centre, x * 2) : interpolatePoint(centre, right, (x - 0.5) * 2);
+    const rimSide = (
       ear: Point,
+      mouthCorner: Point,
       side: -1 | 1,
       span: number,
       factor: number,
-    ): Point => {
-      // The left and right tips track the ears independently as the head turns.
+    ) => {
       const edge = clamp(
         side * dot(subtract(ear, anchor), horizontal) + pose.faceWidth * 0.075 * factor,
         span * 0.7,
         span,
       );
-      const shift = side * edge - dot(subtract(from, anchor), horizontal);
-      const lift = Math.min(0, dot(subtract(ear, from), vertical));
-      return add(add(from, multiply(horizontal, shift * strength)), multiply(vertical, lift * strength));
+      return {
+        edge,
+        rise: Math.min(-pose.faceHeight * 0.08, dot(subtract(ear, anchor), vertical)),
+        flat: Math.min(edge * 0.65, Math.abs(dot(subtract(mouthCorner, anchor), horizontal)) * 0.85),
+      };
     };
-    const innerCheek = (side: Point, corner: Point): Point => {
-      const start = midpoint(side, anchor);
-      const lift = dot(subtract(corner, start), vertical) - pose.faceWidth * 0.055;
-      return add(start, multiply(vertical, Math.min(0, lift) * strength));
-    };
-    const openTop = [
-      cheek(top[0], pose.leftEarBase, -1, leftSpan, leftFactor),
-      innerCheek(top[0], pose.leftMouth),
-      anchor,
-      innerCheek(top[2], pose.rightMouth),
-      cheek(top[2], pose.rightEarBase, 1, rightSpan, rightFactor),
-    ];
+    const left = rimSide(pose.leftEarBase, pose.leftMouth, -1, leftSpan, leftFactor);
+    const right = rimSide(pose.rightEarBase, pose.rightMouth, 1, rightSpan, rightFactor);
+    const rim = BEARD_RIM.map(({ x, y }) => {
+      const side = x < 0.5 ? left : right;
+      const along = ((x - 0.5) / (145 / 320)) * side.edge;
+      const ramp = clamp((Math.abs(along) - side.flat) / (side.edge - side.flat), 0, 1);
+      // A level shelf under the lip blends into a rounded rise to each ear.
+      const rise = side.rise * ramp * ramp * (3 - 2 * ramp);
+      const rounded = add(add(anchor, multiply(horizontal, along)), multiply(vertical, rise));
+      const closedTop = sampleRow(top, x);
+      const original = y < spec.anchorRatio.y
+        ? add(closedTop, multiply(vertical, topPadding * (y / spec.anchorRatio.y - 1)))
+        : interpolatePoint(closedTop, sampleRow(mid, x), (y - spec.anchorRatio.y) / (0.48 - spec.anchorRatio.y));
+      return interpolatePoint(original, rounded, strength);
+    });
     mesh = gridMesh(
       imageWidth,
       imageHeight,
-      sourceRows,
-      [padTop(openTop), openTop, widenRow(mid), widenRow(lower), widenRow(bottom)],
-      [0, 0.25, 0.5, 0.75, 1],
+      [0, BEARD_RIM_ROW, 0.48, 0.76, 1],
+      [padTop(rim), rim, ...[mid, lower, bottom].map((row) => BEARD_COLUMNS.map((x) => sampleRow(row, x)))],
+      BEARD_COLUMNS,
     );
   } else {
     mesh = gridMesh(imageWidth, imageHeight, sourceRows, [padTop(top), top, mid, lower, bottom]);

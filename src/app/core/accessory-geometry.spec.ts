@@ -278,15 +278,22 @@ describe('placeAccessory', () => {
     const closedBeard = placeAccessory(closed, BEARD, 320, 250);
     const halfMesh = placeAccessory(halfOpen, BEARD, 320, 250).mesh!;
     const wideMesh = placeAccessory(wideOpen, BEARD, 320, 250).mesh!;
-    const [leftEar, leftCheek, centre, rightCheek, rightEar] = wideMesh.vertices
-      .slice(5, 10).map(({ destination }) => destination);
+    const upperEdge = (mesh: typeof wideMesh) => mesh.vertices
+      .filter(({ source }) => source.y > 0 && source.y < 50)
+      .map(({ destination }) => destination);
+    const rim = upperEdge(wideMesh);
+    const leftEar = rim[1];
+    const centre = rim[6];
+    const rightEar = rim[11];
     expect(closedBeard.mesh?.vertices).toHaveLength(15);
-    expect(halfMesh.vertices[5].destination.y).toBeLessThan(closedBeard.mesh!.vertices[3].destination.y);
-    expect(leftEar.y).toBeLessThan(halfMesh.vertices[5].destination.y);
+    expect(upperEdge(halfMesh)[1].y).toBeLessThan(closedBeard.mesh!.vertices[3].destination.y);
+    expect(leftEar.y).toBeLessThan(upperEdge(halfMesh)[1].y);
     expect(leftEar.y).toBeCloseTo(wideOpen.leftEarBase.y);
     expect(rightEar.y).toBeCloseTo(wideOpen.rightEarBase.y);
-    expect(leftCheek.y).toBeLessThan(centre.y);
-    expect(rightCheek.y).toBeLessThan(centre.y);
+    expect(rim[3].y).toBeLessThan(rim[5].y);
+    expect(rim[9].y).toBeLessThan(rim[7].y);
+    expect(rim[5].y).toBeCloseTo(centre.y);
+    expect(rim[7].y).toBeCloseTo(centre.y);
     expect(centre.y).toBeGreaterThan(wideOpen.lowerLipEdge.y);
     expect(wideMesh.vertices.at(-3)?.destination.y).toBeGreaterThan(wideOpen.chin.y);
     expect(placeAccessory(closed, BEARD, 320, 250)).toEqual(closedBeard);
