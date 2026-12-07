@@ -21,6 +21,8 @@ function landmarks(overrides: Record<number, { x: number; y: number }>): Landmar
 const FRONT = landmarks({
   234: { x: 0.4, y: 0.5 },
   454: { x: 0.6, y: 0.5 },
+  93: { x: 0.405, y: 0.545 },
+  323: { x: 0.595, y: 0.55 },
   103: { x: 0.43, y: 0.3 },
   332: { x: 0.57, y: 0.3 },
   10: { x: 0.5, y: 0.2 },
@@ -258,6 +260,36 @@ describe('placeAccessory', () => {
     expect(beardOpen.mouthCutout).toBe(open.mouthOpening);
     expect(open.mouthOpening).toContainEqual(open.upperLip);
     expect(open.mouthOpening).toContainEqual(open.lowerLip);
+  });
+
+  it('keeps the open beard attached at the ears while its centre follows the jaw', () => {
+    const closed = deriveFacePose(FRONT, 640, 480)!;
+    const halfOpen = {
+      ...closed,
+      lowerLip: { ...closed.lowerLip, y: closed.upperLip.y + closed.faceWidth * 0.12 },
+      lowerLipEdge: { ...closed.lowerLipEdge, y: closed.lowerLipEdge.y + 15 },
+    };
+    const wideOpen = {
+      ...halfOpen,
+      lowerLip: { ...halfOpen.lowerLip, y: closed.upperLip.y + closed.faceWidth * 0.25 },
+      lowerLipEdge: { ...closed.lowerLipEdge, y: closed.lowerLipEdge.y + 32 },
+      chin: { ...closed.chin, y: closed.chin.y + 36 },
+    };
+    const closedBeard = placeAccessory(closed, BEARD, 320, 250);
+    const halfMesh = placeAccessory(halfOpen, BEARD, 320, 250).mesh!;
+    const wideMesh = placeAccessory(wideOpen, BEARD, 320, 250).mesh!;
+    const [leftEar, leftCheek, centre, rightCheek, rightEar] = wideMesh.vertices
+      .slice(5, 10).map(({ destination }) => destination);
+    expect(closedBeard.mesh?.vertices).toHaveLength(15);
+    expect(halfMesh.vertices[5].destination.y).toBeLessThan(closedBeard.mesh!.vertices[3].destination.y);
+    expect(leftEar.y).toBeLessThan(halfMesh.vertices[5].destination.y);
+    expect(leftEar.y).toBeCloseTo(wideOpen.leftEarBase.y);
+    expect(rightEar.y).toBeCloseTo(wideOpen.rightEarBase.y);
+    expect(leftCheek.y).toBeLessThan(centre.y);
+    expect(rightCheek.y).toBeLessThan(centre.y);
+    expect(centre.y).toBeGreaterThan(wideOpen.lowerLipEdge.y);
+    expect(wideMesh.vertices.at(-3)?.destination.y).toBeGreaterThan(wideOpen.chin.y);
+    expect(placeAccessory(closed, BEARD, 320, 250)).toEqual(closedBeard);
   });
 
   it('compresses only the far beard edge when the head turns', () => {

@@ -120,6 +120,9 @@ export function deriveFacePose(
 
   const leftCheek = p(234);
   const rightCheek = p(454);
+  // Outer face contour just below the cheekbones, beside the earlobes.
+  const leftEarBase = p(93);
+  const rightEarBase = p(323);
   const foreheadLeft = p(103);
   const foreheadRight = p(332);
   const topOfHead = p(10);
@@ -181,6 +184,8 @@ export function deriveFacePose(
     centre: { x: (leftCheek.x + rightCheek.x) / 2, y: (topOfHead.y + chin.y) / 2 },
     leftCheek,
     rightCheek,
+    leftEarBase,
+    rightEarBase,
     foreheadLeft,
     foreheadRight,
     topOfHead,
@@ -326,19 +331,21 @@ function gridMesh(
   imageWidth: number,
   imageHeight: number,
   sourceRows: readonly number[],
-  destinationRows: readonly (readonly [Point, Point, Point])[],
+  destinationRows: readonly (readonly Point[])[],
+  sourceColumns = [0, 0.5, 1],
 ): AccessoryMesh {
   const vertices = sourceRows.flatMap((sourceY, row) =>
-    [0, 0.5, 1].map((sourceX, column) => ({
+    sourceColumns.map((sourceX, column) => ({
       source: { x: sourceX * imageWidth, y: sourceY * imageHeight },
       destination: destinationRows[row][column],
     })),
   );
   const triangles: [number, number, number][] = [];
+  const stride = sourceColumns.length;
   for (let row = 0; row < sourceRows.length - 1; row++) {
-    for (let column = 0; column < 2; column++) {
-      const topLeft = row * 3 + column;
-      const bottomLeft = (row + 1) * 3 + column;
+    for (let column = 0; column < stride - 1; column++) {
+      const topLeft = row * stride + column;
+      const bottomLeft = (row + 1) * stride + column;
       triangles.push(
         [topLeft, bottomLeft, topLeft + 1],
         [topLeft + 1, bottomLeft, bottomLeft + 1],
@@ -530,16 +537,54 @@ function placeBeard(
     ),
   ];
   const topPadding = pose.faceHeight * 0.025;
-  const beforeTop = top.map((point) =>
-    add(point, multiply(vertical, -topPadding)),
-  ) as [Point, Point, Point];
+  const padTop = (row: readonly Point[]) =>
+    row.map((point) => add(point, multiply(vertical, -topPadding)));
   const sourceRows = [0, spec.anchorRatio.y, 0.48, 0.76, 1];
-  const mesh = gridMesh(
-    imageWidth,
-    imageHeight,
-    sourceRows,
-    [beforeTop, top, mid, lower, bottom],
-  );
+  const opening = clamp((mouthGap(pose, vertical) / pose.faceWidth - 0.035) / 0.17, 0, 1);
+  const strength = opening * opening * (3 - 2 * opening);
+  let mesh: AccessoryMesh;
+  if (strength > 0) {
+    const widenRow = ([left, centre, right]: readonly [Point, Point, Point]): Point[] =>
+      [left, midpoint(left, centre), centre, midpoint(centre, right), right];
+    const cheek = (
+      from: Point,
+      ear: Point,
+      side: -1 | 1,
+      span: number,
+      factor: number,
+    ): Point => {
+      // The left and right tips track the ears independently as the head turns.
+      const edge = clamp(
+        side * dot(subtract(ear, anchor), horizontal) + pose.faceWidth * 0.075 * factor,
+        span * 0.7,
+        span,
+      );
+      const shift = side * edge - dot(subtract(from, anchor), horizontal);
+      const lift = Math.min(0, dot(subtract(ear, from), vertical));
+      return add(add(from, multiply(horizontal, shift * strength)), multiply(vertical, lift * strength));
+    };
+    const innerCheek = (side: Point, corner: Point): Point => {
+      const start = midpoint(side, anchor);
+      const lift = dot(subtract(corner, start), vertical) - pose.faceWidth * 0.055;
+      return add(start, multiply(vertical, Math.min(0, lift) * strength));
+    };
+    const openTop = [
+      cheek(top[0], pose.leftEarBase, -1, leftSpan, leftFactor),
+      innerCheek(top[0], pose.leftMouth),
+      anchor,
+      innerCheek(top[2], pose.rightMouth),
+      cheek(top[2], pose.rightEarBase, 1, rightSpan, rightFactor),
+    ];
+    mesh = gridMesh(
+      imageWidth,
+      imageHeight,
+      sourceRows,
+      [padTop(openTop), openTop, widenRow(mid), widenRow(lower), widenRow(bottom)],
+      [0, 0.25, 0.5, 0.75, 1],
+    );
+  } else {
+    mesh = gridMesh(imageWidth, imageHeight, sourceRows, [padTop(top), top, mid, lower, bottom]);
+  }
   return {
     ...meshPlacement(spec, mesh, anchor, opacity),
     mouthCutout: mouthCutout(pose),

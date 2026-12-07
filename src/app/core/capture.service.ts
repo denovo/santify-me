@@ -39,6 +39,8 @@ function neutralPose(width: number, height: number): FacePose {
     centre,
     leftCheek: { x: centre.x - faceWidth / 2, y: centre.y },
     rightCheek: { x: centre.x + faceWidth / 2, y: centre.y },
+    leftEarBase: { x: centre.x - faceWidth * 0.48, y: centre.y + faceHeight * 0.1 },
+    rightEarBase: { x: centre.x + faceWidth * 0.48, y: centre.y + faceHeight * 0.1 },
     foreheadLeft: {
       x: centre.x - faceWidth * 0.36,
       y: centre.y - faceHeight * 0.38,
