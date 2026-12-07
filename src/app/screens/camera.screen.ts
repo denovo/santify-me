@@ -425,7 +425,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       (this.state.character() === 'santa' ||
         this.state.character() === 'subtle' ||
         this.state.character() === 'elf');
-    const bodyPose = wantsOutfit
+    const bodyPose = wantsOutfit && pose
       ? image
         ? (this.photoBodyPose ??
           (this.photoBodyPose = this.tracker.detectBody(

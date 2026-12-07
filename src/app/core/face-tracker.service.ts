@@ -14,6 +14,8 @@ import type {
 } from './tracking.types';
 
 type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
+const BODY_INPUT_MAX_EDGE = 512;
+const BODY_INFERENCE_INTERVAL_MS = 150;
 
 @Injectable()
 export class FaceTracker {
@@ -21,6 +23,7 @@ export class FaceTracker {
   private landmarker: MediaPipeFaceLandmarker | null = null;
   private bodyLandmarker: MediaPipePoseLandmarker | null = null;
   private bodyLoad: Promise<void> | null = null;
+  private bodyInput: CanvasRenderingContext2D | null = null;
   private pose: FacePose | null = null;
   private groupPoses: readonly FacePose[] = [];
   private lastGroupUpdate = 0;
@@ -129,28 +132,19 @@ export class FaceTracker {
         const { FilesetResolver, PoseLandmarker } = await import('@mediapipe/tasks-vision');
         if (this.disposed) return;
         const fileset = await FilesetResolver.forVisionTasks('/wasm');
-        const options = {
+        const landmarker = await PoseLandmarker.createFromOptions(fileset, {
           baseOptions: {
             modelAssetPath: '/models/pose_landmarker_lite.task',
-            delegate: 'GPU' as const,
+            // Keep the optional shoulder tracker off the GPU used by face tracking.
+            delegate: 'CPU',
           },
-          runningMode: 'VIDEO' as const,
+          runningMode: 'VIDEO',
           numPoses: 1,
           minPoseDetectionConfidence: 0.45,
           minPosePresenceConfidence: 0.45,
           minTrackingConfidence: 0.45,
           outputSegmentationMasks: false,
-        };
-        let landmarker: MediaPipePoseLandmarker;
-        try {
-          landmarker = await PoseLandmarker.createFromOptions(fileset, options);
-        } catch {
-          if (this.disposed) return;
-          landmarker = await PoseLandmarker.createFromOptions(fileset, {
-            ...options,
-            baseOptions: { ...options.baseOptions, delegate: 'CPU' },
-          });
-        }
+        });
         if (this.disposed) {
           landmarker.close();
           return;
@@ -204,22 +198,35 @@ export class FaceTracker {
 
   /** Throttled shoulder and torso inference for outfit overlays. */
   detectBody(
-    source: ImageSource,
+    source: HTMLImageElement | HTMLVideoElement,
     sourceWidth: number,
     sourceHeight: number,
     now: number,
   ): BodyPose | null {
     if (!this.bodyLandmarker || sourceWidth === 0 || sourceHeight === 0) return this.bodyPose;
-    if (now - this.lastBodyInfer < 84) return this.bodyPose;
+    if (now - this.lastBodyInfer < BODY_INFERENCE_INTERVAL_MS) return this.bodyPose;
     this.lastBodyInfer = now;
     const timestamp = Math.max(now, this.lastBodyTimestamp + 1);
     this.lastBodyTimestamp = timestamp;
     let landmarks: readonly Landmark[] | undefined;
     try {
-      landmarks = this.bodyLandmarker.detectForVideo(source, timestamp).landmarks[0];
+      const scale = BODY_INPUT_MAX_EDGE / Math.max(sourceWidth, sourceHeight);
+      let input: HTMLImageElement | HTMLVideoElement | HTMLCanvasElement = source;
+      if (scale < 1) {
+        const ctx = this.bodyInput ??= document.createElement('canvas').getContext('2d');
+        if (!ctx) return null;
+        const width = Math.max(1, Math.round(sourceWidth * scale));
+        const height = Math.max(1, Math.round(sourceHeight * scale));
+        if (ctx.canvas.width !== width) ctx.canvas.width = width;
+        if (ctx.canvas.height !== height) ctx.canvas.height = height;
+        ctx.drawImage(source, 0, 0, width, height);
+        input = ctx.canvas;
+      }
+      landmarks = this.bodyLandmarker.detectForVideo(input, timestamp).landmarks[0];
     } catch (error) {
       console.error('Body inference failed', error);
-      return this.bodyPose;
+      this.bodyPose = null;
+      return null;
     }
     if (!landmarks?.length) {
       this.bodyPose = null;
@@ -287,6 +294,7 @@ export class FaceTracker {
     this.landmarker = null;
     this.bodyLandmarker?.close();
     this.bodyLandmarker = null;
+    this.bodyInput = null;
     this.bodyLoad = null;
     this.state.modelState.set('idle');
   }

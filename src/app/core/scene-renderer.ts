@@ -12,9 +12,26 @@ export type ImageCache = Map<string, HTMLImageElement>;
 
 interface LitAccessory extends PlacedAccessory {
   lighting: SceneLighting;
+  rasterize: boolean;
 }
 
 const grainCache = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>();
+const outfitBitmaps = new WeakMap<HTMLImageElement, HTMLCanvasElement>();
+
+function outfitBitmap(image: HTMLImageElement): HTMLImageElement | HTMLCanvasElement {
+  const cached = outfitBitmaps.get(image);
+  if (cached) return cached;
+  // Render the SVG cloth and shadow filters once, at a fixed size. Live scaling
+  // then resizes pixels instead of asking Safari to rerender the filters.
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return image;
+  ctx.drawImage(image, 0, 0);
+  outfitBitmaps.set(image, canvas);
+  return canvas;
+}
 
 /** A cached, tileable screen-print grain. Cheap enough for every preview frame. */
 export function applyGrain(
@@ -85,6 +102,7 @@ export function placeSceneAccessories(
     placed.push({
       ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose),
       lighting: pose,
+      rasterize: spec.requiresToggle === 'outfit',
     });
   }
   return placed;
@@ -247,7 +265,10 @@ export function drawScene(
     } else {
       ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
       ctx.rotate(item.rotation);
-      ctx.drawImage(image, -item.pivotX, -item.pivotY, item.width, item.height);
+      ctx.drawImage(
+        item.rasterize ? outfitBitmap(image) : image,
+        -item.pivotX, -item.pivotY, item.width, item.height,
+      );
     }
     ctx.restore();
   }

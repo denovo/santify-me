@@ -33,6 +33,73 @@ test('camera controls and toggles work with the chosen character', async ({ page
   );
 });
 
+test('the Elf outfit keeps drawing from one bitmap as the subject steps back', async ({ page }) => {
+  const errors: Error[] = [];
+  page.on('pageerror', (error) => errors.push(error));
+  const portrait = await sharp('e2e/fixtures/group-photo.jpg')
+    .extract({ left: 230, top: 0, width: 230, height: 300 })
+    .jpeg()
+    .toBuffer();
+  await page.addInitScript((jpeg) => {
+    let height = 960;
+    document.addEventListener('step-back', () => { height = 485; });
+    navigator.mediaDevices.getUserMedia = async () => {
+      const image = new Image();
+      image.src = jpeg;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280;
+      canvas.height = 960;
+      const ctx = canvas.getContext('2d')!;
+      const stream = canvas.captureStream(20);
+      const track = stream.getVideoTracks()[0];
+      const draw = () => {
+        if (track.readyState === 'ended') return;
+        ctx.fillStyle = '#eee';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const width = height * image.naturalWidth / image.naturalHeight;
+        ctx.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+        requestAnimationFrame(draw);
+      };
+      draw();
+      return stream;
+    };
+
+    const bitmaps = new Set<HTMLCanvasElement>();
+    const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage = function (
+      source: CanvasImageSource, ...args: number[]
+    ) {
+      if (this.canvas.classList.contains('photo-frame__overlay') &&
+          source instanceof HTMLCanvasElement && source.width === 700 && source.height === 640) {
+        bitmaps.add(source);
+        this.canvas.dataset['outfitBitmaps'] = String(bitmaps.size);
+        this.canvas.dataset['outfitWidth'] = String(args[2]);
+      }
+      Reflect.apply(drawImage, this, [source, ...args]);
+    };
+  }, `data:image/jpeg;base64,${portrait.toString('base64')}`);
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Christmas Elf' }).click();
+  await expect(page.locator('.camera__status')).toContainText('Looking tree-mendous');
+  await page.getByRole('button', { name: /Festive outfit/ }).click();
+  await expect(page.getByText('Outfit tracking ready', { exact: true })).toBeAttached();
+  const overlay = page.locator('.photo-frame__overlay');
+  await expect(overlay).toHaveAttribute('data-outfit-bitmaps', '1');
+  const outfitWidth = async () => Number(await overlay.getAttribute('data-outfit-width'));
+  const nearWidth = await outfitWidth();
+  await page.evaluate(() => document.dispatchEvent(new Event('step-back')));
+  await expect.poll(outfitWidth).toBeLessThan(nearWidth * 0.85);
+  await expect(overlay).toHaveAttribute('data-outfit-bitmaps', '1');
+  await expect(page.locator('.camera__status')).toContainText('Looking tree-mendous');
+  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('a group selfie tracks two and three people and saves the whole camera frame', async ({ page }) => {
   const fixture = readFileSync('e2e/fixtures/group-photo.jpg');
   await page.addInitScript((jpeg) => {
