@@ -150,7 +150,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download image' }).click();
+  await page.getByRole('button', { name: 'Download photo' }).click();
   const { data, info } = await sharp(await (await download).path())
     .raw().toBuffer({ resolveWithObject: true });
   expect({ width: info.width, height: info.height }).toEqual({ width: 690, height: 300 });

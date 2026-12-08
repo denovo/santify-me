@@ -49,7 +49,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   expect(dimensions.naturalWidth).toBe(1080);
   expect(dimensions.naturalHeight).toBe(1080);
 
-  await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download photo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Back to edit' })).toBeVisible();
   expect(externalRequests).toEqual([]);
 });
@@ -106,7 +106,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download image' }).click();
+  await page.getByRole('button', { name: 'Download photo' }).click();
   const { data, info } = await sharp(await (await download).path())
     .raw().toBuffer({ resolveWithObject: true });
   expect({ width: info.width, height: info.height }).toEqual({ width: 690, height: 300 });
@@ -161,10 +161,10 @@ test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Take photo' }).click();
-  await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Download photo' })).toBeVisible({ timeout: 30_000 });
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download image' }).click();
+  await page.getByRole('button', { name: 'Download photo' }).click();
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
 });
 
@@ -202,7 +202,7 @@ test('an uploaded portrait keeps the photo and edits across two look changes and
   await page.getByRole('button', { name: 'Take photo' }).click();
   await expect(result).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Download image' }).click();
+  await page.getByRole('button', { name: 'Download photo' }).click();
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
   await expect(page.locator('body')).not.toHaveAttribute('data-camera-requested', 'true');
 });

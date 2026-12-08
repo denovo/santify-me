@@ -46,15 +46,17 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 02 — Start and save in the first viewport
 
-**Status:** Planned.
+**Status:** Implemented and verified locally on `mobile-ux`. Not deployed.
 
 **Scope:** Compact the Welcome composition so that both the selfie and photo entry actions are visible on a short phone. Keep group selfie discoverable, and move decorative art below those actions or reduce its footprint. On Results, show the finished image first and place **Download photo** and **Share photo** close to it. Keep **Back to edit** visible and preserve both square and group presentations.
 
 **Done when:** At initial scroll position on 320×568 and 360×640, both primary Welcome source buttons are fully visible. On Results, the finished image and at least the complete download button are visible without scrolling for square and landscape examples. A tall group photo cannot push the primary action out of reach. At enlarged text, the layout may scroll but neither labels nor actions clip or overlap. Verify these conditions with element bounds, not just visibility assertions.
 
-**Start here:** `src/app/screens/welcome.screen.ts`, `results.screen.ts`, `src/styles.css`, `e2e/welcome.spec.ts`, `e2e/capture.spec.ts`.
+**Start here:** `src/app/screens/welcome.screen.ts`, `results.screen.ts`, `src/styles.css`, `e2e/compact-layout.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 02. Fit both source actions on Welcome and the result plus download action on compact mobile screens. Preserve the illustrated style and phase 01’s editing loop. Prove the viewport criteria with compact screenshots or bounding-box assertions, and check enlarged text and a tall group result.
+
+**Handoff record:** `mobile-ux`, based on `b73c975`. Both source actions and **Group selfie** fit on Welcome; Results puts the photo, **Download photo**, **Share photo**, and **Back to edit** together. Square, landscape, and tall group results fit at 320×568, 360×640, and 390×664 in Chromium and WebKit. In mobile Chromium at 320×568, **Upload a photo** ends at y=393 and the tall group's download button at y=417. At 200% text, action labels fit and the upload, download, and return-to-edit flows work with scrolling. The production build, 40 unit tests, 62 Chromium end-to-end tests, and five targeted WebKit tests passed. Physical iOS Safari and Android Chrome checks are pending. Continue with [phase 03](#phase-03--recover-without-restarting) once phase 02 is accepted.
 
 ## Phase 03 — Recover without restarting
 

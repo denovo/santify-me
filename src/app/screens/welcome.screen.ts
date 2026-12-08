@@ -13,32 +13,15 @@ import { AppState } from '../core/app-state.service';
         height="208"
       />
 
-      <div class="welcome__stage">
-        <img class="welcome__star welcome__star--one" src="art/star.svg" alt="" aria-hidden="true" />
-        <img class="welcome__star welcome__star--two" src="art/snowflake.svg" alt="" aria-hidden="true" />
-        <img
-          class="welcome__santa"
-          src="art/santa-waving.svg"
-          alt=""
-          aria-hidden="true"
-          width="400"
-          height="440"
-        />
-      </div>
-
       <h1 tabindex="-1">Give your profile picture a little Christmas spirit.</h1>
-      <p class="lede">
-        Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
-        Decorate up to six faces in a group photo. Your photos stay on your device.
-      </p>
 
       <div class="welcome__actions">
         <button class="btn btn--primary" type="button" (click)="start()">Santify me!</button>
-        <button class="btn btn--secondary" type="button" (click)="start(true)">
-          Group selfie (2–3 people)
-        </button>
         <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
           Upload a photo
+        </button>
+        <button class="btn btn--secondary" type="button" (click)="start(true)">
+          Group selfie (2–3 people)
         </button>
         <input
           #fileInput
@@ -51,10 +34,27 @@ import { AppState } from '../core/app-state.service';
       </div>
       <p id="upload-status" class="welcome__upload-status" role="status">{{ uploadError() }}</p>
 
+      <p class="lede">
+        Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
+        Decorate up to six faces in a group photo.
+      </p>
       <p class="privacy-note">
         <span class="privacy-note__star" aria-hidden="true">✦</span>
         Your face stays on your device. Even Santa doesn’t get a copy.
       </p>
+
+      <div class="welcome__stage">
+        <img class="welcome__star welcome__star--one" src="art/star.svg" alt="" aria-hidden="true" />
+        <img class="welcome__star welcome__star--two" src="art/snowflake.svg" alt="" aria-hidden="true" />
+        <img
+          class="welcome__santa"
+          src="art/santa-waving.svg"
+          alt=""
+          aria-hidden="true"
+          width="400"
+          height="440"
+        />
+      </div>
       <p class="tagline">Less corporate. More Christmas.</p>
     </main>
   `,
