@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { CHARACTERS } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 import { CaptureService } from '../core/capture.service';
 
@@ -21,7 +22,7 @@ import { CaptureService } from '../core/capture.service';
       </div>
 
       <h1 tabindex="-1">Well, aren’t you looking festive!</h1>
-      <p class="lede">That’s a cracking Christmas look. Your colleagues aren’t ready for this.</p>
+      <p class="lede">{{ photoLine() }}</p>
 
       @if (state.resultUrl()) {
         <div class="results__photos">
@@ -57,6 +58,10 @@ import { CaptureService } from '../core/capture.service';
 })
 export class ResultsScreen {
   readonly state = inject(AppState);
+  readonly photoLine = computed(() =>
+    CHARACTERS.find(({ id }) => id === this.state.character())?.photoLine ??
+    'That’s a cracking Christmas look. Your colleagues aren’t ready for this.',
+  );
   private readonly captureService = inject(CaptureService);
 
   download(): void {

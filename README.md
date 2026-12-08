@@ -1,6 +1,6 @@
 # Santa-ify Me!
 
-A lightweight, fully client-side festive profile-picture maker. Turn yourself into Santa, Rudolph or a Christmas elf without uploading a photo.
+A lightweight, fully client-side festive profile-picture maker. Turn yourself into Santa, Rudolph, an elf, a Christmas tree, a wreath, a snow globe or a Christmas pudding without uploading a photo.
 
 Public site: **https://santify.me/**
 
@@ -14,6 +14,14 @@ Public site: **https://santify.me/**
 - Live camera stream reused across retakes to avoid repeated permission prompts
 - Release-based cache busting for artwork, models and WASM
 - Offline-capable PWA with optional, opt-in sponsorship
+
+## Deck Yourself artwork
+
+The Tree, Wreath, Snow Globe and Pudding use the same accessory catalog and Canvas 2D renderer as the original looks. Their SVGs live in `public/art/deck-*.svg` and are included automatically in release stamping. The camera decodes only the selected character's artwork; the service worker keeps the illustrations available offline.
+
+- `opening` records a face-surrounding SVG's transparent opening as fractions of its view box. Fitting uses both tracked face width and height. Set `square` for artwork such as the globe that should keep its original proportions. `crown`, `leftEar` and `rightEar` estimate attachment points from the existing forehead and cheek landmarks.
+- `order` sets the paint order within a character. Use transparent artwork for back and front layers that share a face anchor. `avatarBounds` describes the painted area to keep inside the circular safe crop; the solo preview and JPEG use that framing. Tight source images get a cream matte where the crop extends past the edge. The circular preview uses the actual JPEG.
+- `effect: 'snow'` draws the globe's 22 particles from a shared preview clock. Capture uses the last displayed phase, the clock pauses in hidden tabs, and reduced-motion users get still snow. Group images keep the original frame.
 
 ## Development
 

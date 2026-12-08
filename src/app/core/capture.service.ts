@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { bodyPoseFromFace, buildCropTransform } from './accessory-geometry';
+import { avatarFraming, bodyPoseFromFace, buildCropTransform } from './accessory-geometry';
 import { APP_URL } from './app-config';
 import {
   applyGrain,
@@ -96,57 +96,29 @@ export class CaptureService {
     mirror: boolean,
     bodyPose: BodyPose | null = null,
     size = 1080,
+    snowTimeMs = 0,
   ): Promise<CaptureResult> {
     const { width, height } = sourceSize(source);
     const effectivePose = pose ?? neutralPose(width, height);
     const outfitBody = specs.some((spec) => spec.scaleBasis === 'shoulderWidth')
       ? (bodyPose ?? bodyPoseFromFace(effectivePose))
       : null;
-    const transform = buildCropTransform(width, height, size, effectivePose, outfitBody);
+    const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose);
+    const transform = avatarFraming(placed, size) ??
+      buildCropTransform(width, height, size, effectivePose, outfitBody);
 
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas unavailable');
-    ctx.fillStyle = '#FFF5E4';
-    ctx.fillRect(0, 0, size, size);
-    const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose);
-    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror });
+    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, snowTimeMs);
     applyGrain(ctx, size, size, 0.2);
     const blob = await toBlob(canvas);
     const jpegUrl = URL.createObjectURL(blob);
 
-    // Circular workplace avatar preview, same framing as the exported file.
-    const avatarSize = 360;
-    const avatar = document.createElement('canvas');
-    avatar.width = avatarSize;
-    avatar.height = avatarSize;
-    const avatarCtx = avatar.getContext('2d');
-    if (avatarCtx) {
-      avatarCtx.save();
-      avatarCtx.beginPath();
-      avatarCtx.arc(avatarSize / 2, avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
-      avatarCtx.clip();
-      avatarCtx.fillStyle = '#FFF5E4';
-      avatarCtx.fillRect(0, 0, avatarSize, avatarSize);
-      const avatarTransform = buildCropTransform(
-        width,
-        height,
-        avatarSize,
-        effectivePose,
-        outfitBody,
-      );
-      drawScene(avatarCtx, source, placed, images, avatarTransform, {
-        width: avatarSize,
-        height: avatarSize,
-        mirror,
-      });
-      applyGrain(avatarCtx, avatarSize, avatarSize, 0.18);
-      avatarCtx.restore();
-    }
-
-    return { blob, jpegUrl, avatarUrl: avatar.toDataURL('image/png') };
+    // The results screen clips the actual JPEG to a circle in CSS.
+    return { blob, jpegUrl, avatarUrl: jpegUrl };
   }
 
   async captureGroup(
@@ -155,6 +127,7 @@ export class CaptureService {
     specs: readonly AccessorySpec[],
     images: ImageCache,
     mirror: boolean,
+    snowTimeMs = 0,
   ): Promise<CaptureResult> {
     const { width, height } = groupPhotoSize(source, 2160);
     const canvas = document.createElement('canvas');
@@ -162,7 +135,7 @@ export class CaptureService {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
-    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror });
+    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror }, snowTimeMs);
     // Round-off at the canvas edge, or transparency in the source, uses the app's matte.
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = '#FFF5E4';

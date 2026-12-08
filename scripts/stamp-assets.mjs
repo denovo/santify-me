@@ -70,6 +70,9 @@ const releaseAssets = () => [
   'art/accessory-elf-hat.svg',
   'art/accessory-ears.svg',
   'art/accessory-nose.svg',
+  ...readdirSync(join(publicDir, 'art'))
+    .filter((name) => /^deck-.*\.svg$/.test(name))
+    .map((name) => `art/${name}`),
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

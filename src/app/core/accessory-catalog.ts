@@ -1,7 +1,8 @@
 import type { AccessorySpec } from './tracking.types';
 
-export type CharacterId = 'santa' | 'subtle' | 'rudolph' | 'elf';
-export type ToggleId = 'beard' | 'moustache' | 'cheeks' | 'ears' | 'realistic' | 'outfit';
+export type CharacterId = 'santa' | 'subtle' | 'rudolph' | 'elf' | 'tree' | 'wreath' | 'globe' | 'pudding';
+export type ToggleId = 'beard' | 'moustache' | 'cheeks' | 'ears' | 'realistic' | 'outfit'
+  | 'baubles' | 'lights' | 'tinsel' | 'branches' | 'plate' | 'sparkles';
 
 export interface CharacterInfo {
   id: CharacterId;
@@ -9,6 +10,7 @@ export interface CharacterInfo {
   tagline: string;
   portrait: string;
   toggles: readonly ToggleId[];
+  photoLine?: string;
 }
 
 export const CHARACTERS: readonly CharacterInfo[] = [
@@ -40,6 +42,38 @@ export const CHARACTERS: readonly CharacterInfo[] = [
     portrait: 'art/face-elf.svg',
     toggles: ['ears', 'cheeks', 'outfit'],
   },
+  {
+    id: 'tree',
+    label: 'Oh Christmas Tree!',
+    tagline: 'Branch out',
+    portrait: 'art/deck-icon-tree.svg',
+    toggles: ['branches', 'baubles', 'lights', 'tinsel'],
+    photoLine: "You're looking tree-mendous!",
+  },
+  {
+    id: 'wreath',
+    label: 'Wreath Yourself',
+    tagline: 'Fresh off the front door',
+    portrait: 'art/deck-icon-wreath.svg',
+    toggles: ['baubles', 'lights'],
+    photoLine: "Season's greetings, you absolute wreath!",
+  },
+  {
+    id: 'globe',
+    label: 'Snow Globe',
+    tagline: 'A flurry in a hurry',
+    portrait: 'art/deck-icon-globe.svg',
+    toggles: ['sparkles'],
+    photoLine: "You're snow joke.",
+  },
+  {
+    id: 'pudding',
+    label: 'Christmas Pudding',
+    tagline: 'The proof is in the photo',
+    portrait: 'art/deck-icon-pudding.svg',
+    toggles: ['plate'],
+    photoLine: "You're an absolute pudding.",
+  },
 ];
 
 export const TOGGLE_LABELS: Record<ToggleId, string> = {
@@ -49,6 +83,12 @@ export const TOGGLE_LABELS: Record<ToggleId, string> = {
   ears: 'Cartoon ears',
   realistic: 'Realistic style',
   outfit: 'Festive outfit',
+  baubles: 'Baubles',
+  lights: 'Fairy lights',
+  tinsel: 'Tinsel',
+  branches: 'Evergreen branches',
+  plate: 'Festive plate',
+  sparkles: 'Sparkles',
 };
 
 export const DEFAULT_TOGGLES: Record<ToggleId, boolean> = {
@@ -58,7 +98,37 @@ export const DEFAULT_TOGGLES: Record<ToggleId, boolean> = {
   ears: true,
   realistic: false,
   outfit: false,
+  baubles: true,
+  lights: true,
+  tinsel: false,
+  branches: true,
+  plate: true,
+  sparkles: true,
 };
+
+function frame(
+  character: CharacterId,
+  id: string,
+  options: Pick<AccessorySpec, 'opening' | 'avatarBounds'> & Partial<AccessorySpec>,
+): AccessorySpec {
+  return {
+    id,
+    asset: `art/deck-accessory-${id}.svg`,
+    anchor: 'centre',
+    anchorRatio: { x: 0.5, y: 170 / 360 },
+    scale: 1.08,
+    offset: { x: 0, y: 0 },
+    rotation: 'face',
+    order: 10,
+    characters: [character],
+    ...options,
+  };
+}
+
+const treeOpening = { width: 0.55, height: 0.62 };
+const wreathOpening = { width: 0.58, height: 0.62 };
+const globeOpening = { width: 0.68, height: 0.68, square: true };
+const puddingOpening = { width: 0.56, height: 0.60 };
 
 export const ACCESSORIES: readonly AccessorySpec[] = [
   {
@@ -252,6 +322,48 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     characters: ['elf'],
     toggle: 'ears',
   },
+  frame('tree', 'tree', {
+    opening: treeOpening, avatarBounds: [0.02, 0.10, 0.98, 0.98], toggle: 'branches',
+  }),
+  frame('tree', 'tree-star', {
+    anchor: 'crown', anchorRatio: { x: 0.5, y: 0.84 }, scale: 0.78,
+    avatarBounds: [0.01, 0.01, 0.99, 0.96], order: 30,
+  }),
+  ...(['leftEar', 'rightEar'] as const).map((anchor) =>
+    frame('tree', `tree-bauble-${anchor === 'leftEar' ? 'left' : 'right'}`, {
+      anchor, anchorRatio: { x: 0.5, y: 0.08 }, scale: 0.32,
+      avatarBounds: [0.04, 0.01, 0.96, 0.98], order: 25, toggle: 'baubles',
+    }),
+  ),
+  frame('tree', 'tree-lights', {
+    opening: treeOpening, avatarBounds: [0.07, 0.20, 0.93, 0.94], order: 20, toggle: 'lights',
+  }),
+  frame('tree', 'tree-tinsel', {
+    opening: treeOpening, avatarBounds: [0.05, 0.26, 0.95, 0.97], order: 18, requiresToggle: 'tinsel',
+  }),
+  frame('wreath', 'wreath', {
+    opening: wreathOpening, avatarBounds: [0.01, 0.01, 0.99, 0.99],
+  }),
+  frame('wreath', 'wreath-baubles', {
+    opening: wreathOpening, order: 20, toggle: 'baubles',
+  }),
+  frame('wreath', 'wreath-lights', {
+    opening: wreathOpening, order: 21, toggle: 'lights',
+  }),
+  frame('globe', 'globe', {
+    opening: globeOpening, rotation: 'none', anchorRatio: { x: 0.5, y: 146 / 360 },
+    avatarBounds: [0.08, 0.01, 0.92, 0.985], effect: 'snow',
+  }),
+  frame('globe', 'globe-sparkles', {
+    opening: globeOpening, rotation: 'none', anchorRatio: { x: 0.5, y: 146 / 360 },
+    order: 20, toggle: 'sparkles',
+  }),
+  frame('pudding', 'pudding-plate', {
+    opening: puddingOpening, order: 5, toggle: 'plate', avatarBounds: [0.03, 0.80, 0.97, 0.99],
+  }),
+  frame('pudding', 'pudding', {
+    opening: puddingOpening, avatarBounds: [0.05, 0.01, 0.95, 0.95],
+  }),
 ];
 
 /** Accessories for a character in painting order, respecting optional toggles. */
@@ -269,10 +381,5 @@ export function activeAccessories(
 }
 
 export function assetsForCharacter(character: CharacterId): string[] {
-  return activeAccessories(character, {
-    beard: true,
-    moustache: true,
-    cheeks: true,
-    ears: true,
-  }).map((spec) => spec.asset);
+  return ACCESSORIES.filter((spec) => spec.characters.includes(character)).map((spec) => spec.asset);
 }

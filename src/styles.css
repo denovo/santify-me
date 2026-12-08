@@ -774,6 +774,15 @@ h1 {
   height: auto;
 }
 
+.character-collection {
+  width: 100%;
+}
+
+.character-collection h2 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+
 .characters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

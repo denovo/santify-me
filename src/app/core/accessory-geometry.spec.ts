@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anchorPoint,
+  avatarFraming,
   buildCoverTransform,
   buildCropTransform,
   deriveBodyPose,
@@ -8,7 +10,7 @@ import {
   placeAccessory,
   rotateOffset,
 } from './accessory-geometry';
-import { ACCESSORIES } from './accessory-catalog';
+import { ACCESSORIES, activeAccessories, DEFAULT_TOGGLES } from './accessory-catalog';
 import { smoothGroupPoses } from './smoothing';
 import type { AccessorySpec, Landmark } from './tracking.types';
 
@@ -323,6 +325,62 @@ describe('placeAccessory', () => {
 });
 
 describe('view transforms', () => {
+  it('estimates the crown and the hanging points of both earrings in face-local coordinates', () => {
+    const front = deriveFacePose(FRONT, 640, 480)!;
+    const pose = { ...front, roll: Math.PI / 6 };
+    const crown = anchorPoint(pose, 'crown');
+    const crownOffset = rotateOffset({ x: 0, y: -pose.faceHeight * 0.08 }, pose.roll);
+    expect(crown.x - pose.topOfHead.x).toBeCloseTo(crownOffset.x);
+    expect(crown.y - pose.topOfHead.y).toBeCloseTo(crownOffset.y);
+    for (const [anchor, cheek, side] of [['leftEar', pose.leftCheek, -1], ['rightEar', pose.rightCheek, 1]] as const) {
+      const ear = anchorPoint(pose, anchor);
+      const offset = rotateOffset({ x: side * pose.faceWidth * 0.07, y: 0 }, pose.roll);
+      expect(ear.x - cheek.x).toBeCloseTo(offset.x);
+      expect(ear.y - cheek.y).toBeCloseTo(offset.y);
+    }
+  });
+
+  it('scales the opening for tall and wide faces, with an upright, circular globe', () => {
+    const pose = deriveFacePose(FRONT, 640, 480)!;
+    for (const face of [
+      { ...pose, faceWidth: 220, faceHeight: 180, roll: -0.4 },
+      { ...pose, faceWidth: 125, faceHeight: 300, roll: 0.4 },
+    ]) {
+      for (const id of ['tree', 'wreath', 'globe', 'pudding'] as const) {
+        const spec = activeAccessories(id, DEFAULT_TOGGLES).find((layer) => layer.id === id)!;
+        const frame = placeAccessory(face, spec, 360, 360);
+        expect(frame.width * spec.opening!.width).toBeGreaterThan(face.faceWidth);
+        expect(frame.height * spec.opening!.height).toBeGreaterThan(face.faceHeight);
+        expect(frame.rotation).toBe(id === 'globe' ? 0 : face.roll);
+        expect(frame.x + frame.pivotX).toBeCloseTo(face.centre.x);
+        expect(frame.y + frame.pivotY).toBeCloseTo(face.centre.y);
+        if (id === 'globe') expect(frame.width).toBe(frame.height);
+      }
+    }
+  });
+
+  it('keeps painted artwork inside the avatar circle even when a face is near the source edge', () => {
+    const face = deriveFacePose(FRONT.map(({ x, y }) => ({ x: x - 0.28, y: y - 0.12 })), 640, 480)!;
+    const pose = { ...face, roll: 0.35 };
+    for (const id of ['tree', 'wreath', 'globe', 'pudding'] as const) {
+      const layers = activeAccessories(id, { ...DEFAULT_TOGGLES, tinsel: true })
+        .map((spec) => placeAccessory(pose, spec, 360, spec.id === 'tree-star' ? 288 : 360));
+      const crop = avatarFraming(layers, 1080)!;
+      for (const layer of layers.filter(({ avatarBounds }) => avatarBounds)) {
+        const [left, top, right, bottom] = layer.avatarBounds!;
+        for (const [x, y] of [[left, top], [right, top], [left, bottom], [right, bottom]]) {
+          const corner = rotateOffset({
+            x: x * layer.width - layer.pivotX,
+            y: y * layer.height - layer.pivotY,
+          }, layer.rotation);
+          const dx = (layer.x + layer.pivotX + corner.x) * crop.scale + crop.offsetX - 540;
+          const dy = (layer.y + layer.pivotY + corner.y) * crop.scale + crop.offsetY - 540;
+          expect(Math.hypot(dx, dy)).toBeLessThan(540);
+        }
+      }
+    }
+  });
+
   it('builds a square cover transform', () => {
     expect(buildCoverTransform(640, 480, 720, 720)).toEqual({
       scale: 1.5,

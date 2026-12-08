@@ -20,36 +20,44 @@ import { AppState } from '../core/app-state.service';
           {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
         }
       </p>
-      <div class="characters">
-        @for (character of characters; track character.id) {
-          <button
-            class="character"
-            type="button"
-            [class.is-active]="state.character() === character.id"
-            [attr.aria-labelledby]="character.id + '-label'"
-            [attr.aria-describedby]="character.id + '-details'"
-            (click)="choose(character.id)"
-          >
-            <img [src]="character.portrait" alt="" width="200" height="200" />
-            <span class="character__label" [id]="character.id + '-label'">{{ character.label }}</span>
-            <span class="character__details" [id]="character.id + '-details'">
-              {{ character.tagline }}
-              @if (state.character() === character.id) {
-                <span class="sr-only">. Current choice</span>
-              }
-            </span>
-            @if (state.character() === character.id) {
-              <span class="character__check" aria-hidden="true">✓</span>
+      @for (collection of collections; track collection.id) {
+        <section class="character-collection" [attr.aria-labelledby]="collection.id">
+          <h2 [id]="collection.id">{{ collection.title }}</h2>
+          <div class="characters">
+            @for (character of collection.characters; track character.id) {
+              <button
+                class="character"
+                type="button"
+                [class.is-active]="state.character() === character.id"
+                [attr.aria-labelledby]="character.id + '-label'"
+                [attr.aria-describedby]="character.id + '-details'"
+                (click)="choose(character.id)"
+              >
+                <img [src]="character.portrait" alt="" width="200" height="200" loading="lazy" decoding="async" />
+                <span class="character__label" [id]="character.id + '-label'">{{ character.label }}</span>
+                <span class="character__details" [id]="character.id + '-details'">
+                  {{ character.tagline }}
+                  @if (state.character() === character.id) {
+                    <span class="sr-only">. Current choice</span>
+                  }
+                </span>
+                @if (state.character() === character.id) {
+                  <span class="character__check" aria-hidden="true">✓</span>
+                }
+              </button>
             }
-          </button>
-        }
-      </div>
+          </div>
+        </section>
+      }
     </main>
   `,
 })
 export class CharacterScreen {
   readonly state = inject(AppState);
-  readonly characters = CHARACTERS;
+  readonly collections = [
+    { id: 'classic-looks', title: 'Classic looks', characters: CHARACTERS.filter(({ photoLine }) => !photoLine) },
+    { id: 'deck-yourself', title: 'Deck Yourself', characters: CHARACTERS.filter(({ photoLine }) => photoLine) },
+  ];
   choose(id: CharacterId): void {
     this.state.setCharacter(id);
     this.state.screen.set('camera');

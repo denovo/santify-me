@@ -167,7 +167,7 @@ export class FaceTracker {
   /** Throttled inference; smoothing happens on every accepted result. */
   detect(source: ImageSource, sourceWidth: number, sourceHeight: number, now: number): FacePose | null {
     const targets = this.inferVideo(source, sourceWidth, sourceHeight, now);
-    if (!targets) return this.pose;
+    if (!targets) return this.hasFace() ? this.pose : null;
     const target = targets[0];
     if (!target) {
       this.hasFace.set(false);

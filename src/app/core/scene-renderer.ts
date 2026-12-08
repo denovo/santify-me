@@ -217,6 +217,37 @@ function drawMeshAccessory(
   }
 }
 
+const snowParticles = Array.from({ length: 22 }, (_, index) => {
+  const side = index % 2 === 0 ? -1 : 1;
+  return {
+    x: 180 + side * (73 + (index * 31) % 55),
+    start: (index * 71) % 272,
+    radius: 1.3 + (index % 4) * 0.5,
+    speed: 16 + (index % 5) * 3,
+  };
+});
+
+function drawGlobeSnow(ctx: CanvasRenderingContext2D, width: number, height: number, timeMs: number): void {
+  // Match the glass in deck-accessory-globe.svg, leaving the pedestal untouched.
+  ctx.scale(width / 360, height / 360);
+  ctx.beginPath();
+  ctx.arc(180, 146, 131, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#FFF5E4';
+  ctx.strokeStyle = 'rgba(46, 76, 72, .55)';
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  const seconds = timeMs / 1000;
+  for (const particle of snowParticles) {
+    const x = particle.x + Math.sin(seconds + particle.start) * 5;
+    const y = 10 + (particle.start + seconds * particle.speed) % 272;
+    ctx.moveTo(x + particle.radius, y);
+    ctx.arc(x, y, particle.radius, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  ctx.stroke();
+}
+
 /**
  * The single draw path used by both the live preview and the final export.
  * Mirroring is applied to the whole scene, so video and accessories agree.
@@ -228,10 +259,15 @@ export function drawScene(
   images: ImageCache,
   transform: SceneTransform,
   viewport: Viewport,
+  snowTimeMs = 0,
 ): void {
-  const { width, height, mirror } = viewport;
+  const { width, height, mirror, matte } = viewport;
   ctx.save();
   ctx.clearRect(0, 0, width, height);
+  if (matte) {
+    ctx.fillStyle = '#FFF5E4';
+    ctx.fillRect(0, 0, width, height);
+  }
   if (mirror) {
     ctx.translate(width, 0);
     ctx.scale(-1, 1);
@@ -269,6 +305,10 @@ export function drawScene(
         item.rasterize ? outfitBitmap(image) : image,
         -item.pivotX, -item.pivotY, item.width, item.height,
       );
+      if (item.effect === 'snow') {
+        ctx.translate(-item.pivotX, -item.pivotY);
+        drawGlobeSnow(ctx, item.width, item.height, snowTimeMs);
+      }
     }
     ctx.restore();
   }
@@ -304,6 +344,7 @@ export function drawGroupPhoto(
   specs: readonly AccessorySpec[],
   images: ImageCache,
   viewport: Viewport,
+  snowTimeMs = 0,
 ): void {
   const { width, height } = viewport;
   const sourceSize = groupSourceSize(source);
@@ -321,7 +362,7 @@ export function drawGroupPhoto(
   ctx.beginPath();
   ctx.rect(offsetX, offsetY, sourceSize.width * scale, sourceSize.height * scale);
   ctx.clip();
-  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport);
+  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport, snowTimeMs);
   applyGrain(ctx, width, height);
   ctx.restore();
 }

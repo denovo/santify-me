@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeAccessories, assetsForCharacter } from './accessory-catalog';
+import { activeAccessories, assetsForCharacter, CHARACTERS, DEFAULT_TOGGLES } from './accessory-catalog';
 import { AppState } from './app-state.service';
 import { CameraService, classifyCameraError } from './camera.service';
 import { CaptureService } from './capture.service';
@@ -44,6 +44,21 @@ describe('accessory catalog', () => {
     expect(assets).toContain('art/accessory-antlers.svg');
     expect(assets).toContain('art/accessory-nose.svg');
     expect(new Set(assets).size).toBe(assets.length);
+  });
+
+  it('gives the Deck Yourself characters distinct portraits and paints their layers in order', () => {
+    const newCharacters = CHARACTERS.filter(({ photoLine }) => photoLine);
+    expect(newCharacters.map(({ id }) => id)).toEqual(['tree', 'wreath', 'globe', 'pudding']);
+    expect(new Set(newCharacters.map(({ portrait }) => portrait)).size).toBe(4);
+    const layers = (id: typeof CHARACTERS[number]['id'], toggles = DEFAULT_TOGGLES) =>
+      activeAccessories(id, toggles).map((spec) => spec.id);
+    expect(layers('tree')).toEqual(['tree', 'tree-lights', 'tree-bauble-left', 'tree-bauble-right', 'tree-star']);
+    expect(layers('tree', { ...DEFAULT_TOGGLES, branches: false, lights: false, baubles: false, tinsel: true }))
+      .toEqual(['tree-tinsel', 'tree-star']);
+    expect(layers('wreath')).toEqual(['wreath', 'wreath-baubles', 'wreath-lights']);
+    expect(layers('globe')).toEqual(['globe', 'globe-sparkles']);
+    expect(layers('pudding')).toEqual(['pudding-plate', 'pudding']);
+    expect(layers('pudding', { ...DEFAULT_TOGGLES, plate: false })).toEqual(['pudding']);
   });
 
   it('swaps realistic headwear and adds shoulder-aware outfits', () => {

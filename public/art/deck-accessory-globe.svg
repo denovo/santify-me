@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+  <defs><clipPath id="glass"><circle cx="180" cy="146" r="140"/></clipPath></defs>
+  <g clip-path="url(#glass)">
+    <path d="M26 265Q70 245 112 253t74 5 74-9 76 15v36H26Z" fill="#B4CCC4" stroke="#252525" stroke-width="4"/>
+    <g stroke="#252525" stroke-width="4" stroke-linejoin="round">
+      <path d="m69 179-30 53 15-2-18 27q25 14 65 0l-18-28 13 1Z" fill="#285743"/>
+      <path d="m282 188-27 48 14-3-18 29q32 10 63-3l-18-26 13 2Z" fill="#285743"/>
+      <path d="m69 179-22 39q16-10 22-1l7-8 11 6Zm213 9-19 34q14-8 21-1l5-7 8 5Z" fill="#FFF5E4"/>
+    </g>
+    <path d="M35 271q56-14 95 0t81-2q58-20 118-4v42H35Z" fill="#FFF5E4" stroke="#252525" stroke-width="4"/>
+    <path d="M65 275q27-9 50 0m131-2q29-10 50-7" fill="none" stroke="#90B0A8" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <circle cx="180" cy="146" r="140" fill="none" stroke="#252525" stroke-width="6"/>
+  <circle cx="180" cy="146" r="134" fill="none" stroke="#B5D0C7" stroke-width="6"/>
+  <path d="M67 102q11-30 33-47m11-10 8-4m171 174q13-22 17-46" fill="none" stroke="#FFF5E4" stroke-width="8" stroke-linecap="round" opacity=".82"/>
+  <path d="M89 276h182q10 0 13 14l14 36q10 21-12 26H74q-21-3-12-26l14-36q3-14 13-14Z" fill="#AE2933" stroke="#252525" stroke-width="6"/>
+  <path d="M78 291h204M69 336h222" fill="none" stroke="#E7B34E" stroke-width="6" stroke-linecap="round"/>
+  <path d="M109 302h142l9 19H100Z" fill="#E7B34E" stroke="#252525" stroke-width="3" stroke-linejoin="round"/>
+  <path d="m179 303 3 6 7 2-7 3-3 6-3-6-7-3 7-2Zm-35 8h-23m115 0h-23" fill="#A23531" stroke="#A23531" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -79,6 +79,9 @@ export type AnchorId =
   | 'mouthCentre'
   | 'lowerLipEdge'
   | 'earCentre'
+  | 'leftEar'
+  | 'rightEar'
+  | 'crown'
   | 'shoulderCentre';
 
 export type RotationMode = 'face' | 'cheeks' | 'body' | 'none' | number;
@@ -105,6 +108,11 @@ export interface AccessorySpec {
   excludesToggle?: string;
   /** Feature-specific non-rigid fitting for artwork that must follow the face contour. */
   fit?: 'headwear' | 'beard' | 'moustache';
+  /** Transparent opening as fractions of the artwork's width and height. */
+  opening?: { width: number; height: number; square?: boolean };
+  /** Painted bounds [left, top, right, bottom], in fractions of the artwork. */
+  avatarBounds?: readonly [number, number, number, number];
+  effect?: 'snow';
 }
 
 export interface AccessoryMeshVertex {
@@ -138,6 +146,8 @@ export interface PlacedAccessory {
   sheen?: boolean;
   /** Source-space region where the original open mouth should show through. */
   mouthCutout?: readonly Point[];
+  avatarBounds?: AccessorySpec['avatarBounds'];
+  effect?: AccessorySpec['effect'];
 }
 
 export interface SceneTransform {
@@ -160,4 +170,5 @@ export interface Viewport {
   width: number;
   height: number;
   mirror: boolean;
+  matte?: boolean;
 }

@@ -299,6 +299,14 @@ export function anchorPoint(pose: FacePose, anchor: AnchorId, bodyPose?: BodyPos
   if (anchor === 'shoulderCentre') {
     return (bodyPose ?? bodyPoseFromFace(pose)).shoulderCentre;
   }
+  if (anchor === 'crown') {
+    return add(pose.topOfHead, rotateOffset({ x: 0, y: -pose.faceHeight * 0.08 }, pose.roll));
+  }
+  if (anchor === 'leftEar' || anchor === 'rightEar') {
+    const outward = anchor === 'leftEar' ? -1 : 1;
+    const cheek = anchor === 'leftEar' ? pose.leftCheek : pose.rightCheek;
+    return add(cheek, rotateOffset({ x: outward * pose.faceWidth * 0.07, y: 0 }, pose.roll));
+  }
   return pose[anchor];
 }
 
@@ -643,8 +651,14 @@ export function placeAccessory(
       : spec.scaleBasis === 'shoulderWidth'
         ? (body?.shoulderWidth ?? pose.faceWidth * 2.05)
         : faceWidth;
-  const width = spec.scale * basis;
+  let width = spec.scale * basis;
   let height = imageWidth > 0 ? (width * imageHeight) / imageWidth : width;
+  if (spec.opening) {
+    // Keep the foliage and icing beyond the forehead and chin on long or wide faces.
+    width = pose.faceWidth * spec.scale / spec.opening.width;
+    height = pose.faceHeight * spec.scale / spec.opening.height;
+    if (spec.opening.square) width = height = Math.max(width, height);
+  }
   let centre = add(anchor, offset);
   let cutout: readonly Point[] | undefined;
   if (spec.fit === 'moustache') {
@@ -669,7 +683,37 @@ export function placeAccessory(
     rotation,
     opacity,
     mouthCutout: cutout,
+    avatarBounds: spec.avatarBounds,
+    effect: spec.effect,
   };
+}
+
+/** Fit painted artwork inside the avatar circle, allowing cream matte outside the source. */
+export function avatarFraming(
+  placed: readonly PlacedAccessory[],
+  destSize: number,
+): CropTransform | null {
+  const points = placed.flatMap((item) => {
+    if (!item.avatarBounds) return [];
+    const [left, top, right, bottom] = item.avatarBounds;
+    return [[left, top], [right, top], [left, bottom], [right, bottom]].map(([x, y]) =>
+      add(
+        { x: item.x + item.pivotX, y: item.y + item.pivotY },
+        rotateOffset({ x: x * item.width - item.pivotX, y: y * item.height - item.pivotY }, item.rotation),
+      ),
+    );
+  });
+  if (!points.length) return null;
+  const xs = points.map(({ x }) => x);
+  const ys = points.map(({ y }) => y);
+  const centre = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  const radius = Math.max(...points.map((point) => distance(point, centre)));
+  // A little breathing room and stability even when the image is tightly cropped.
+  const size = Math.max(1, radius * 2.18);
+  const scale = destSize / size;
+  const x = centre.x - size / 2;
+  const y = centre.y - size / 2;
+  return { scale, offsetX: -x * scale, offsetY: -y * scale, crop: { x, y, size } };
 }
 
 /** Square "object-fit: cover" mapping from the source frame to the preview canvas. */
