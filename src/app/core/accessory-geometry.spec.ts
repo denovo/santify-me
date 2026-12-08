@@ -223,6 +223,27 @@ describe('placeAccessory', () => {
     }
   });
 
+  it('sways the original hats and antlers in both directions while keeping their bases fixed', () => {
+    const pose = deriveFacePose(FRONT, 640, 480)!;
+    for (const id of ['santa', 'subtle', 'rudolph', 'elf'] as const) {
+      for (const realistic of [false, true]) {
+        const spec = activeAccessories(id, { ...DEFAULT_TOGGLES, realistic })
+          .find((layer) => layer.fit === 'headwear')!;
+        const start = 5600 - spec.animation!.sway!.offsetMs;
+        const vertices = (time: number) =>
+          placeAccessory(pose, spec, 360, 300, 1, null, time).mesh!.vertices;
+        const still = vertices(0);
+        const right = vertices(start + 1850 * 0.25);
+        const left = vertices(start + 1850 * 0.75);
+        expect(right[1].destination.x).toBeGreaterThan(still[1].destination.x);
+        expect(left[1].destination.x).toBeLessThan(still[1].destination.x);
+        expect(right.slice(3)).toEqual(still.slice(3));
+        expect(left.slice(3)).toEqual(still.slice(3));
+        expect(vertices(start + 1850)).toEqual(still);
+      }
+    }
+  });
+
   it('warps the beard around the jaw and extends it below the chin', () => {
     const pose = deriveFacePose(FRONT, 640, 480)!;
     const placed = placeAccessory(pose, BEARD, 320, 250);

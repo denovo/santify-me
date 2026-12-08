@@ -403,6 +403,7 @@ function placeHeadwear(
   imageWidth: number,
   imageHeight: number,
   opacity: number,
+  animationTimeMs: number,
 ): PlacedAccessory {
   const horizontal = unit(pose.foreheadLeft, pose.foreheadRight, pose.roll);
   const vertical = { x: -horizontal.y, y: horizontal.x };
@@ -437,11 +438,18 @@ function placeHeadwear(
     anchor,
     add(add(anchor, multiply(horizontal, rightSpan)), multiply(vertical, rightDrop)),
   ];
+  const sway = spec.animation?.sway;
+  const progress = sway ? ((animationTimeMs + sway.offsetMs) % 5600) / 1850 : 0;
+  const crownShift = sway && progress < 1
+    ? width * sway.distance * Math.sin(2 * Math.PI * progress) * Math.sin(Math.PI * progress)
+    : 0;
   const destinationRow = (sourceY: number): [Point, Point, Point] => {
     const localY = (sourceY - spec.anchorRatio.y) * height;
-    const yawShear = Math.sin(pose.yaw) * localY * 0.12;
+    // Taper the movement to zero at the brim so the headwear never slips.
+    const animatedShift = crownShift * Math.max(0, 1 - sourceY / spec.anchorRatio.y);
+    const shear = Math.sin(pose.yaw) * localY * 0.12 + animatedShift;
     return brim.map((point) =>
-      add(add(point, multiply(vertical, localY)), multiply(horizontal, yawShear)),
+      add(add(point, multiply(vertical, localY)), multiply(horizontal, shear)),
     ) as [Point, Point, Point];
   };
   const sourceRows = [0, spec.anchorRatio.y, 1];
@@ -622,9 +630,10 @@ export function placeAccessory(
   imageHeight: number,
   opacity = 1,
   bodyPose?: BodyPose | null,
+  animationTimeMs = 0,
 ): PlacedAccessory {
   if (spec.fit === 'headwear') {
-    return placeHeadwear(pose, spec, imageWidth, imageHeight, opacity);
+    return placeHeadwear(pose, spec, imageWidth, imageHeight, opacity, animationTimeMs);
   }
   if (spec.fit === 'beard') {
     return placeBeard(pose, spec, imageWidth, imageHeight, opacity);

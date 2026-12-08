@@ -129,6 +129,9 @@ const treeOpening = { width: 0.55, height: 0.62 };
 const wreathOpening = { width: 0.58, height: 0.62 };
 const globeOpening = { width: 0.68, height: 0.68, square: true };
 const puddingOpening = { width: 0.56, height: 0.60 };
+const santaSway = { sway: { distance: 0.045, offsetMs: 4750 } };
+const subtleSway = { sway: { distance: 0.035, offsetMs: 4600 } };
+const antlerSway = { sway: { distance: 0.038, offsetMs: 4500 } };
 
 export const ACCESSORIES: readonly AccessorySpec[] = [
   {
@@ -140,6 +143,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: 0.12 },
     rotation: 'face',
     fit: 'headwear',
+    animation: santaSway,
     order: 10,
     characters: ['santa'],
     excludesToggle: 'realistic',
@@ -153,6 +157,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: 0.12 },
     rotation: 'face',
     fit: 'headwear',
+    animation: santaSway,
     order: 10,
     characters: ['santa'],
     requiresToggle: 'realistic',
@@ -166,6 +171,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: 0.12 },
     rotation: 'face',
     fit: 'headwear',
+    animation: subtleSway,
     order: 10,
     characters: ['subtle'],
     excludesToggle: 'realistic',
@@ -179,6 +185,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: 0.12 },
     rotation: 'face',
     fit: 'headwear',
+    animation: subtleSway,
     order: 10,
     characters: ['subtle'],
     requiresToggle: 'realistic',
@@ -244,6 +251,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: -0.02 },
     rotation: 'face',
     fit: 'headwear',
+    animation: antlerSway,
     order: 10,
     characters: ['rudolph'],
     excludesToggle: 'realistic',
@@ -257,6 +265,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: -0.025 },
     rotation: 'face',
     fit: 'headwear',
+    animation: antlerSway,
     order: 10,
     characters: ['rudolph'],
     requiresToggle: 'realistic',
@@ -306,6 +315,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
     offset: { x: 0, y: 0.12 },
     rotation: 'face',
     fit: 'headwear',
+    animation: { sway: { distance: 0.052, offsetMs: 4900 } },
     order: 10,
     characters: ['elf'],
   },

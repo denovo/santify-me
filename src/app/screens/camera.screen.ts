@@ -459,7 +459,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const lost = image ? 0 : this.tracker.lostForMs(now);
     const opacity = lost < 300 ? 1 : lost < 1200 ? 1 - ((lost - 300) / 900) * 0.65 : 0;
     const placed = pose
-      ? placeSceneAccessories(pose, specs, this.images, opacity, bodyPose)
+      ? placeSceneAccessories(pose, specs, this.images, opacity, bodyPose, this.animationTimeMs)
       : [];
     if (pose) this.avatarCrop = avatarFraming(placed, overlay.width);
     else if (lost >= 350) this.avatarCrop = null;

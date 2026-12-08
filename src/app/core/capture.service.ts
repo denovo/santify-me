@@ -103,7 +103,7 @@ export class CaptureService {
     const outfitBody = specs.some((spec) => spec.scaleBasis === 'shoulderWidth')
       ? (bodyPose ?? bodyPoseFromFace(effectivePose))
       : null;
-    const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose);
+    const placed = placeSceneAccessories(effectivePose, specs, images, 1, bodyPose, animationTimeMs);
     const transform = avatarFraming(placed, size) ??
       buildCropTransform(width, height, size, effectivePose, outfitBody);
 

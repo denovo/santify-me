@@ -95,13 +95,14 @@ export function placeSceneAccessories(
   images: ImageCache,
   opacity = 1,
   bodyPose?: BodyPose | null,
+  animationTimeMs = 0,
 ): LitAccessory[] {
   const placed: LitAccessory[] = [];
   for (const spec of specs) {
     const image = images.get(spec.asset);
     if (!image?.naturalWidth) continue;
     placed.push({
-      ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose),
+      ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose, animationTimeMs),
       lighting: pose,
       rasterize: spec.requiresToggle === 'outfit',
     });
@@ -387,7 +388,7 @@ export function drawGroupPhoto(
   const faceAccessories = specs.filter((spec) => spec.scaleBasis !== 'shoulderWidth');
   const placed = [...poses]
     .sort((a, b) => a.faceWidth - b.faceWidth)
-    .flatMap((pose) => placeSceneAccessories(pose, faceAccessories, images));
+    .flatMap((pose) => placeSceneAccessories(pose, faceAccessories, images, 1, null, animationTimeMs));
   // Keep artwork inside the original frame even when the preview is letterboxed.
   ctx.clearRect(0, 0, width, height);
   ctx.save();
