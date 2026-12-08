@@ -684,7 +684,7 @@ export function placeAccessory(
     opacity,
     mouthCutout: cutout,
     avatarBounds: spec.avatarBounds,
-    effect: spec.effect,
+    animation: spec.animation,
   };
 }
 

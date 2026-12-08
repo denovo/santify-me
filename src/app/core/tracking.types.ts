@@ -86,6 +86,12 @@ export type AnchorId =
 
 export type RotationMode = 'face' | 'cheeks' | 'body' | 'none' | number;
 
+export interface AccessoryAnimation {
+  snow?: boolean;
+  /** Position and radius as fractions of the artwork; offset staggers the pulse. */
+  glint?: Point & { radius: number; offsetMs: number };
+}
+
 export interface AccessorySpec {
   id: string;
   asset: string;
@@ -112,7 +118,7 @@ export interface AccessorySpec {
   opening?: { width: number; height: number; square?: boolean };
   /** Painted bounds [left, top, right, bottom], in fractions of the artwork. */
   avatarBounds?: readonly [number, number, number, number];
-  effect?: 'snow';
+  animation?: AccessoryAnimation;
 }
 
 export interface AccessoryMeshVertex {
@@ -147,7 +153,7 @@ export interface PlacedAccessory {
   /** Source-space region where the original open mouth should show through. */
   mouthCutout?: readonly Point[];
   avatarBounds?: AccessorySpec['avatarBounds'];
-  effect?: AccessorySpec['effect'];
+  animation?: AccessoryAnimation;
 }
 
 export interface SceneTransform {

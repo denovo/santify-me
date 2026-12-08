@@ -16,7 +16,29 @@ const looks = [
 ] as const;
 
 for (const [name, line] of looks) {
-  test(`${name} is selectable and exports the same photo shown in its circular avatar`, async ({ page }) => {
+  test(`${name} captures its glint in the JPEG shown in the circular avatar`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const trace = { preview: [] as number[], capture: [] as number[] };
+      Object.assign(window, { glintTrace: trace });
+      const curves = new WeakSet<CanvasRenderingContext2D>();
+      const proto = CanvasRenderingContext2D.prototype;
+      const { clearRect, quadraticCurveTo, fill } = proto;
+      proto.clearRect = function (...args) {
+        if (this.canvas.classList.contains('photo-frame__overlay')) trace.preview = [];
+        Reflect.apply(clearRect, this, args);
+      };
+      proto.quadraticCurveTo = function (...args) {
+        curves.add(this);
+        Reflect.apply(quadraticCurveTo, this, args);
+      };
+      proto.fill = function (...args: unknown[]) {
+        if (curves.delete(this)) {
+          if (this.canvas.classList.contains('photo-frame__overlay')) trace.preview.push(this.globalAlpha);
+          else if (this.canvas.width === 1080) trace.capture.push(this.globalAlpha);
+        }
+        Reflect.apply(fill, this, args);
+      };
+    });
     await page.goto('/');
     await page.getByLabel('Upload a photograph').setInputFiles({
       name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: await portrait(),
@@ -30,13 +52,33 @@ for (const [name, line] of looks) {
     await choice.click();
     await expect(page.locator('.camera__status')).toHaveText(line);
     await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-    await page.getByRole('button', { name: 'Take photo' }).click();
+    const glint = await page.getByRole('button', { name: 'Take photo' }).evaluate((shutter: HTMLButtonElement) => {
+      const { glintTrace } = window as unknown as {
+        glintTrace: { preview: number[]; capture: number[] };
+      };
+      return new Promise<number[]>((resolve) => {
+        const captureDuringGlint = () => {
+          if (!glintTrace.preview.some((alpha) => alpha > 0.25)) {
+            requestAnimationFrame(captureDuringGlint);
+            return;
+          }
+          const preview = [...glintTrace.preview];
+          shutter.click();
+          resolve(preview);
+        };
+        requestAnimationFrame(captureDuringGlint);
+      });
+    });
     const photo = page.getByAltText('Your square festive profile picture');
     const avatar = page.getByAltText('Circular preview of your festive avatar');
     await expect(photo).toBeVisible();
     await expect(avatar).toHaveAttribute('src', (await photo.getAttribute('src'))!);
     await expect(avatar).toHaveCSS('border-top-left-radius', '50%');
     await expect(page.getByText(line, { exact: true })).toBeVisible();
+    const exportedGlint = await page.evaluate(() =>
+      (window as unknown as { glintTrace: { capture: number[] } }).glintTrace.capture,
+    );
+    expect(exportedGlint).toEqual(glint);
     expect(await photo.evaluate(async (image: HTMLImageElement) => {
       await image.decode();
       return [image.naturalWidth, image.naturalHeight];

@@ -209,6 +209,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   );
   private readonly character = computed(() => CHARACTERS.find(({ id }) => id === this.state.character()));
   private readonly specs = computed(() => activeAccessories(this.state.character(), this.state.toggles()));
+  private readonly animated = computed(() => this.specs().some((spec) => spec.animation));
   readonly availableToggles = computed(() => {
     const toggles = this.character()?.toggles ?? [];
     return this.isGroupPhoto() || this.state.groupSelfie()
@@ -237,8 +238,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private images: ImageCache = new Map();
   private overlayCtx: CanvasRenderingContext2D | null = null;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  private snowTimeMs = 0;
-  private lastSnowFrame: number | null = null;
+  private animationTimeMs = 0;
+  private lastAnimationFrame: number | null = null;
   private avatarCrop: CropTransform | null = null;
   private readonly onVisibility = (): void => this.handleVisibility();
 
@@ -251,7 +252,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       drawGroupPhoto(ctx, photo, this.photoPoses(), this.specs(), this.images, {
         ...size,
         mirror: this.state.mirror(),
-      }, this.snowTimeMs);
+      }, this.animationTimeMs);
       this.previewReady.set(true);
     });
   }
@@ -390,7 +391,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (this.disposed) return;
     this.previewPrepared = true;
     this.photoPoses.set(photoPoses);
-    if (!this.isGroupPhoto() || character === 'globe') this.loop();
+    if (!this.isGroupPhoto() || this.animated()) this.loop();
   }
 
   private loop = (): void => {
@@ -411,18 +412,18 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!sourceWidth || !sourceHeight) return;
 
     const specs = this.specs();
-    const movingSnow = this.state.character() === 'globe' && !this.reducedMotion.matches;
-    if (!movingSnow) this.lastSnowFrame = null;
+    const animate = this.animated() && !this.reducedMotion.matches;
+    if (!animate) this.lastAnimationFrame = null;
     if (this.isGroupPhoto()) {
       // The render effect handles the initial still and changes to mirror or toggles.
-      if (!image || !movingSnow || now - (this.lastSnowFrame ?? 0) < 33) return;
-      this.advanceSnow(now);
+      if (!image || !animate || now - (this.lastAnimationFrame ?? 0) < 33) return;
+      this.advanceAnimation(now);
       drawGroupPhoto(ctx, image, this.photoPoses(), specs, this.images, {
         width: overlay.width, height: overlay.height, mirror: this.state.mirror(),
-      }, this.snowTimeMs);
+      }, this.animationTimeMs);
       return;
     }
-    if (movingSnow) this.advanceSnow(now);
+    if (animate) this.advanceAnimation(now);
     if (!image && video && this.state.groupSelfie()) {
       const poses = this.tracker.detectGroup(video, now);
       this.selfieFaceCount.set(poses.length);
@@ -430,7 +431,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         width: overlay.width,
         height: overlay.height,
         mirror: this.state.mirror(),
-      }, this.snowTimeMs);
+      }, this.animationTimeMs);
       this.previewReady.set(true);
       return;
     }
@@ -469,7 +470,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       height: overlay.height,
       mirror: this.state.mirror(),
       matte: this.avatarCrop !== null,
-    }, this.snowTimeMs);
+    }, this.animationTimeMs);
     applyGrain(ctx, overlay.width, overlay.height, 0.16);
     this.previewReady.set(true);
   };
@@ -536,8 +537,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       const result = source instanceof HTMLVideoElement && this.state.groupSelfie()
         ? await this.captureGroupSelfie(source, accessories, mirror)
         : this.photoSource && this.isGroupPhoto()
-          ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror, this.snowTimeMs)
-          : await this.capture.capture(source, pose, pose ? accessories : [], this.images, mirror, bodyPose, 1080, this.snowTimeMs);
+          ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror, this.animationTimeMs)
+          : await this.capture.capture(source, pose, pose ? accessories : [], this.images, mirror, bodyPose, 1080, this.animationTimeMs);
       if (this.disposed || this.state.screen() !== 'camera') {
         URL.revokeObjectURL(result.jpegUrl);
         return;
@@ -568,20 +569,22 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!ctx) throw new Error('Canvas unavailable');
     ctx.drawImage(video, 0, 0);
     const poses = this.tracker.detectGroupCapture(frame, performance.now());
-    return this.capture.captureGroup(frame, poses, specs, this.images, mirror, this.snowTimeMs);
+    return this.capture.captureGroup(frame, poses, specs, this.images, mirror, this.animationTimeMs);
   }
 
-  private advanceSnow(now: number): void {
-    if (this.lastSnowFrame !== null) this.snowTimeMs += Math.min(now - this.lastSnowFrame, 50);
-    this.lastSnowFrame = now;
+  private advanceAnimation(now: number): void {
+    if (this.lastAnimationFrame !== null) {
+      this.animationTimeMs += Math.min(now - this.lastAnimationFrame, 50);
+    }
+    this.lastAnimationFrame = now;
   }
 
   private handleVisibility(): void {
     if (document.hidden) {
       cancelAnimationFrame(this.raf);
       this.raf = 0;
-      this.lastSnowFrame = null;
-    } else if ((!this.isGroupPhoto() || this.state.character() === 'globe') &&
+      this.lastAnimationFrame = null;
+    } else if ((!this.isGroupPhoto() || this.animated()) &&
         !this.cameraChanging() && this.previewPrepared && this.raf === 0) {
       this.loop();
     }

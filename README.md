@@ -21,7 +21,7 @@ The Tree, Wreath, Snow Globe and Pudding use the same accessory catalog and Canv
 
 - `opening` records a face-surrounding SVG's transparent opening as fractions of its view box. Fitting uses both tracked face width and height. Set `square` for artwork such as the globe that should keep its original proportions. `crown`, `leftEar` and `rightEar` estimate attachment points from the existing forehead and cheek landmarks.
 - `order` sets the paint order within a character. Use transparent artwork for back and front layers that share a face anchor. `avatarBounds` describes the painted area to keep inside the circular safe crop; the solo preview and JPEG use that framing. Tight source images get a cream matte where the crop extends past the edge. The circular preview uses the actual JPEG.
-- `effect: 'snow'` draws the globe's 22 particles from a shared preview clock. Capture uses the last displayed phase, the clock pauses in hidden tabs, and reduced-motion users get still snow. Group images keep the original frame.
+- `animation` places occasional glints on the artwork and draws the globe's 22 snow particles. Capture uses the last displayed phase, the clock pauses in hidden tabs, and reduced-motion users get still overlays. Group images keep the original frame.
 
 ## Development
 

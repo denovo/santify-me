@@ -1,6 +1,7 @@
 import { placeAccessory } from './accessory-geometry';
 import type {
   AccessorySpec,
+  AccessoryAnimation,
   BodyPose,
   FacePose,
   PlacedAccessory,
@@ -248,6 +249,30 @@ function drawGlobeSnow(ctx: CanvasRenderingContext2D, width: number, height: num
   ctx.stroke();
 }
 
+function drawGlint(
+  ctx: CanvasRenderingContext2D,
+  glint: NonNullable<AccessoryAnimation['glint']>,
+  width: number,
+  height: number,
+  timeMs: number,
+): void {
+  const progress = ((timeMs + glint.offsetMs) % 4600) / 950;
+  if (progress >= 1) return;
+  const pulse = Math.sin(progress * Math.PI) ** 2;
+  const x = glint.x * width;
+  const y = glint.y * height;
+  const radius = glint.radius * Math.min(width, height) * (0.65 + 0.35 * pulse);
+  ctx.globalAlpha *= pulse * 0.62;
+  ctx.fillStyle = '#FFF5E4';
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.quadraticCurveTo(x + radius * 0.12, y - radius * 0.12, x + radius * 0.72, y);
+  ctx.quadraticCurveTo(x + radius * 0.12, y + radius * 0.12, x, y + radius);
+  ctx.quadraticCurveTo(x - radius * 0.12, y + radius * 0.12, x - radius * 0.72, y);
+  ctx.quadraticCurveTo(x - radius * 0.12, y - radius * 0.12, x, y - radius);
+  ctx.fill();
+}
+
 /**
  * The single draw path used by both the live preview and the final export.
  * Mirroring is applied to the whole scene, so video and accessories agree.
@@ -259,7 +284,7 @@ export function drawScene(
   images: ImageCache,
   transform: SceneTransform,
   viewport: Viewport,
-  snowTimeMs = 0,
+  animationTimeMs = 0,
 ): void {
   const { width, height, mirror, matte } = viewport;
   ctx.save();
@@ -305,9 +330,16 @@ export function drawScene(
         item.rasterize ? outfitBitmap(image) : image,
         -item.pivotX, -item.pivotY, item.width, item.height,
       );
-      if (item.effect === 'snow') {
+      if (item.animation) {
         ctx.translate(-item.pivotX, -item.pivotY);
-        drawGlobeSnow(ctx, item.width, item.height, snowTimeMs);
+        if (item.animation.snow) {
+          ctx.save();
+          drawGlobeSnow(ctx, item.width, item.height, animationTimeMs);
+          ctx.restore();
+        }
+        if (item.animation.glint) {
+          drawGlint(ctx, item.animation.glint, item.width, item.height, animationTimeMs);
+        }
       }
     }
     ctx.restore();
@@ -344,7 +376,7 @@ export function drawGroupPhoto(
   specs: readonly AccessorySpec[],
   images: ImageCache,
   viewport: Viewport,
-  snowTimeMs = 0,
+  animationTimeMs = 0,
 ): void {
   const { width, height } = viewport;
   const sourceSize = groupSourceSize(source);
@@ -362,7 +394,7 @@ export function drawGroupPhoto(
   ctx.beginPath();
   ctx.rect(offsetX, offsetY, sourceSize.width * scale, sourceSize.height * scale);
   ctx.clip();
-  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport, snowTimeMs);
+  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport, animationTimeMs);
   applyGrain(ctx, width, height);
   ctx.restore();
 }

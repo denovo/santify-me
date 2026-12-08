@@ -96,7 +96,7 @@ export class CaptureService {
     mirror: boolean,
     bodyPose: BodyPose | null = null,
     size = 1080,
-    snowTimeMs = 0,
+    animationTimeMs = 0,
   ): Promise<CaptureResult> {
     const { width, height } = sourceSize(source);
     const effectivePose = pose ?? neutralPose(width, height);
@@ -112,7 +112,7 @@ export class CaptureService {
     canvas.height = size;
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Canvas unavailable');
-    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, snowTimeMs);
+    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, animationTimeMs);
     applyGrain(ctx, size, size, 0.2);
     const blob = await toBlob(canvas);
     const jpegUrl = URL.createObjectURL(blob);
@@ -127,7 +127,7 @@ export class CaptureService {
     specs: readonly AccessorySpec[],
     images: ImageCache,
     mirror: boolean,
-    snowTimeMs = 0,
+    animationTimeMs = 0,
   ): Promise<CaptureResult> {
     const { width, height } = groupPhotoSize(source, 2160);
     const canvas = document.createElement('canvas');
@@ -135,7 +135,7 @@ export class CaptureService {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
-    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror }, snowTimeMs);
+    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror }, animationTimeMs);
     // Round-off at the canvas edge, or transparency in the source, uses the app's matte.
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = '#FFF5E4';

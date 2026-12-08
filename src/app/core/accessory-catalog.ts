@@ -328,6 +328,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   frame('tree', 'tree-star', {
     anchor: 'crown', anchorRatio: { x: 0.5, y: 0.84 }, scale: 0.78,
     avatarBounds: [0.01, 0.01, 0.99, 0.96], order: 30,
+    animation: { glint: { x: 59 / 140, y: 46 / 112, radius: 0.10, offsetMs: 4100 } },
   }),
   ...(['leftEar', 'rightEar'] as const).map((anchor) =>
     frame('tree', `tree-bauble-${anchor === 'leftEar' ? 'left' : 'right'}`, {
@@ -337,12 +338,14 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   ),
   frame('tree', 'tree-lights', {
     opening: treeOpening, avatarBounds: [0.07, 0.20, 0.93, 0.94], order: 20, toggle: 'lights',
+    animation: { glint: { x: 63 / 360, y: 127 / 360, radius: 0.023, offsetMs: 2400 } },
   }),
   frame('tree', 'tree-tinsel', {
     opening: treeOpening, avatarBounds: [0.05, 0.26, 0.95, 0.97], order: 18, requiresToggle: 'tinsel',
   }),
   frame('wreath', 'wreath', {
     opening: wreathOpening, avatarBounds: [0.01, 0.01, 0.99, 0.99],
+    animation: { glint: { x: 178 / 360, y: 296 / 360, radius: 0.03, offsetMs: 3800 } },
   }),
   frame('wreath', 'wreath-baubles', {
     opening: wreathOpening, order: 20, toggle: 'baubles',
@@ -352,7 +355,8 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   }),
   frame('globe', 'globe', {
     opening: globeOpening, rotation: 'none', anchorRatio: { x: 0.5, y: 146 / 360 },
-    avatarBounds: [0.08, 0.01, 0.92, 0.985], effect: 'snow',
+    avatarBounds: [0.08, 0.01, 0.92, 0.985],
+    animation: { snow: true, glint: { x: 81 / 360, y: 75 / 360, radius: 0.032, offsetMs: 4050 } },
   }),
   frame('globe', 'globe-sparkles', {
     opening: globeOpening, rotation: 'none', anchorRatio: { x: 0.5, y: 146 / 360 },
@@ -363,6 +367,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   }),
   frame('pudding', 'pudding', {
     opening: puddingOpening, avatarBounds: [0.05, 0.01, 0.95, 0.95],
+    animation: { glint: { x: 168 / 360, y: 43 / 360, radius: 0.027, offsetMs: 4200 } },
   }),
 ];
 
