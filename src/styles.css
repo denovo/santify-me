@@ -314,9 +314,8 @@ h1 {
   width: 100%;
 }
 
-.camera__wordmark {
-  width: 90px;
-  height: auto;
+.camera__header .camera__change-look {
+  min-height: 44px;
 }
 
 .icon-btn {

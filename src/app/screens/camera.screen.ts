@@ -49,9 +49,9 @@ const CAMERA_MESSAGES: Record<string, string> = {
       <h1 class="sr-only" tabindex="-1">Photo preview</h1>
       <header class="camera__header">
         <button class="icon-btn" type="button" (click)="back()" aria-label="Back to welcome">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
         </button>
-        <img class="camera__wordmark" src="art/wordmark.svg" alt="Santify Me!" width="366" height="208" />
+        <button class="text-btn camera__change-look" type="button" (click)="changeLook()">Change look</button>
         <button
           class="icon-btn"
           type="button"
@@ -315,6 +315,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.camera.stop();
     this.state.photo.set(null);
     this.state.screen.set('welcome');
+  }
+
+  changeLook(): void {
+    this.state.clearNotice();
+    this.state.screen.set('character');
   }
 
   toggleAccessory(id: ToggleId): void {

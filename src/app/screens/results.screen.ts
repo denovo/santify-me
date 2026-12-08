@@ -45,8 +45,8 @@ import { CaptureService } from '../core/capture.service';
       <div class="results__actions">
         <button class="btn btn--primary" type="button" (click)="download()">Download image</button>
         <button class="btn btn--secondary" type="button" (click)="share()">Share</button>
-        <button class="text-btn" type="button" (click)="retake()">
-          {{ uploadedGroupResult() ? 'Choose another photo' : 'Retake' }}
+        <button class="text-btn" type="button" (click)="returnToPreview()">
+          {{ state.photo() ? 'Back to edit' : 'Retake' }}
         </button>
       </div>
 
@@ -79,15 +79,9 @@ export class ResultsScreen {
     else if (outcome === 'download') this.state.announce('Sharing unavailable — your image was downloaded');
   }
 
-  uploadedGroupResult(): boolean {
-    return this.state.photo() !== null && this.state.resultUrl() !== null && this.state.avatarUrl() === null;
-  }
-
-  retake(): void {
-    const choosePhoto = this.uploadedGroupResult();
+  returnToPreview(): void {
     this.state.resetResult();
-    this.state.photo.set(null);
-    this.state.notice.set(null);
-    this.state.screen.set(choosePhoto ? 'welcome' : 'camera');
+    this.state.clearNotice();
+    this.state.screen.set('camera');
   }
 }

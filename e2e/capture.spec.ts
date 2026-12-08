@@ -50,7 +50,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   expect(dimensions.naturalHeight).toBe(1080);
 
   await expect(page.getByRole('button', { name: 'Download image' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Back to edit' })).toBeVisible();
   expect(externalRequests).toEqual([]);
 });
 
@@ -115,8 +115,14 @@ test('a group photo decorates all three faces in the preview and full-frame down
     expect(Math.abs(data[offset] - original[offset])).toBeLessThan(25);
   }
 
-  await page.getByRole('button', { name: 'Choose another photo' }).click();
-  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to edit' }).click();
+  await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
+  await expect(beard).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Mirror the preview' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
 });
 
 test('an unreadable photo can be replaced on the welcome screen', async ({ page }) => {
@@ -162,11 +168,41 @@ test('download uses the santa-ify-me filename', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
 });
 
-test('retake returns to the camera screen', async ({ page }) => {
+test('an uploaded portrait keeps the photo and edits across two look changes and a return from results', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () => {
+      document.body.dataset['cameraRequested'] = 'true';
+      return Promise.reject(new DOMException('Unexpected camera request', 'NotAllowedError'));
+    };
+  });
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
-  await page.getByRole('button', { name: 'Classic Santa' }).click();
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  const beard = page.getByRole('button', { name: /Fluffy beard/ });
+  await beard.click();
+  await expect(beard).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+
+  const changeLook = page.getByRole('button', { name: 'Change look' });
+  await changeLook.click();
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
+  await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
+  await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeEnabled();
+  await changeLook.click();
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(beard).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Take photo' }).click();
-  await page.getByRole('button', { name: 'Retake' }).click();
-  await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
+  const result = page.getByAltText('Your square festive profile picture');
+  await expect(result).toBeVisible();
+  await page.getByRole('button', { name: 'Back to edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+  await expect(beard).toHaveAttribute('aria-pressed', 'false');
+
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(result).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download image' }).click();
+  expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
+  await expect(page.locator('body')).not.toHaveAttribute('data-camera-requested', 'true');
 });
