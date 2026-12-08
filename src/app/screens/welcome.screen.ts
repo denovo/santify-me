@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { AppState } from '../core/app-state.service';
+import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 
 @Component({
   selector: 'app-welcome',
@@ -29,10 +30,12 @@ import { AppState } from '../core/app-state.service';
           type="file"
           accept="image/*"
           aria-label="Upload a photograph"
+          [attr.aria-invalid]="uploadError() ? 'true' : null"
+          aria-describedby="upload-status"
           (change)="onFile($event)"
         />
       </div>
-      <p id="upload-status" class="welcome__upload-status" role="status">{{ uploadError() }}</p>
+      <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
 
       <p class="lede">
         Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
@@ -63,8 +66,10 @@ export class WelcomeScreen {
   readonly state = inject(AppState);
   readonly uploadError = signal('');
   private readonly destroyRef = inject(DestroyRef);
+  private uploadRequest = 0;
 
   start(groupSelfie = false): void {
+    this.uploadRequest++;
     this.state.clearNotice();
     this.state.groupSelfie.set(groupSelfie);
     this.state.photo.set(null);
@@ -80,21 +85,19 @@ export class WelcomeScreen {
   }
 
   private async loadPhoto(file: File): Promise<void> {
+    const request = ++this.uploadRequest;
     this.uploadError.set('');
-    const image = new Image();
-    const url = URL.createObjectURL(file);
-    image.src = url;
     try {
-      await image.decode();
-      if (this.destroyRef.destroyed) return;
+      const image = await decodePhoto(file);
+      if (this.destroyRef.destroyed || request !== this.uploadRequest) return;
       this.state.clearNotice();
       this.state.groupSelfie.set(false);
       this.state.photo.set(image);
       this.state.screen.set('character');
     } catch {
-      this.uploadError.set('That photo could not be opened. Try another image.');
-    } finally {
-      URL.revokeObjectURL(url);
+      if (!this.destroyRef.destroyed && request === this.uploadRequest) {
+        this.uploadError.set(UNREADABLE_PHOTO);
+      }
     }
   }
 }

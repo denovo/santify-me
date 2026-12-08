@@ -17,7 +17,7 @@ import {
   type ToggleId,
 } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
-import { CameraService, classifyCameraError } from '../core/camera.service';
+import { CameraService, classifyCameraError, type CameraErrorKind } from '../core/camera.service';
 import { CaptureService } from '../core/capture.service';
 import { FaceTracker } from '../core/face-tracker.service';
 import { avatarFraming, buildCoverTransform } from '../core/accessory-geometry';
@@ -31,14 +31,18 @@ import {
   type ImageCache,
 } from '../core/scene-renderer';
 import type { BodyPose, CropTransform, FacePose } from '../core/tracking.types';
+import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 
-const CAMERA_MESSAGES: Record<string, string> = {
-  denied: 'Camera access was blocked. Allow camera access in your browser settings, or go back to upload a photo.',
-  'not-found': 'No camera was found. Go back to upload a photo.',
-  busy: 'Another app is using your camera. Close it and try again, or go back to upload a photo.',
-  insecure: 'Camera access needs a secure (HTTPS) connection. Go back to upload a photo.',
-  unsupported: 'This browser cannot open a camera. Go back to upload a photo.',
-  unknown: 'The camera could not start. Go back to upload a photo.',
+type CameraProblem = CameraErrorKind | 'stopped';
+
+const CAMERA_MESSAGES: Record<CameraProblem, string> = {
+  denied: 'Camera access is blocked. Choose a photo to keep going.',
+  'not-found': 'We couldn’t find a camera. Choose a photo to keep going.',
+  busy: 'We couldn’t open the camera. Close other apps using it and try again, or choose a photo.',
+  insecure: 'This page can’t access the camera. Choose a photo to keep going.',
+  unsupported: 'This browser can’t open a camera. Choose a photo to keep going.',
+  unknown: 'We couldn’t start the camera. Try again or choose a photo.',
+  stopped: 'The camera preview stopped. Try again or choose a photo.',
 };
 
 @Component({
@@ -46,7 +50,7 @@ const CAMERA_MESSAGES: Record<string, string> = {
   providers: [CameraService, FaceTracker],
   template: `
     <main class="screen camera">
-      <h1 class="sr-only" tabindex="-1">Photo preview</h1>
+      <h1 #heading class="sr-only" tabindex="-1">Photo preview</h1>
       <header class="camera__header">
         <button class="icon-btn" type="button" (click)="back()" aria-label="Back to welcome">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
@@ -120,7 +124,37 @@ const CAMERA_MESSAGES: Record<string, string> = {
           }
         </div>
       </section>
-      <p id="camera-status" class="camera__status" role="status">{{ statusText() }}</p>
+      <div class="camera__feedback">
+        <p id="camera-status" class="camera__status" role="status">{{ statusText() }}</p>
+        <input
+          #photoInput hidden type="file" accept="image/*" aria-label="Choose a photograph"
+          [attr.aria-invalid]="uploadError() ? 'true' : null"
+          aria-describedby="preview-upload-status"
+          (change)="onFile($event)"
+        />
+        @if (cameraError() || canReplacePhoto()) {
+          <div class="camera__recovery">
+            <button #photoPicker class="btn btn--secondary" type="button" aria-describedby="camera-status preview-upload-status"
+              [attr.aria-disabled]="readingPhoto() || null" (click)="!readingPhoto() && photoInput.click()">
+              {{ cameraError() ? 'Choose a photo instead' : 'Replace photo' }}
+            </button>
+            @if (canRetryCamera()) {
+              <button class="text-btn" type="button" [disabled]="readingPhoto()" (click)="retryCamera()">
+                Try camera again
+              </button>
+            }
+          </div>
+        } @else if (state.modelState() === 'error') {
+          <div class="camera__recovery">
+            <button class="btn btn--secondary" type="button" [disabled]="cameraChanging() || state.capturing() || state.countdown() !== null"
+              (click)="retryTracking()">Retry tracking</button>
+            <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="shutter(true)">
+              Continue without decorations
+            </button>
+          </div>
+        }
+        <p id="preview-upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
+      </div>
 
       <section class="controls" aria-label="Festive controls">
         @if (availableToggles().length > 0) {
@@ -147,7 +181,7 @@ const CAMERA_MESSAGES: Record<string, string> = {
             type="button"
             (click)="switchCamera()"
             aria-label="Switch camera"
-            [disabled]="state.photo() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
+            [disabled]="state.photo() !== null || cameraError() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 8a8 8 0 0 0-14-2M4 16a8 8 0 0 0 14 2" />
@@ -192,7 +226,10 @@ const CAMERA_MESSAGES: Record<string, string> = {
 export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly state = inject(AppState);
   readonly cameraChanging = signal(false);
+  readonly cameraError = signal<CameraProblem | null>(null);
   readonly previewReady = signal(false);
+  readonly readingPhoto = signal(false);
+  readonly uploadError = signal('');
   private readonly photoPoses = signal<readonly FacePose[]>([]);
   private readonly selfieFaceCount = signal(0);
   readonly isGroupPhoto = computed(() => this.photoPoses().length > 1);
@@ -200,13 +237,23 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const photo = this.state.photo();
     return photo && this.isGroupPhoto() ? groupPhotoSize(photo, 720) : null;
   });
-  readonly canCapture = computed(
+  private readonly previewAvailable = computed(
     () =>
       this.previewReady() &&
       !this.cameraChanging() &&
+      !this.cameraError() &&
       !this.state.capturing() &&
       this.state.countdown() === null,
   );
+  readonly captureReady = computed(() => this.previewAvailable() && !this.readingPhoto());
+  readonly canCapture = computed(() => this.captureReady() && this.state.modelState() !== 'error');
+  readonly canReplacePhoto = computed(() =>
+    this.state.photo() !== null && this.previewAvailable() && this.state.modelState() === 'ready' && !this.state.hasFace(),
+  );
+  readonly canRetryCamera = computed(() => {
+    const error = this.cameraError();
+    return error === 'busy' || error === 'unknown' || error === 'stopped';
+  });
   private readonly character = computed(() => CHARACTERS.find(({ id }) => id === this.state.character()));
   private readonly specs = computed(() => activeAccessories(this.state.character(), this.state.toggles()));
   private readonly animated = computed(() => this.specs().some((spec) => spec.animation));
@@ -223,6 +270,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('video');
   readonly overlayRef = viewChild<ElementRef<HTMLCanvasElement>>('overlay');
+  readonly headingRef = viewChild<ElementRef<HTMLHeadingElement>>('heading');
+  readonly photoPickerRef = viewChild<ElementRef<HTMLButtonElement>>('photoPicker');
 
   private readonly camera = inject(CameraService);
   private readonly tracker = inject(FaceTracker);
@@ -233,7 +282,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
   private previewPrepared = false;
-  private photoSource: HTMLImageElement | null = null;
   private photoBodyPose: BodyPose | null = null;
   private images: ImageCache = new Map();
   private overlayCtx: CanvasRenderingContext2D | null = null;
@@ -275,10 +323,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   statusText(): string {
+    const cameraError = this.cameraError();
+    if (cameraError) return CAMERA_MESSAGES[cameraError];
     const notice = this.state.notice();
     if (notice) return notice;
     if (this.state.modelState() === 'error') {
-      return 'Face tracking couldn’t start. You can still take a photo without decorations.';
+      return 'We couldn’t track faces. Retry tracking or continue without decorations.';
     }
     if (this.state.modelState() === 'loading') return 'Warming up the festive tracking…';
     if (this.cameraChanging()) return 'Getting your camera ready…';
@@ -294,15 +344,15 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
     if (this.state.hasFace()) return this.character()?.photoLine ?? 'Looking tree-mendous. Pick your festive look!';
     return this.state.photo()
-      ? 'No face found. Try another photo or take this one without decorations.'
+      ? 'No face found. Replace the photo or take this one without decorations.'
       : 'No face found. Move into the light or take a photo without decorations.';
   }
 
   showTrackingLoader(): boolean {
-    if (this.state.notice()) return false;
+    if (this.cameraError() || this.state.notice()) return false;
     if (this.state.countdown() !== null) return false;
     const modelState = this.state.modelState();
-    const hasPhoto = this.photoSource !== null || this.state.photo() !== null;
+    const hasPhoto = this.state.photo() !== null;
     if (modelState === 'idle' || modelState === 'loading') return true;
     return modelState === 'ready' && !hasPhoto && !this.previewReady();
   }
@@ -343,7 +393,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   switchCamera(): void {
     if (
-      this.photoSource ||
+      this.state.photo() ||
+      this.cameraError() ||
       this.cameraChanging() ||
       this.state.capturing() ||
       this.state.countdown() !== null
@@ -351,8 +402,51 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     void this.openCamera(true);
   }
 
-  shutter(): void {
-    if (!this.canCapture()) return;
+  async onFile(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || this.readingPhoto() || (!this.cameraError() && !this.canReplacePhoto())) return;
+
+    this.readingPhoto.set(true);
+    this.uploadError.set('');
+    const image = await decodePhoto(file).catch(() => null);
+    if (this.disposed || this.state.screen() !== 'camera') return;
+    this.readingPhoto.set(false);
+    if (!image) {
+      this.uploadError.set(UNREADABLE_PHOTO);
+      if (document.activeElement === document.body) {
+        this.photoPickerRef()?.nativeElement.focus({ preventScroll: true });
+      }
+      return;
+    }
+    this.headingRef()?.nativeElement.focus({ preventScroll: true });
+    this.camera.stop();
+    this.videoRef()!.nativeElement.srcObject = null;
+    this.cameraError.set(null);
+    this.state.clearNotice();
+    this.state.groupSelfie.set(false);
+    this.state.photo.set(image);
+    this.tracker.reset();
+    await this.preparePreview();
+  }
+
+  retryCamera(): void {
+    if (!this.canRetryCamera() || this.readingPhoto()) return;
+    this.headingRef()?.nativeElement.focus({ preventScroll: true });
+    void this.openCamera(false);
+  }
+
+  retryTracking(): void {
+    if (this.state.modelState() !== 'error' || this.cameraChanging() ||
+        this.state.countdown() !== null || this.state.capturing()) return;
+    this.headingRef()?.nativeElement.focus({ preventScroll: true });
+    this.state.clearNotice();
+    void this.preparePreview();
+  }
+
+  shutter(withoutDecorations = false): void {
+    if (withoutDecorations ? !this.captureReady() : !this.canCapture()) return;
     if (this.state.countdownEnabled()) {
       this.state.countdown.set(3);
       this.state.announce('3');
@@ -360,7 +454,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         const value = (this.state.countdown() ?? 1) - 1;
         if (value <= 0) {
           this.clearCountdown();
-          void this.captureNow();
+          void this.captureNow(withoutDecorations);
         } else {
           this.state.countdown.set(value);
           this.state.announce(String(value));
@@ -368,7 +462,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       }, 1000);
       return;
     }
-    void this.captureNow();
+    void this.captureNow(withoutDecorations);
   }
 
   private clearCountdown(): void {
@@ -381,13 +475,19 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const overlay = this.overlayRef()?.nativeElement;
     if (overlay) this.overlayCtx = overlay.getContext('2d');
 
-    this.photoSource = this.state.photo();
-    if (this.photoSource) await this.preparePreview();
+    if (this.state.photo()) await this.preparePreview();
     else await this.openCamera(false);
   }
 
   private async preparePreview(): Promise<void> {
-    const image = this.photoSource;
+    this.previewReady.set(false);
+    this.previewPrepared = false;
+    this.avatarCrop = null;
+    this.photoBodyPose = null;
+    this.lastAnimationFrame = null;
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    const image = this.state.photo();
     await this.tracker.load(image ? 'IMAGE' : 'VIDEO', this.state.groupSelfie());
     if (this.disposed) return;
     const photoPoses = image ? this.tracker.detectPhoto(image) : [];
@@ -407,7 +507,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!ctx || !overlay) return;
 
     const now = performance.now();
-    const image = this.photoSource;
+    const image = this.state.photo();
     const video = this.videoRef()?.nativeElement;
     const source: CanvasImageSource | null = image ?? (video && video.readyState >= 2 ? video : null);
     if (!source || !this.previewPrepared) return;
@@ -484,6 +584,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.cameraChanging.set(true);
     this.previewReady.set(false);
     this.selfieFaceCount.set(0);
+    this.cameraError.set(null);
+    this.uploadError.set('');
     this.state.clearNotice();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
@@ -507,7 +609,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       if (!this.disposed) {
         this.camera.stop();
         this.cameraChanging.set(false);
-        this.state.notice.set(CAMERA_MESSAGES[classifyCameraError(error)]);
+        this.cameraError.set(classifyCameraError(error));
       }
       return;
     }
@@ -517,22 +619,24 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.cameraChanging.set(false);
   }
 
-  private async captureNow(): Promise<void> {
+  private async captureNow(withoutDecorations: boolean): Promise<void> {
+    if (!withoutDecorations && this.state.modelState() === 'error') return;
     const video = this.videoRef()?.nativeElement;
+    const photo = this.state.photo();
     const source =
-      this.photoSource ??
+      photo ??
       (video && video.readyState >= 2 && this.camera.active ? video : null);
     if (!source) {
       this.previewReady.set(false);
-      this.state.notice.set('The camera preview stopped. Reopen the camera or go back to upload a photo.');
+      this.cameraError.set('stopped');
       return;
     }
 
-    const pose = this.state.hasFace()
-      ? (this.photoSource ? (this.photoPoses()[0] ?? null) : this.tracker.currentPose)
+    const pose = !withoutDecorations && this.state.hasFace()
+      ? (photo ? (this.photoPoses()[0] ?? null) : this.tracker.currentPose)
       : null;
-    const bodyPose = this.photoSource ? this.photoBodyPose : this.tracker.currentBodyPose;
-    const accessories = this.specs();
+    const bodyPose = photo ? this.photoBodyPose : this.tracker.currentBodyPose;
+    const accessories = withoutDecorations ? [] : this.specs();
     this.state.capturing.set(true);
     this.state.flash.set(true);
     this.flashTimer = setTimeout(() => this.state.flash.set(false), 160);
@@ -540,10 +644,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     try {
       const mirror = this.state.mirror();
       const result = source instanceof HTMLVideoElement && this.state.groupSelfie()
-        ? await this.captureGroupSelfie(source, accessories, mirror)
-        : this.photoSource && this.isGroupPhoto()
-          ? await this.capture.captureGroup(this.photoSource, this.photoPoses(), accessories, this.images, mirror, this.animationTimeMs)
+        ? await this.captureGroupSelfie(source, accessories, mirror, withoutDecorations)
+        : photo && this.isGroupPhoto()
+          ? await this.capture.captureGroup(photo, this.photoPoses(), accessories, this.images, mirror, this.animationTimeMs)
           : await this.capture.capture(source, pose, pose ? accessories : [], this.images, mirror, bodyPose, 1080, this.animationTimeMs);
+      if (!result) return;
       if (this.disposed || this.state.screen() !== 'camera') {
         URL.revokeObjectURL(result.jpegUrl);
         return;
@@ -565,7 +670,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
   }
 
-  private captureGroupSelfie(video: HTMLVideoElement, specs: ReturnType<typeof activeAccessories>, mirror: boolean) {
+  private captureGroupSelfie(
+    video: HTMLVideoElement,
+    specs: ReturnType<typeof activeAccessories>,
+    mirror: boolean,
+    withoutDecorations: boolean,
+  ) {
     // Detect on the same frame that is exported, including after a countdown.
     const frame = document.createElement('canvas');
     frame.width = video.videoWidth;
@@ -573,7 +683,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const ctx = frame.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
     ctx.drawImage(video, 0, 0);
-    const poses = this.tracker.detectGroupCapture(frame, performance.now());
+    const poses = withoutDecorations ? [] : this.tracker.detectGroupCapture(frame, performance.now());
+    if (!withoutDecorations && this.state.modelState() === 'error') return null;
     return this.capture.captureGroup(frame, poses, specs, this.images, mirror, this.animationTimeMs);
   }
 
@@ -597,11 +708,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private async enableOutfitTracking(): Promise<void> {
     await this.tracker.loadBody();
-    if (!this.photoSource) return;
+    const photo = this.state.photo();
+    if (this.disposed || !photo) return;
     this.photoBodyPose = this.tracker.detectBody(
-      this.photoSource,
-      this.photoSource.naturalWidth,
-      this.photoSource.naturalHeight,
+      photo,
+      photo.naturalWidth,
+      photo.naturalHeight,
       performance.now(),
     );
   }

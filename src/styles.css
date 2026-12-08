@@ -116,13 +116,13 @@ button {
   gap: 16px;
 }
 
-.welcome__upload-status {
+.inline-error {
   margin: 0;
   color: var(--cranberry-dark);
   text-align: center;
 }
 
-.welcome__upload-status:empty {
+.inline-error:empty {
   position: absolute;
 }
 
@@ -748,6 +748,22 @@ h1 {
   text-align: center;
 }
 
+.camera__recovery {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 8px;
+}
+
+.camera__recovery .text-btn {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.camera__feedback .inline-error:not(:empty) {
+  margin-top: 6px;
+}
+
 .controls {
   display: flex;
   flex-direction: column;
@@ -1198,7 +1214,7 @@ h1 {
     grid-column: 1 / -1;
   }
 
-  .camera__status {
+  .camera__feedback {
     grid-row: 3;
   }
 

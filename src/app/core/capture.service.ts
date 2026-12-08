@@ -158,21 +158,18 @@ export class CaptureService {
   async share(
     blob: Blob,
     filename = 'santa-ify-me.jpg',
-  ): Promise<'shared' | 'download' | 'cancelled'> {
+  ): Promise<'shared' | 'unavailable' | 'failed' | 'cancelled'> {
     const file = new File([blob], filename, { type: 'image/jpeg' });
     const shareData: ShareData = {
       files: [file],
       url: APP_URL,
     };
-    if (navigator.canShare?.(shareData) && navigator.share) {
-      try {
-        await navigator.share(shareData);
-        return 'shared';
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
-      }
+    try {
+      if (!navigator.share || !navigator.canShare?.(shareData)) return 'unavailable';
+      await navigator.share(shareData);
+      return 'shared';
+    } catch (error) {
+      return error instanceof DOMException && error.name === 'AbortError' ? 'cancelled' : 'failed';
     }
-    this.download(blob, filename);
-    return 'download';
   }
 }

@@ -1,8 +1,8 @@
 # Santify Me! — Mobile UX roadmap
 
-**Goal:** A first-time phone user can choose or take a photo, try several looks, and save the intended picture without starting over or guessing what will happen.
+**Goal:** A first-time phone user can choose or take a photo, try several looks, and save the intended picture in portrait or landscape, including when they rotate the phone mid-flow.
 
-This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) in release order. The review covered the live app at 320×568, 360×640, and larger mobile viewports in Chromium and WebKit. Camera feeds and failure states were simulated. Native permissions, file pickers, and share sheets still need physical-device checks.
+This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) in release order, with a separately shippable landscape follow-up to phase 02. The review covered the live app at 320×568, 360×640, and larger mobile viewports in Chromium and WebKit. Camera feeds and failure states were simulated. Native permissions, file pickers, and share sheets still need physical-device checks.
 
 ## Release order
 
@@ -11,7 +11,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 | 01 | 3. User control and freedom | Change looks and return from Results without losing the photo | — |
 | 02 | 8. Aesthetic and minimalist design | Start and save without scrolling on a compact phone | 01 |
 | 03 | 9. Error recognition, diagnosis, and recovery | Recover on the screen where the problem occurs | 01 |
-| 04 | 2. Match with the real world | A still-photo editor and a distinct live shutter | 01, 03 |
+| [02 follow-up](#phase-02-follow-up--work-in-landscape) | 8. Aesthetic and minimalist design | Complete the photo flow in landscape, including in the installed app | 02, 03 |
+| 04 | 2. Match with the real world | A still-photo editor and a distinct live shutter | 01, 03, 02 follow-up |
 | 05 | 5. Error prevention | Choose full photo or square avatar before export | 04 |
 | 06 | 1. Visibility of system status | Accurate progress during permission, tracking, and export | 03–05 |
 | 07 | 6. Recognition rather than recall | Compare illustrated looks on the current photo | 01, 04 |
@@ -26,11 +27,11 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 3. Run `npm test`, `npm run build`, and `CI=1 npm run e2e` on a free port. Run build and browser suites sequentially because the build temporarily stamps source assets. Use mobile Chromium for regressions and WebKit for changed mobile flows. Record any physical device checks separately from emulated ones.
 4. At handoff, update the phase status and leave a short record: **branch/commit, behavior shipped, checks and outcomes, pending physical checks, next phase**. Keep each phase independently reviewable and deployable. Push or deploy when requested.
 
-**Mobile release checks:** Test the affected path at 320×568 and 360×640 CSS pixels, plus one larger phone viewport. Keep primary touch targets at least 44×44 CSS pixels and clear of safe-area insets. Verify focus moves to the new screen heading, test with enlarged text, and make sure the user can still complete the task. Check native pickers, browser Back, permissions, and sharing on physical iOS Safari and Android Chrome when those behaviors change.
+**Mobile release checks:** Test the affected path at 320×568 and 360×640 CSS pixels, plus one larger phone viewport. From the landscape follow-up onward, also check 568×320 and 640×360 and rotate during any affected capture, edit, or save flow. Keep primary touch targets at least 44×44 CSS pixels and clear of safe-area insets on all sides. Verify focus moves to the new screen heading, test with enlarged text, and make sure the user can still complete the task. Check native pickers, browser Back, permissions, and sharing on physical iOS Safari and Android Chrome when those behaviors change.
 
 ## Phase 01 — Reversible editing
 
-**Status:** Implemented and verified locally on `mobile-ux`. Not deployed.
+**Status:** Live at [santify.me](https://santify.me/) in release `e6f315fdf2`.
 
 **Why first:** The original preview offered no way to compare looks. Going home discarded the input; **Retake** after an uploaded portrait opened the camera.
 
@@ -46,7 +47,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 02 — Start and save in the first viewport
 
-**Status:** Implemented and verified locally on `mobile-ux`. Not deployed.
+**Status:** Live at [santify.me](https://santify.me/) in release `e6f315fdf2`.
 
 **Scope:** Compact the Welcome composition so that both the selfie and photo entry actions are visible on a short phone. Keep group selfie discoverable, and move decorative art below those actions or reduce its footprint. On Results, show the finished image first and place **Download photo** and **Share photo** close to it. Keep **Back to edit** visible and preserve both square and group presentations.
 
@@ -60,15 +61,35 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 03 — Recover without restarting
 
-**Status:** Planned.
+**Status:** Implemented and verified locally on `mobile-ux`. Not deployed.
 
 **Scope:** Give camera denial and other blocked camera states an inline **Choose a photo instead** action that keeps the chosen look. Reuse photo decoding for **Replace photo** after a missed face. Keep the original until a replacement has decoded; cancellation and invalid files leave it intact. Preserve the distinction between **Continue without decorations** and **Retry tracking**. Show unreadable-file errors beside the chooser, and show **Download instead** if file sharing is unavailable or fails.
 
-**Done when:** Deny the camera and complete a photo export without returning to Welcome or rechoosing the look. On an editor upload, cancel and then select a corrupt replacement: the original stays visible both times and the current error is visible and announced. Block the tracking model and verify retry and the explicit no-decoration path. Force unsupported sharing and verify that no download starts until the user taps **Download instead**.
+**Done when:** Deny the camera and complete a photo export without returning to Welcome or rechoosing the look. On an editor upload, cancel and then select a corrupt replacement: the original stays visible both times and the current error is visible and announced. Pick a valid replacement and confirm the look and accessory settings carry over. Block the tracking model and verify retry and the explicit no-decoration path. Force unsupported and failed sharing and verify that no download starts until the user taps **Download instead**. Cancelling the share sheet leaves the result available without showing an error.
 
-**Start here:** `src/app/screens/welcome.screen.ts`, `camera.screen.ts`, `results.screen.ts`, `src/app/core/face-tracker.service.ts`, `capture.service.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
+**Start here:** `src/app/screens/welcome.screen.ts`, `camera.screen.ts`, `results.screen.ts`, `src/app/core/photo-file.ts`, `face-tracker.service.ts`, `capture.service.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 03. Reproduce permission denial, invalid replacement, tracking failure, and unsupported image sharing. Add recovery beside each problem, preserve the original source and look, and assert the failure-to-success paths. Check the file-picker fallback on a physical phone if available.
+
+**Handoff record:** `mobile-ux`, based on `175923d`. Camera denial and a failed camera switch can fall back to photo selection in Preview. Invalid replacements leave the original intact. Tracking can be retried or bypassed, and sharing failures offer an explicit download. The production build, 40 unit tests, 74 Chromium end-to-end tests, and 12 targeted WebKit tests passed. At 320×568 with 200% text, both browser engines could use the camera and sharing fallback actions. Native picker, camera permissions, and share sheet checks on physical phones are pending. Next: the [landscape follow-up](#phase-02-follow-up--work-in-landscape).
+
+## Phase 02 follow-up — Work in landscape
+
+**Status:** Planned for after phase 03, so the landscape layout includes the inline recovery controls before phase 04 changes the editor.
+
+**Baseline:** `e2e/pwa.spec.ts` checks the solo camera layout at 812×375. It does not cover a full journey on a short landscape screen, and the installed app’s manifest currently requests portrait orientation.
+
+**Scope:** Let the browser and installed PWA follow the device orientation. Reflow Welcome, the look chooser, Preview, and Results for short, wide screens. Keep the preview and primary controls together, using the available width and allowing vertical scrolling where needed. Apply safe-area insets on both landscape edges. Keep the current photo, look, edits, or live stream when the phone rotates. Device orientation controls layout; photo framing and export still follow the existing format rules.
+
+**Done when:**
+
+- At 568×320, 640×360, and 812×375 CSS pixels with default text size, all three Welcome entry actions fit in the first viewport. The live preview and shutter fit together, as do the finished photo and **Download photo** on Results. Use element bounds to verify this for square, wide group, and tall group results. At 200% text, all actions and inline recovery controls stay reachable by vertical scrolling, with no clipped labels, overlaps, or horizontal scrolling.
+- Start in landscape and complete a solo selfie, a group selfie, and an upload through download in mobile Chromium and WebKit. Rotate from portrait to landscape and back during live preview, while editing an upload, and on Results. Rotation alone does not restart the camera, reset the look or edits, or regenerate the finished image. Overlays stay aligned, and downloads retain the expected framing and dimensions.
+- On physical iOS and Android, check both landscape directions in Safari/Chrome and the home-screen app with rotation enabled. Confirm cutouts and system gesture areas do not cover controls and that permissions, file picking, download, and supported sharing work in landscape. Record physical-device results separately from browser emulation.
+
+**Start here:** `public/manifest.webmanifest`, `src/styles.css`, `src/app/screens/`, `e2e/pwa.spec.ts`, `e2e/compact-layout.spec.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
+
+> **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 03. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the inline recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
 
 ## Phase 04 — A still-photo editor that behaves like one
 

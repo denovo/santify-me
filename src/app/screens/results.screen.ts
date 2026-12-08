@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CHARACTERS } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 import { CaptureService } from '../core/capture.service';
@@ -28,12 +28,16 @@ import { CaptureService } from '../core/capture.service';
       }
 
       <div class="results__actions">
-        <button class="btn btn--primary" type="button" (click)="download()">Download photo</button>
-        <button class="btn btn--secondary" type="button" (click)="share()">Share photo</button>
+        <button class="btn btn--primary" type="button" (click)="download()">
+          {{ shareError() ? 'Download instead' : 'Download photo' }}
+        </button>
+        <button class="btn btn--secondary" type="button" aria-describedby="share-status"
+          [attr.aria-disabled]="sharing() || null" (click)="share()">Share photo</button>
         <button class="text-btn results__edit" type="button" (click)="returnToPreview()">
           {{ state.photo() ? 'Back to edit' : 'Retake' }}
         </button>
       </div>
+      <p id="share-status" class="inline-error" role="status">{{ shareError() }}</p>
 
       <p class="lede">{{ photoLine() }}</p>
       <p class="privacy-note">
@@ -49,11 +53,14 @@ import { CaptureService } from '../core/capture.service';
 })
 export class ResultsScreen {
   readonly state = inject(AppState);
+  readonly shareError = signal('');
+  readonly sharing = signal(false);
   readonly photoLine = computed(() =>
     CHARACTERS.find(({ id }) => id === this.state.character())?.photoLine ??
     'That’s a cracking Christmas look. Your colleagues aren’t ready for this.',
   );
   private readonly captureService = inject(CaptureService);
+  private readonly destroyRef = inject(DestroyRef);
 
   download(): void {
     const blob = this.state.resultBlob();
@@ -64,10 +71,17 @@ export class ResultsScreen {
 
   async share(): Promise<void> {
     const blob = this.state.resultBlob();
-    if (!blob) return;
+    if (!blob || this.sharing()) return;
+    this.sharing.set(true);
     const outcome = await this.captureService.share(blob);
+    if (this.destroyRef.destroyed) return;
+    this.sharing.set(false);
+    this.shareError.set(
+      outcome === 'unavailable' ? 'This browser can’t share the photo directly. Download it to save a copy.'
+        : outcome === 'failed' ? 'We couldn’t share the photo. Download it to save a copy.'
+          : '',
+    );
     if (outcome === 'shared') this.state.announce('Shared successfully');
-    else if (outcome === 'download') this.state.announce('Sharing unavailable — your image was downloaded');
   }
 
   returnToPreview(): void {

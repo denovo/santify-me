@@ -133,12 +133,134 @@ test('an unreadable photo can be replaced on the welcome screen', async ({ page 
     mimeType: 'image/png',
     buffer: Buffer.from('not an image'),
   });
-  await expect(page.getByText('That photo could not be opened.')).toBeVisible();
+  await expect(page.locator('#upload-status')).toContainText('We couldn’t open that photo.');
   await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);
   await upload.setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.getByText('Photo uploaded')).toBeVisible();
 });
+
+test('a cancelled or unreadable replacement keeps the original preview and edits', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  const beard = page.getByRole('button', { name: /Fluffy beard/ });
+  await beard.click();
+  const preview = page.locator('canvas.photo-frame__overlay');
+  const readPixel = () => preview.evaluate((canvas: HTMLCanvasElement) =>
+    Array.from(canvas.getContext('2d')!.getImageData(360, 360, 1, 1).data));
+  const originalPixel = await readPixel();
+  expect(originalPixel[3]).toBe(255);
+  const replace = page.getByRole('button', { name: 'Replace photo' });
+
+  let chooser = page.waitForEvent('filechooser');
+  await replace.click();
+  await (await chooser).setFiles([]);
+  await expect(page.locator('#preview-upload-status')).toBeEmpty();
+  expect(await readPixel()).toEqual(originalPixel);
+
+  chooser = page.waitForEvent('filechooser');
+  await replace.press('Enter');
+  await (await chooser).setFiles({
+    name: 'unreadable.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('not an image'),
+  });
+  const error = page.locator('#preview-upload-status');
+  await expect(error).toHaveAttribute('role', 'status');
+  await expect(error).toContainText('We couldn’t open that photo.');
+  await expect(replace).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+  expect(await readPixel()).toEqual(originalPixel);
+
+  chooser = page.waitForEvent('filechooser');
+  await replace.click();
+  await (await chooser).setFiles('e2e/fixtures/group-photo.jpg');
+  await expect(page.locator('.camera__status')).toContainText('3 faces found');
+  await expect(error).toBeEmpty();
+  await expect(beard).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+});
+
+test.describe('tracking model recovery', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('a blocked tracking model can be retried or bypassed explicitly', async ({ page }) => {
+    let blockTracking = true;
+    await page.route(/\/face_landmarker\.task(?:\?|$)/, (route) =>
+      blockTracking ? route.abort() : route.continue());
+    await page.goto('/');
+    const upload = page.getByLabel('Upload a photograph');
+    const photo = 'e2e/fixtures/group-photo.jpg';
+    const classic = page.getByRole('button', { name: 'Classic Santa', exact: true });
+    const retry = page.getByRole('button', { name: 'Retry tracking' });
+    const bypass = page.getByRole('button', { name: 'Continue without decorations' });
+    await upload.setInputFiles(photo);
+    await classic.click();
+    await expect(page.locator('.camera__status')).toContainText('We couldn’t track faces.');
+    await expect(bypass).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
+
+    blockTracking = false;
+    await retry.click();
+    await expect(page.locator('.camera__status')).toContainText('3 faces found');
+    await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+
+    blockTracking = true;
+    await page.getByRole('button', { name: 'Back to welcome' }).click();
+    await upload.setInputFiles(photo);
+    await classic.click();
+    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+    await bypass.click();
+    await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
+    await page.getByRole('button', { name: 'Back to edit' }).click();
+    await expect(page.getByText('Photo uploaded')).toBeVisible();
+    await expect(retry).toBeEnabled();
+  });
+});
+
+for (const outcome of ['unsupported', 'failed', 'cancelled'] as const) {
+  test(`sharing ${outcome} does not trigger a download`, async ({ page }) => {
+    await page.addInitScript((outcome) => {
+      navigator.canShare = () => outcome !== 'unsupported';
+      navigator.share = async ({ files } = {}) => {
+        document.body.dataset['sharedFile'] = files?.[0]?.name;
+        throw new DOMException('Test share response', outcome === 'cancelled' ? 'AbortError' : 'NotAllowedError');
+      };
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (this.download) document.body.dataset['downloadStarted'] = 'true';
+        click.call(this);
+      };
+    }, outcome);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+    await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+    await page.getByRole('button', { name: 'Take photo' }).click();
+    const share = page.getByRole('button', { name: 'Share photo' });
+    await share.click();
+    const error = page.locator('#share-status');
+    const body = page.locator('body');
+    const fallback = page.getByRole('button', { name: 'Download instead' });
+    if (outcome === 'cancelled') {
+      await expect(body).toHaveAttribute('data-shared-file', 'santa-ify-me.jpg');
+      await expect(share).not.toHaveAttribute('aria-disabled');
+      await expect(error).toBeEmpty();
+      await expect(fallback).toHaveCount(0);
+      await expect(body).not.toHaveAttribute('data-download-started');
+      return;
+    }
+    await expect(error).toHaveAttribute('role', 'status');
+    await expect(error).toContainText(outcome === 'failed' ? 'We couldn’t share the photo' : 'This browser can’t share');
+    await expect(body).not.toHaveAttribute('data-download-started');
+    const download = page.waitForEvent('download');
+    await fallback.click();
+    expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
+  });
+}
 
 test('timer shows an animated 3, 2, 1 overlay before capture', async ({ page }) => {
   await page.goto('/');

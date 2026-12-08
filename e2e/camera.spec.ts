@@ -168,31 +168,70 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   await expect(status).toContainText('3 faces in frame.');
 });
 
-test('camera permission denial directs users to the welcome upload', async ({ browser }) => {
-  const context = await browser.newContext({ permissions: [] });
-  await context.grantPermissions([]);
-  const page = await context.newPage();
+test('camera permission denial can be recovered with a photo and the same look', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
       value: {
-        getUserMedia: () => Promise.reject(new DOMException('denied', 'NotAllowedError')),
-        enumerateDevices: () => Promise.resolve([]),
+        getUserMedia: () => {
+          const requests = Number(document.body.dataset['cameraRequests'] ?? 0);
+          document.body.dataset['cameraRequests'] = String(requests + 1);
+          return Promise.reject(new DOMException('denied', 'NotAllowedError'));
+        },
       },
     });
   });
 
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Rudolph' }).click();
+  const ears = page.getByRole('button', { name: /Cartoon ears/ });
+  await ears.click();
+  await expect(page.locator('.camera__status')).toContainText('Camera access is blocked');
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const choosePhoto = page.getByRole('button', { name: 'Choose a photo instead' });
+  await choosePhoto.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+  const box = (await choosePhoto.boundingBox())!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(568);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  const chooser = page.waitForEvent('filechooser');
+  await choosePhoto.click();
+  await (await chooser).setFiles('e2e/fixtures/group-photo.jpg');
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
+  await expect(page.locator('.camera__status')).toContainText('3 faces found');
+  await expect(ears).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toHaveCount(0);
+  await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
+
+  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
+});
+
+test('a failed camera switch can fall back to still-photo tracking', async ({ page }) => {
+  await page.addInitScript(() => {
+    const camera = navigator.mediaDevices;
+    const open = camera.getUserMedia.bind(camera);
+    let openCount = 0;
+    camera.getUserMedia = (options) => ++openCount === 1
+      ? open(options)
+      : Promise.reject(new DOMException('denied', 'NotAllowedError'));
+  });
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
-  await expect(page.locator('.camera__status')).toContainText('Go back to upload a photo', {
-    ignoreCase: true,
-  });
-  await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
-  await expect(page.locator('input[type="file"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Back to welcome' }).click();
-  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
-  await context.close();
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Switch camera' }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose a photo instead' }).click();
+  await (await chooser).setFiles('e2e/fixtures/group-photo.jpg');
+  await expect(page.locator('.camera__status')).toContainText('3 faces found');
 });
 
 test('leaving the camera stops a stream that finishes opening later', async ({ page }) => {

@@ -21,6 +21,7 @@ const BODY_INFERENCE_INTERVAL_MS = 150;
 export class FaceTracker {
   private disposed = false;
   private landmarker: MediaPipeFaceLandmarker | null = null;
+  private runningMode: 'IMAGE' | 'VIDEO' | null = null;
   private bodyLandmarker: MediaPipePoseLandmarker | null = null;
   private bodyLoad: Promise<void> | null = null;
   private bodyInput: CanvasRenderingContext2D | null = null;
@@ -67,7 +68,9 @@ export class FaceTracker {
 
   /** Loads MediaPipe on demand. Geometry only; no identity outputs are requested. */
   async load(mode: 'IMAGE' | 'VIDEO' = 'VIDEO', groupSelfie = false): Promise<void> {
-    if (this.landmarker || this.state.modelState() === 'loading') return;
+    if ((this.landmarker && this.runningMode === mode) || this.state.modelState() === 'loading') return;
+    this.landmarker?.close();
+    this.landmarker = null;
     this.state.modelState.set('loading');
     try {
       const { FilesetResolver, FaceLandmarker } = await import('@mediapipe/tasks-vision');
@@ -101,6 +104,7 @@ export class FaceTracker {
         return;
       }
       this.landmarker = landmarker;
+      this.runningMode = mode;
       this.state.modelState.set('ready');
       this.state.announce('Festive face tracking ready');
     } catch (error) {
@@ -118,7 +122,7 @@ export class FaceTracker {
       return poses;
     } catch (error) {
       console.error('Photo face inference failed', error);
-      this.state.modelState.set('error');
+      this.failTracking();
       return [];
     }
   }
@@ -276,8 +280,17 @@ export class FaceTracker {
       return this.facePoses(result, width, height);
     } catch (error) {
       console.error('Face inference failed', error);
+      this.failTracking();
       return null;
     }
+  }
+
+  private failTracking(): void {
+    const landmarker = this.landmarker;
+    this.landmarker = null;
+    this.reset();
+    this.state.modelState.set('error');
+    landmarker?.close();
   }
 
   private facePoses(result: FaceLandmarkerResult, width: number, height: number): FacePose[] {
