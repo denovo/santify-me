@@ -49,41 +49,35 @@ test('welcome screen works offline after the service worker is installed', async
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, {
     timeout: 20_000,
   });
-  // Prefetch is asynchronous: wait until the whole app shell is in the cache.
+  // Launch once online from the installed app's start URL under SW control.
+  await page.goto('/index.html');
+  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeVisible();
+  // On HTTPS Angular defers prefetch until idle. Wait for both the shell and
+  // its illustrated assets before simulating an installed app going offline.
+  const prefetchGroups = await page.evaluate(async () => {
+    const { assetGroups } = await (await fetch('/ngsw.json', { cache: 'no-store' })).json();
+    return assetGroups.filter(({ installMode }: { installMode: string }) => installMode === 'prefetch') as {
+      name: string;
+      urls: string[];
+    }[];
+  });
   await page.waitForFunction(
-    async () => {
-      for (const key of await caches.keys()) {
-        if (!key.endsWith(':assets:shell:cache')) continue;
-        const urls = (await (await caches.open(key)).keys()).map((request) => request.url);
-        return (
-          urls.some((url) => url.endsWith('/index.html')) &&
-          urls.some((url) => /\/main-.*\.js$/.test(url)) &&
-          urls.some((url) => /\/styles-.*\.css$/.test(url))
-        );
+    async (groups) => {
+      const keys = await caches.keys();
+      for (const group of groups) {
+        const key = keys.find((name) => name.endsWith(`:assets:${group.name}:cache`));
+        if (!key) return false;
+        const urls = new Set((await (await caches.open(key)).keys()).map(({ url }) => new URL(url).pathname));
+        if (!group.urls.every((url) => urls.has(url))) return false;
       }
-      return false;
+      return true;
     },
-    null,
+    prefetchGroups,
     { timeout: 30_000 },
   );
-  // Confirm the cached response is usable before cutting the network.
-  await expect
-    .poll(() =>
-      page.evaluate(async () => {
-        try {
-          return (await fetch('/index.html')).status;
-        } catch {
-          return 0;
-        }
-      }),
-    )
-    .toBe(200);
-
   await page.context().setOffline(true);
   await page.setViewportSize({ width: 568, height: 320 });
-  // The installed PWA starts at /index.html: Angular's SW cannot treat a bare "/"
-  // navigation as a navigation on emulated Android Chrome (no Accept header).
-  await page.goto('/index.html');
+  await page.reload();
   await expect(
     page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
   ).toBeVisible();
