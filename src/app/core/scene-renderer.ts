@@ -1,4 +1,10 @@
-import { placeAccessory } from './accessory-geometry';
+import {
+  avatarFraming,
+  bodyPoseFromFace,
+  buildCoverTransform,
+  buildCropTransform,
+  placeAccessory,
+} from './accessory-geometry';
 import type {
   AccessorySpec,
   AccessoryAnimation,
@@ -348,9 +354,9 @@ export function drawScene(
   ctx.restore();
 }
 
-type GroupPhotoSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
+type PhotoSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
 
-function groupSourceSize(source: GroupPhotoSource) {
+function photoSourceSize(source: PhotoSource) {
   if (source instanceof HTMLImageElement) {
     return { width: source.naturalWidth, height: source.naturalHeight };
   }
@@ -361,8 +367,8 @@ function groupSourceSize(source: GroupPhotoSource) {
 }
 
 /** Keep the source's proportions and avoid upscaling smaller photos. */
-export function groupPhotoSize(source: GroupPhotoSource, maxEdge: number) {
-  const { width, height } = groupSourceSize(source);
+export function fullPhotoSize(source: PhotoSource, maxEdge: number) {
+  const { width, height } = photoSourceSize(source);
   const scale = Math.min(1, maxEdge / Math.max(width, height));
   return {
     width: Math.max(1, Math.round(width * scale)),
@@ -370,25 +376,63 @@ export function groupPhotoSize(source: GroupPhotoSource, maxEdge: number) {
   };
 }
 
-export function drawGroupPhoto(
+function placePhotoAccessories(
+  poses: readonly FacePose[],
+  specs: readonly AccessorySpec[],
+  images: ImageCache,
+  animationTimeMs: number,
+  bodyPose: BodyPose | null,
+): LitAccessory[] {
+  if (poses.length === 1) {
+    return placeSceneAccessories(poses[0], specs, images, 1, bodyPose, animationTimeMs);
+  }
+  // Approximate depth from face size so the foreground look wins any overlap.
+  return [...poses]
+    .sort((a, b) => a.faceWidth - b.faceWidth)
+    .flatMap((pose) => placeSceneAccessories(pose, specs, images, 1, null, animationTimeMs));
+}
+
+export function drawAvatarPhoto(
   ctx: CanvasRenderingContext2D,
-  source: GroupPhotoSource,
+  source: HTMLImageElement,
+  poses: readonly FacePose[],
+  specs: readonly AccessorySpec[],
+  images: ImageCache,
+  viewport: Viewport,
+  animationTimeMs: number,
+  bodyPose: BodyPose | null,
+): void {
+  const { width, height } = viewport;
+  const { naturalWidth, naturalHeight } = source;
+  const placed = placePhotoAccessories(poses, specs, images, animationTimeMs, bodyPose);
+  // Use the usual portrait framing for one face, and a centred crop for
+  // groups and photos without detections.
+  const pose = poses.length === 1 ? poses[0] : null;
+  const outfitBody = pose && specs.some((spec) => spec.scaleBasis === 'shoulderWidth')
+    ? (bodyPose ?? bodyPoseFromFace(pose)) : null;
+  const transform = pose
+    ? (avatarFraming(placed, width) ?? buildCropTransform(naturalWidth, naturalHeight, width, pose, outfitBody))
+    : buildCoverTransform(naturalWidth, naturalHeight, width, height);
+  drawScene(ctx, source, placed, images, transform, { ...viewport, matte: true }, animationTimeMs);
+  applyGrain(ctx, width, height);
+}
+
+export function drawFullPhoto(
+  ctx: CanvasRenderingContext2D,
+  source: PhotoSource,
   poses: readonly FacePose[],
   specs: readonly AccessorySpec[],
   images: ImageCache,
   viewport: Viewport,
   animationTimeMs = 0,
+  bodyPose: BodyPose | null = null,
 ): void {
   const { width, height } = viewport;
-  const sourceSize = groupSourceSize(source);
+  const sourceSize = photoSourceSize(source);
   const scale = Math.min(width / sourceSize.width, height / sourceSize.height);
   const offsetX = (width - sourceSize.width * scale) / 2;
   const offsetY = (height - sourceSize.height * scale) / 2;
-  // Approximate depth from face size so the foreground look wins any overlap.
-  const faceAccessories = specs.filter((spec) => spec.scaleBasis !== 'shoulderWidth');
-  const placed = [...poses]
-    .sort((a, b) => a.faceWidth - b.faceWidth)
-    .flatMap((pose) => placeSceneAccessories(pose, faceAccessories, images, 1, null, animationTimeMs));
+  const placed = placePhotoAccessories(poses, specs, images, animationTimeMs, bodyPose);
   // Keep artwork inside the original frame even when the preview is letterboxed.
   ctx.clearRect(0, 0, width, height);
   ctx.save();

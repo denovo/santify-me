@@ -86,7 +86,7 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
 
     const result = page.getByAltText(format === 'square'
       ? 'Your square festive profile picture'
-      : 'Your festive group photo');
+      : 'Your full festive photo');
     const download = page.getByRole('button', { name: 'Download photo' });
     const share = page.getByRole('button', { name: 'Share photo' });
     const edit = page.getByRole('button', { name: 'Back to edit' });

@@ -395,8 +395,16 @@ h1 {
   pointer-events: none;
 }
 
-.photo-frame__overlay--group {
+.photo-frame__overlay--full {
   object-fit: contain;
+}
+
+.photo-frame__overlay--avatar {
+  border-radius: 50%;
+}
+
+.photo-format {
+  width: 100%;
 }
 
 .photo-frame__decoration {

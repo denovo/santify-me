@@ -101,7 +101,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await moustache.click();
 
   await page.getByRole('button', { name: 'Review photo' }).click();
-  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Your full festive photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();
@@ -119,7 +119,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await expect(page.getByRole('button', { name: 'Flip photo' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Review photo' }).click();
-  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Your full festive photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
 });
 
@@ -200,9 +200,12 @@ test.describe('tracking model recovery', () => {
     await expect(bypass).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Review photo' })).toBeDisabled();
 
+    const square = page.getByRole('button', { name: 'Square avatar' });
+    await square.click();
     blockTracking = false;
     await retry.click();
     await expect(page.locator('.camera__status')).toContainText('3 faces found');
+    await expect(square).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
 
     blockTracking = true;
@@ -324,6 +327,78 @@ test('Review ignores selfie preferences and Flip photo matches the preview and J
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('santify-preferences')!)))
     .toMatchObject({ mirror: true, countdownEnabled: true });
 });
+
+for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
+  test(`explicit photo framing matches preview and JPEG for ${subject}`, async ({ page }) => {
+    const groupPath = 'e2e/fixtures/group-photo.jpg';
+    const width = 690;
+    const height = 300;
+    const edges = [
+      { input: { create: { width: 48, height, channels: 3 as const, background: '#e23119' } }, left: 0, top: 0 },
+      { input: { create: { width: 48, height, channels: 3 as const, background: '#164aee' } }, left: width - 48, top: 0 },
+    ];
+    const portrait = await sharp(groupPath).extract({ left: 0, top: 0, width: 230, height }).toBuffer();
+    const photo = subject === 'group' ? groupPath : {
+      name: 'wide.png',
+      mimeType: 'image/png',
+      buffer: await sharp({ create: { width, height, channels: 3, background: '#f5e4d7' } })
+        .composite(subject === 'off-centre portrait' ? [...edges, { input: portrait, left: 140, top: 0 }] : edges)
+        .png().toBuffer(),
+    };
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/');
+    await page.getByLabel('Upload a photograph').setInputFiles(photo);
+    await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+    const preview = page.locator('.photo-frame__overlay');
+    const full = page.getByRole('button', { name: 'Full photo', exact: true });
+    const square = page.getByRole('button', { name: 'Square avatar', exact: true });
+    const review = page.getByRole('button', { name: 'Review photo' });
+    await expect(review).toBeEnabled();
+    await expect(subject === 'group' ? full : square).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.camera__status')).toContainText(
+      subject === 'no faces' ? 'No face found' : subject === 'group' ? '3 faces found' : 'Looking tree-mendous',
+    );
+
+    if (subject !== 'group') {
+      await full.click();
+      await expect(preview).toHaveCSS('object-fit', 'contain');
+      await review.click();
+      const download = page.waitForEvent('download');
+      await page.getByRole('button', { name: 'Download photo' }).click();
+      const { data, info } = await sharp(await (await download).path()).raw()
+        .toBuffer({ resolveWithObject: true });
+      expect({ width: info.width, height: info.height }).toEqual({ width, height });
+      expect(data[4 * 3] - data[4 * 3 + 2]).toBeGreaterThan(100);
+      const right = (width - 5) * 3;
+      expect(data[right + 2] - data[right]).toBeGreaterThan(100);
+      await page.getByRole('button', { name: 'Back to edit' }).click();
+      await expect(full).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    await square.click();
+    await expect(preview).toHaveCSS('border-radius', '50%');
+    await expect(review).toBeEnabled();
+    const png = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const pixels = (image: Buffer | string) => sharp(image).resize(48, 48).removeAlpha().raw().toBuffer();
+    const previewPixels = await pixels(Buffer.from(png.split(',')[1], 'base64'));
+    await review.click();
+    const result = page.getByAltText('Your square festive profile picture');
+    const avatar = page.getByAltText('Circular preview of your festive avatar');
+    await expect(avatar).toHaveAttribute('src', (await result.getAttribute('src'))!);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download photo' }).click();
+    const path = (await (await download).path())!;
+    const jpeg = await sharp(path).metadata();
+    expect({ width: jpeg.width, height: jpeg.height }).toEqual({ width: 1080, height: 1080 });
+    const jpegPixels = await pixels(path);
+    const difference = previewPixels.reduce((sum, pixel, index) => sum + Math.abs(pixel - jpegPixels[index]), 0);
+    expect(difference / previewPixels.length).toBeLessThan(8);
+    await page.getByRole('button', { name: 'Back to edit' }).click();
+    await expect(square).toHaveAttribute('aria-pressed', 'true');
+  });
+}
 
 test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.goto('/');

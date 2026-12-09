@@ -21,7 +21,7 @@ import { CaptureService } from '../core/capture.service';
             </div>
           } @else {
             <div class="results__photo results__group">
-              <img [src]="state.resultUrl()" alt="Your festive group photo" />
+              <img [src]="state.resultUrl()" [alt]="state.photo() ? 'Your full festive photo' : 'Your festive group photo'" />
             </div>
           }
         </div>

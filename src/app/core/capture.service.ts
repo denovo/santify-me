@@ -3,9 +3,10 @@ import { avatarFraming, bodyPoseFromFace, buildCropTransform } from './accessory
 import { APP_URL } from './app-config';
 import {
   applyGrain,
-  drawGroupPhoto,
+  drawAvatarPhoto,
+  drawFullPhoto,
   drawScene,
-  groupPhotoSize,
+  fullPhotoSize,
   placeSceneAccessories,
   type ImageCache,
 } from './scene-renderer';
@@ -107,41 +108,62 @@ export class CaptureService {
     const transform = avatarFraming(placed, size) ??
       buildCropTransform(width, height, size, effectivePose, outfitBody);
 
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d', { alpha: false });
-    if (!ctx) throw new Error('Canvas unavailable');
-    drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, animationTimeMs);
-    applyGrain(ctx, size, size, 0.2);
-    const blob = await toBlob(canvas);
-    const jpegUrl = URL.createObjectURL(blob);
-
-    // The results screen clips the actual JPEG to a circle in CSS.
-    return { blob, jpegUrl, avatarUrl: jpegUrl };
+    return this.captureSquare(size, (ctx) => {
+      drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, animationTimeMs);
+      applyGrain(ctx, size, size, 0.2);
+    });
   }
 
-  async captureGroup(
+  captureAvatarPhoto(
+    source: HTMLImageElement,
+    poses: readonly FacePose[],
+    specs: readonly AccessorySpec[],
+    images: ImageCache,
+    mirror: boolean,
+    animationTimeMs: number,
+    bodyPose: BodyPose | null,
+  ): Promise<CaptureResult> {
+    const size = 1080;
+    return this.captureSquare(size, (ctx) => {
+      drawAvatarPhoto(ctx, source, poses, specs, images, { width: size, height: size, mirror }, animationTimeMs, bodyPose);
+    });
+  }
+
+  async captureFullPhoto(
     source: HTMLImageElement | HTMLCanvasElement,
     poses: readonly FacePose[],
     specs: readonly AccessorySpec[],
     images: ImageCache,
     mirror: boolean,
     animationTimeMs = 0,
+    bodyPose: BodyPose | null = null,
   ): Promise<CaptureResult> {
-    const { width, height } = groupPhotoSize(source, 2160);
+    const { width, height } = fullPhotoSize(source, 2160);
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
-    drawGroupPhoto(ctx, source, poses, specs, images, { width, height, mirror }, animationTimeMs);
+    drawFullPhoto(ctx, source, poses, specs, images, { width, height, mirror }, animationTimeMs, bodyPose);
     // Round-off at the canvas edge, or transparency in the source, uses the app's matte.
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = '#FFF5E4';
     ctx.fillRect(0, 0, width, height);
     const blob = await toBlob(canvas);
     return { blob, jpegUrl: URL.createObjectURL(blob), avatarUrl: null };
+  }
+
+  private async captureSquare(size: number, draw: (ctx: CanvasRenderingContext2D) => void): Promise<CaptureResult> {
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) throw new Error('Canvas unavailable');
+    draw(ctx);
+    const blob = await toBlob(canvas);
+    const jpegUrl = URL.createObjectURL(blob);
+    // The results screen clips the actual JPEG to a circle in CSS.
+    return { blob, jpegUrl, avatarUrl: jpegUrl };
   }
 
   download(blob: Blob, filename = 'santa-ify-me.jpg'): void {

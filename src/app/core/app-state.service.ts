@@ -3,6 +3,7 @@ import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './
 
 export type Screen = 'welcome' | 'character' | 'camera' | 'results';
 export type ModelState = 'idle' | 'loading' | 'ready' | 'error';
+export type PhotoFormat = 'full' | 'avatar';
 
 const PREFERENCES_KEY = 'santify-preferences';
 
@@ -36,6 +37,7 @@ export class AppState {
   /** Set by the upload flow; the camera screen uses it instead of a live stream. */
   readonly photo = signal<HTMLImageElement | null>(null);
   readonly photoFlipped = signal(false);
+  readonly photoFormat = signal<PhotoFormat | null>(null);
 
   private lastAnnouncement = '';
 
@@ -78,6 +80,7 @@ export class AppState {
 
   selectPhoto(photo: HTMLImageElement | null): void {
     this.photoFlipped.set(false);
+    this.photoFormat.set(null);
     this.photo.set(photo);
   }
 

@@ -107,7 +107,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 05 — Explicit framing before export
 
-**Status:** Planned.
+**Status:** Implemented and verified in release `8409be28e3`.
 
 **Scope:** For selected photos, offer **Full photo** and **Square avatar** before Review. Suggest square for a detected solo portrait and full for a detected group, while keeping the choice available with zero or one detected face. Once the user chooses a format, tracking must not change it. Show the selected framing before export; show a circle mask for the avatar preview. Reuse the framing transform for preview and JPEG. Leave the live format rules as they are.
 
@@ -116,6 +116,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/camera.screen.ts`, `src/app/core/accessory-geometry.ts`, `capture.service.ts`, `scene-renderer.ts`, `e2e/capture.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 05. Let a user choose Full photo or Square avatar for any selected photo. Prove with wide and off-centre fixtures that detection cannot override the choice, the full-frame export preserves the source edges, and square preview/export use the same framing.
+
+**Handoff record:** `mobile-ux`, based on `464afc5`. The still editor offers **Full photo** and **Square avatar**; once chosen, the format survives a tracking retry and **Back to edit**. Both formats use the same drawing path for preview and JPEG. Tests check both edges of a wide single-face export and compare the square preview with its JPEG for an off-centre portrait, a photo with no detections, and a group. Chromium and WebKit also verified the framing controls at the three compact sizes and at 200% text. Next: [phase 06](#phase-06--accurate-progress-from-permission-to-result).
 
 ## Phase 06 — Accurate progress from permission to result
 

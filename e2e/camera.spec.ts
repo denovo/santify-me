@@ -207,7 +207,7 @@ test('camera permission denial can be recovered with a photo and the same look',
   await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
 
   await page.getByRole('button', { name: 'Review photo' }).click();
-  await expect(page.getByAltText('Your festive group photo')).toBeVisible();
+  await expect(page.getByAltText('Your full festive photo')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
