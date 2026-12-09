@@ -29,7 +29,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   await expect(page.getByRole('button', { name: 'Review photo' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   await expect(page.getByText('Photo selected')).toBeVisible();
-  await expect(page.getByText('Finding your face…')).toBeHidden({ timeout: 30_000 });
+  await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
   await expect(page.locator('.camera__status')).toContainText('No face found.');
 
   await page.getByRole('button', { name: 'Review photo' }).click();
@@ -181,8 +181,75 @@ test('a cancelled or unreadable replacement keeps the original preview and edits
   await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
 });
 
-test.describe('tracking model recovery', () => {
+test.describe('tracking progress and recovery', () => {
   test.use({ serviceWorkers: 'block' });
+
+  test('a selected photo stays visible through tracking and JPEG preparation', async ({ page }) => {
+    let loadModel!: () => void;
+    const modelGate = new Promise<void>((resolve) => { loadModel = resolve; });
+    await page.route(/\/face_landmarker\.task(?:\?|$)/, async (route) => {
+      await modelGate;
+      await route.continue();
+    });
+    await page.addInitScript(() => {
+      const toBlob = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function (callback, type, quality) {
+        if (type !== 'image/jpeg') {
+          toBlob.call(this, callback, type, quality);
+          return;
+        }
+        document.addEventListener('finish-image-encoding', (event) => {
+          if ((event as CustomEvent<boolean>).detail) toBlob.call(this, callback, type, quality);
+          else callback(null);
+        }, { once: true });
+      };
+    });
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
+    await page.getByLabel('Upload a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
+    await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+    const status = page.locator('#camera-status');
+    const review = page.getByRole('button', { name: 'Review photo' });
+    const preview = page.locator('.photo-frame__overlay');
+    const previewAlpha = () => preview.evaluate((canvas: HTMLCanvasElement) =>
+      canvas.getContext('2d')!.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data[3]);
+    try {
+      await expect(status).toHaveText('Loading face tracking…');
+      await expect(status).toHaveAttribute('role', 'status');
+      await expect(review).toBeDisabled();
+      await expect.poll(previewAlpha).toBe(255);
+      await status.evaluate((element) => {
+        const observer = new MutationObserver(() => {
+          if (element.textContent === 'Finding faces…') {
+            element.setAttribute('data-found-progress', 'true');
+            observer.disconnect();
+          }
+        });
+        observer.observe(element, { childList: true, characterData: true, subtree: true });
+      });
+    } finally {
+      loadModel();
+    }
+    await expect(status).toHaveAttribute('data-found-progress', 'true');
+    await expect(status).toContainText('3 faces found.');
+    await expect(review).toBeEnabled();
+
+    const finishEncoding = (succeeded: boolean) => page.evaluate((detail) => {
+      document.dispatchEvent(new CustomEvent('finish-image-encoding', { detail }));
+    }, succeeded);
+    await review.click();
+    await expect(status).toHaveText('Preparing your photo…');
+    await expect(review).toBeDisabled();
+    expect(await previewAlpha()).toBe(255);
+    await finishEncoding(false);
+    await expect(status).toHaveText('We couldn’t prepare your photo. Try again.');
+    await expect(review).toBeEnabled();
+    await review.click();
+    await expect(status).toHaveText('Preparing your photo…');
+    await finishEncoding(true);
+    await expect(page.getByAltText('Your full festive photo')).toBeVisible();
+  });
 
   test('a blocked tracking model can be retried or bypassed explicitly', async ({ page }) => {
     let blockTracking = true;

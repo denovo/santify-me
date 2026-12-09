@@ -98,7 +98,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             [attr.height]="photoPreviewSize()?.height ?? 720"
             aria-hidden="true"
           ></canvas>
-          @if (showTrackingLoader()) {
+          @if (cameraStartup()) {
             <div class="tracking-loader" aria-hidden="true">
               <div class="tracking-loader__card">
                 <span class="tracking-loader__spark tracking-loader__spark--one">✦</span>
@@ -122,7 +122,6 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
                   </span>
                   <span class="tracking-loader__spinner-centre">✦</span>
                 </span>
-                <span class="tracking-loader__label">Finding your face…</span>
               </div>
             </div>
           }
@@ -135,7 +134,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
         </div>
       </section>
       <div class="camera__feedback">
-        <p id="camera-status" class="camera__status" role="status">{{ statusText() }}</p>
+        <p id="camera-status" class="camera__status" role="status" aria-atomic="true">{{ statusText() }}</p>
         <input
           #photoInput hidden type="file" accept="image/*" aria-label="Choose a photograph"
           [attr.aria-invalid]="uploadError() ? 'true' : null"
@@ -252,6 +251,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
 export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly state = inject(AppState);
   readonly cameraChanging = signal(false);
+  readonly cameraStartup = signal<'requesting' | 'starting' | null>(null);
   readonly cameraError = signal<CameraProblem | null>(null);
   readonly previewReady = signal(false);
   readonly readingPhoto = signal(false);
@@ -314,7 +314,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private countdownTimer: ReturnType<typeof setInterval> | null = null;
   private flashTimer: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
-  private previewPrepared = false;
+  private readonly previewPrepared = signal(false);
+  private readonly findingFaces = signal(false);
   private readonly photoBodyPose = signal<BodyPose | null>(null);
   private images: ImageCache = new Map();
   private overlayCtx: CanvasRenderingContext2D | null = null;
@@ -328,11 +329,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     afterRenderEffect(() => {
       const photo = this.state.photo();
       const ctx = this.overlayCtx;
-      // Read the detections even when the format was picked before tracking finished.
-      const poses = this.photoPoses();
-      if (!this.previewPrepared || !photo || !ctx) return;
-      this.drawSelectedPhoto(ctx, photo, poses);
-      this.previewReady.set(true);
+      if (!photo || !ctx) return;
+      const prepared = this.previewPrepared();
+      this.drawSelectedPhoto(ctx, photo, prepared ? this.photoPoses() : []);
+      this.previewReady.set(prepared);
     });
   }
 
@@ -354,15 +354,20 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   statusText(): string {
+    if (this.state.capturing()) return 'Preparing your photo…';
+    if (this.readingPhoto()) return 'Opening your photo…';
+    if (this.cameraStartup() === 'requesting') return 'Waiting for camera permission…';
+    if (this.cameraStartup() === 'starting') return 'Starting the camera…';
     const cameraError = this.cameraError();
     if (cameraError) return CAMERA_MESSAGES[cameraError];
+    const modelState = this.state.modelState();
+    if (modelState === 'loading') return 'Loading face tracking…';
+    if (modelState === 'ready' && this.findingFaces() && !this.previewReady()) return 'Finding faces…';
     const notice = this.state.notice();
     if (notice) return notice;
-    if (this.state.modelState() === 'error') {
+    if (modelState === 'error') {
       return 'We couldn’t track faces. Retry tracking or continue without decorations.';
     }
-    if (this.state.modelState() === 'loading') return 'Warming up the festive tracking…';
-    if (this.cameraChanging()) return 'Getting your camera ready…';
     if (!this.previewReady()) return 'Getting your preview ready…';
     if (this.isGroupPhoto()) {
       const count = this.photoPoses().length;
@@ -380,15 +385,6 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     return this.state.photo()
       ? 'No face found. Replace the photo or review it without decorations.'
       : 'No face found. Move into the light or take a photo without decorations.';
-  }
-
-  showTrackingLoader(): boolean {
-    if (this.cameraError() || this.state.notice()) return false;
-    if (this.state.countdown() !== null) return false;
-    const modelState = this.state.modelState();
-    const hasPhoto = this.state.photo() !== null;
-    if (modelState === 'idle' || modelState === 'loading') return true;
-    return modelState === 'ready' && !hasPhoto && !this.previewReady();
   }
 
   toggleLabel(id: ToggleId): string {
@@ -527,21 +523,30 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   private async preparePreview(): Promise<void> {
     this.previewReady.set(false);
-    this.previewPrepared = false;
+    this.previewPrepared.set(false);
+    this.findingFaces.set(false);
     this.avatarCrop = null;
     this.photoBodyPose.set(null);
     this.lastAnimationFrame = null;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     const image = this.state.photo();
-    await this.tracker.load(image ? 'IMAGE' : 'VIDEO', this.state.groupSelfie());
-    if (this.disposed) return;
-    const photoPoses = image ? this.tracker.detectPhoto(image) : [];
+    if (!image) this.clearOverlay();
     const character = this.state.character();
-    this.images = await loadImages(assetsForCharacter(character));
+    const [, images] = await Promise.all([
+      this.tracker.load(image ? 'IMAGE' : 'VIDEO', this.state.groupSelfie()),
+      loadImages(assetsForCharacter(character)),
+    ]);
     if (this.disposed) return;
-    this.previewPrepared = true;
-    this.photoPoses.set(photoPoses);
+    this.images = images;
+    if (this.state.modelState() === 'ready') {
+      this.findingFaces.set(true);
+      // Give the browser a paint before the first synchronous inference.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      if (this.disposed) return;
+    }
+    this.photoPoses.set(image ? this.tracker.detectPhoto(image) : []);
+    this.previewPrepared.set(true);
     if (!image || this.animated()) this.loop();
   }
 
@@ -554,7 +559,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
     const now = performance.now();
     const image = this.state.photo();
-    if (!this.previewPrepared) return;
+    if (!this.previewPrepared()) return;
 
     const animate = this.animated() && !this.reducedMotion.matches;
     if (!animate) this.lastAnimationFrame = null;
@@ -617,15 +622,23 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     drawPhoto(ctx, photo, poses, this.specs(), this.images, viewport, this.animationTimeMs, this.photoBodyPose());
   }
 
+  private clearOverlay(): void {
+    const ctx = this.overlayCtx;
+    if (ctx) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  }
+
   private async openCamera(switching: boolean): Promise<void> {
     this.cameraChanging.set(true);
+    this.cameraStartup.set(switching ? 'starting' : 'requesting');
     this.previewReady.set(false);
+    this.findingFaces.set(false);
     this.selfieFaceCount.set(0);
     this.cameraError.set(null);
     this.uploadError.set('');
     this.state.clearNotice();
     cancelAnimationFrame(this.raf);
     this.raf = 0;
+    this.clearOverlay();
     this.tracker.reset();
     this.avatarCrop = null;
     const video = this.videoRef()!.nativeElement;
@@ -641,17 +654,20 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         await this.camera.start(current);
         if (this.disposed) return;
       }
+      this.cameraStartup.set('starting');
       await this.camera.attach(video);
     } catch (error) {
       if (!this.disposed) {
         this.camera.stop();
+        this.cameraStartup.set(null);
         this.cameraChanging.set(false);
         this.cameraError.set(classifyCameraError(error));
       }
       return;
     }
     if (this.disposed) return;
-    if (this.previewPrepared) this.loop();
+    this.cameraStartup.set(null);
+    if (this.previewPrepared()) this.loop();
     else await this.preparePreview();
     this.cameraChanging.set(false);
   }
@@ -708,8 +724,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     } catch (error) {
       if (this.disposed) return;
       console.error('Capture failed', error);
-      this.state.notice.set('The photo could not be saved. Please try again.');
-      this.state.announce('The photo could not be saved');
+      this.state.notice.set('We couldn’t prepare your photo. Try again.');
     } finally {
       if (!this.disposed) this.state.capturing.set(false);
     }
@@ -746,7 +761,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.raf = 0;
       this.lastAnimationFrame = null;
     } else if ((!this.state.photo() || this.animated()) &&
-        !this.cameraChanging() && this.previewPrepared && this.raf === 0) {
+        !this.cameraChanging() && this.previewPrepared() && this.raf === 0) {
       this.loop();
     }
   }

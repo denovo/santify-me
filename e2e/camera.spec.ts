@@ -9,7 +9,7 @@ test('camera controls and toggles work with the chosen character', async ({ page
   await page.getByRole('button', { name: 'Rudolph' }).click();
 
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
-  await expect(page.getByText('Finding your face…')).toBeVisible();
+  await expect(page.locator('#camera-status')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   const realistic = page.getByRole('button', { name: /Realistic style/ });
@@ -106,7 +106,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
     let faces = 2;
     document.addEventListener('show-third-face', () => { faces = 3; });
     document.addEventListener('hide-third-face', () => { faces = 2; });
-    navigator.mediaDevices.getUserMedia = async () => {
+    const getUserMedia = async () => {
       const image = new Image();
       image.src = jpeg;
       await image.decode();
@@ -128,6 +128,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
       draw();
       return stream;
     };
+    Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
   }, `data:image/jpeg;base64,${fixture.toString('base64')}`);
 
   await page.goto('/');
@@ -142,6 +143,18 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   await expect(status).toContainText('2 faces in frame.');
   await page.evaluate(() => document.dispatchEvent(new Event('show-third-face')));
   await expect(status).toContainText('3 faces in frame.');
+  await expect(status).toHaveAttribute('role', 'status');
+  const stableCountAnnouncements = await status.evaluate(async (element) => {
+    const announcements: string[] = [];
+    const observer = new MutationObserver(() => announcements.push(element.textContent ?? ''));
+    observer.observe(element, { childList: true, characterData: true, subtree: true });
+    for (let frame = 0; frame < 12; frame++) {
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    }
+    observer.disconnect();
+    return announcements;
+  });
+  expect(stableCountAnnouncements).toEqual([]);
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Mirror the preview' }).click();
@@ -176,7 +189,11 @@ test('camera permission denial can be recovered with a photo and the same look',
         getUserMedia: () => {
           const requests = Number(document.body.dataset['cameraRequests'] ?? 0);
           document.body.dataset['cameraRequests'] = String(requests + 1);
-          return Promise.reject(new DOMException('denied', 'NotAllowedError'));
+          return new Promise<MediaStream>((_, reject) => {
+            document.addEventListener('deny-camera', () => {
+              reject(new DOMException('denied', 'NotAllowedError'));
+            }, { once: true });
+          });
         },
       },
     });
@@ -186,9 +203,13 @@ test('camera permission denial can be recovered with a photo and the same look',
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Rudolph' }).click();
+  const status = page.locator('#camera-status');
+  await expect(status).toHaveText('Waiting for camera permission…');
+  await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
   const ears = page.getByRole('button', { name: /Cartoon ears/ });
   await ears.click();
-  await expect(page.locator('.camera__status')).toContainText('Camera access is blocked');
+  await page.evaluate(() => document.dispatchEvent(new Event('deny-camera')));
+  await expect(status).toContainText('Camera access is blocked');
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   const choosePhoto = page.getByRole('button', { name: 'Choose a photo instead' });

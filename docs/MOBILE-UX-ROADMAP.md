@@ -73,24 +73,6 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 **Handoff record:** `mobile-ux`, based on `175923d`. Camera denial and a failed camera switch can fall back to photo selection in Preview. Invalid replacements leave the original intact. Tracking can be retried or bypassed, and sharing failures offer an explicit download. The production build, 40 unit tests, 74 Chromium end-to-end tests, and 12 targeted WebKit tests passed. At 320×568 with 200% text, both browser engines could use the camera and sharing fallback actions. Native picker, camera permissions, and share sheet checks on physical phones are pending.
 
-## Phase 02 follow-up — Work in landscape
-
-**Status:** Planned for after phase 06 so the landscape layout covers the still editor, framing, and recovery and progress states.
-
-**Baseline:** `e2e/pwa.spec.ts` checks the solo camera layout at 812×375. It does not cover a full journey on a short landscape screen, and the installed app’s manifest currently requests portrait orientation.
-
-**Scope:** Let the browser and installed PWA follow the device orientation. Reflow Welcome, the look chooser, Preview, and Results for short, wide screens. Keep the preview and primary controls together, using the available width and allowing vertical scrolling where needed. Apply safe-area insets on both landscape edges. Keep the current photo, look, edits, or live stream when the phone rotates. Device orientation controls layout; photo framing and export still follow the existing format rules.
-
-**Done when:**
-
-- At 568×320, 640×360, and 812×375 CSS pixels with default text size, all three Welcome entry actions fit in the first viewport. The live preview and shutter fit together, as do the finished photo and **Download photo** on Results. Use element bounds to verify this for square, wide group, and tall group results. At 200% text, all actions and inline recovery controls stay reachable by vertical scrolling, with no clipped labels, overlaps, or horizontal scrolling.
-- Start in landscape and complete a solo selfie, a group selfie, and an upload through download in mobile Chromium and WebKit. Rotate from portrait to landscape and back during live preview, while editing an upload, and on Results. Rotation alone does not restart the camera, reset the look or edits, or regenerate the finished image. Overlays stay aligned, and downloads retain the expected framing and dimensions.
-- On physical iOS and Android, check both landscape directions in Safari/Chrome and the home-screen app with rotation enabled. Confirm cutouts and system gesture areas do not cover controls and that permissions, file picking, download, and supported sharing work in landscape. Record physical-device results separately from browser emulation.
-
-**Start here:** `public/manifest.webmanifest`, `src/styles.css`, `src/app/screens/`, `e2e/pwa.spec.ts`, `e2e/compact-layout.spec.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
-
-> **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 06. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the still editor, framing controls, and progress and recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
-
 ## Phase 04 — A still-photo editor that behaves like one
 
 **Status:** Implemented and verified in release `78fa35a57b`.
@@ -121,7 +103,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 06 — Accurate progress from permission to result
 
-**Status:** Planned.
+**Status:** Implemented and verified in release `1831afbab9`.
 
 **Scope:** Distinguish **Waiting for camera permission**, **Loading face tracking**, **Finding faces**, and **Preparing your photo**. Keep the selected photo or available live feed visible while possible. Report the group face count near the preview, provide concise accessible status updates, and keep the output action disabled only while it cannot succeed.
 
@@ -130,6 +112,26 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/camera.screen.ts`, `src/app/core/camera.service.ts`, `face-tracker.service.ts`, `app-state.service.ts`, `e2e/camera.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 06. Make the visible and accessible phase messages reflect permission, tracker loading, detection, and export rather than a single generic spinner. Use delayed browser stubs to verify each state, including failure and recovery. Preserve the recovery actions from phase 03.
+
+**Handoff record:** `mobile-ux`, based on `1e41452`. Preview distinguishes camera permission, startup, tracking setup, detection, and JPEG preparation. Selected photos and available camera feeds remain visible during tracking setup. Tests delay permission, model loading, and JPEG prep, verify recovery, and confirm that a steady group count does not repeat its announcement. The production build, 40 unit tests, 84 Chromium end-to-end tests, and 12 targeted mobile WebKit checks passed. Physical-device checks are pending. Next: the [landscape follow-up](#phase-02-follow-up--work-in-landscape).
+
+## Phase 02 follow-up — Work in landscape
+
+**Status:** Next. The landscape layout will cover the still editor, framing, and recovery and progress states.
+
+**Baseline:** `e2e/pwa.spec.ts` checks the solo camera layout at 812×375. It does not cover a full journey on a short landscape screen, and the installed app’s manifest currently requests portrait orientation.
+
+**Scope:** Let the browser and installed PWA follow the device orientation. Reflow Welcome, the look chooser, Preview, and Results for short, wide screens. Keep the preview and primary controls together, using the available width and allowing vertical scrolling where needed. Apply safe-area insets on both landscape edges. Keep the current photo, look, edits, or live stream when the phone rotates. Device orientation controls layout; photo framing and export still follow the existing format rules.
+
+**Done when:**
+
+- At 568×320, 640×360, and 812×375 CSS pixels with default text size, all three Welcome entry actions fit in the first viewport. The live preview and shutter fit together, as do the finished photo and **Download photo** on Results. Use element bounds to verify this for square, wide group, and tall group results. At 200% text, all actions and inline recovery controls stay reachable by vertical scrolling, with no clipped labels, overlaps, or horizontal scrolling.
+- Start in landscape and complete a solo selfie, a group selfie, and an upload through download in mobile Chromium and WebKit. Rotate from portrait to landscape and back during live preview, while editing an upload, and on Results. Rotation alone does not restart the camera, reset the look or edits, or regenerate the finished image. Overlays stay aligned, and downloads retain the expected framing and dimensions.
+- On physical iOS and Android, check both landscape directions in Safari/Chrome and the home-screen app with rotation enabled. Confirm cutouts and system gesture areas do not cover controls and that permissions, file picking, download, and supported sharing work in landscape. Record physical-device results separately from browser emulation.
+
+**Start here:** `public/manifest.webmanifest`, `src/styles.css`, `src/app/screens/`, `e2e/pwa.spec.ts`, `e2e/compact-layout.spec.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
+
+> **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 06. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the still editor, framing controls, and progress and recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
 
 ## Phase 07 — Compare looks in the preview
 

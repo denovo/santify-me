@@ -106,7 +106,6 @@ export class FaceTracker {
       this.landmarker = landmarker;
       this.runningMode = mode;
       this.state.modelState.set('ready');
-      this.state.announce('Festive face tracking ready');
     } catch (error) {
       if (this.disposed) return;
       console.error('FaceLandmarker failed to initialise', error);
