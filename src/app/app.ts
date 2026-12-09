@@ -12,6 +12,7 @@ import { WelcomeScreen } from './screens/welcome.screen';
 @Component({
   selector: 'app-root',
   imports: [WelcomeScreen, CharacterScreen, CameraScreen, ResultsScreen, SponsorCard, SnowOverlay],
+  host: { '[class.app-in-flow]': "state.screen() !== 'welcome'" },
   template: `
     @if (state.screen() === 'welcome' || state.screen() === 'results') {
       <app-snow-overlay />

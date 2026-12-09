@@ -6,7 +6,8 @@ test('manifest, metadata and icons are present', async ({ page }) => {
   expect(manifestHref).toMatch(/(?:^|\/)manifest\.webmanifest\?release=[a-f0-9]{10}$/);
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#C62828');
   const ogImage = await page.locator('meta[property="og:image"]').getAttribute('content');
-  expect(ogImage).toMatch(/^\/{1,2}release\/[a-f0-9]{10}\/og-image\.png$/);
+  expect(ogImage).toMatch(/^https:\/\/santify\.me\/release\/[a-f0-9]{10}\/og-image\.png$/);
+  expect((await page.request.get(new URL(ogImage!).pathname)).ok()).toBeTruthy();
   const iconHref = await page.locator('link[rel="icon"]').getAttribute('href');
   expect(iconHref).toMatch(/^\/{1,2}release\/[a-f0-9]{10}\/favicon\.svg$/);
 
@@ -37,7 +38,7 @@ test('hashed assets are immutable and the app shell is never cached', async ({ p
   const scriptResponse = await page.request.get(script!);
   expect(scriptResponse.headers()['cache-control']).toContain('immutable');
 
-  const wordmark = await page.locator('link[rel="preload"]').getAttribute('href');
+  const wordmark = await page.locator('link[rel="preload"][href$="/wordmark.svg"]').getAttribute('href');
   expect(wordmark).toMatch(/^\/release\/[a-f0-9]{10}\/art\/wordmark\.svg$/);
   const artResponse = await page.request.get(wordmark!);
   expect(artResponse.headers()['cache-control']).toContain('immutable');

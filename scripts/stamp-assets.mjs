@@ -157,7 +157,7 @@ for (const file of textFiles()) {
       [/\/wasm\b/g, `${releasePrefix}/wasm`],
       [/\/models\//g, `${releasePrefix}/models/`],
       [/\bfavicon\.svg/g, `${releasePrefix}/favicon.svg`],
-      [/\bog-image\.png/g, `${releasePrefix}/og-image.png`],
+      [/\/og-image\.png/g, `${releasePrefix}/og-image.png`],
       [/\/manifest\.webmanifest/g, `${releasePrefix}/manifest.webmanifest`],
     ];
     for (const [pattern, replacement] of patterns) {

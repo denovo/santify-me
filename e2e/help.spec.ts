@@ -35,10 +35,12 @@ test('contextual help is reachable from camera permission through saving at enla
 
   await page.getByRole('button', { name: 'Review photo' }).click();
   const saveHelp = page.getByText('Help with downloading and sharing', { exact: true });
-  await expect(page.getByText('santa-ify-me.jpg', { exact: true })).toBeHidden();
+  const downloadName = page.getByRole('main').getByText('santa-ify-me.jpg', { exact: true });
+  await expect(saveHelp).toBeVisible();
+  await expect(downloadName).toBeHidden();
   await saveHelp.click();
   await page.setViewportSize({ width: 640, height: 360 });
-  await expect(page.getByText('santa-ify-me.jpg', { exact: true })).toBeVisible();
+  await expect(downloadName).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(640);
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();

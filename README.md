@@ -48,7 +48,8 @@ npm run build
 npx wrangler deploy
 ```
 
-`wrangler.jsonc` points at the compiled Angular output directory and uses SPA routing.
-Set `santify.me` as a custom domain in Cloudflare and point its DNS at the Worker.
+`wrangler.jsonc` points at the compiled Angular output directory. Cloudflare serves `/` from
+`index.html` and returns 404 for unknown paths. Set `santify.me` as a custom domain and configure
+a permanent Cloudflare redirect from `www.santify.me` to `santify.me`, preserving the path and query.
 
 See `docs/monetisation.md` for the optional sponsorship model.

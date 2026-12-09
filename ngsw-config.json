@@ -2,6 +2,7 @@
   "$schema": "./node_modules/@angular/service-worker/config/schema.json",
   "index": "/index.html",
   "appData": { "release": "__RELEASE__" },
+  "navigationUrls": ["/", "/index.html"],
   "assetGroups": [
     {
       "name": "shell",

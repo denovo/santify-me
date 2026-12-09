@@ -7,30 +7,140 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       name="description"
-      content="Turn yourself into Santa, Rudolph or a Christmas elf in seconds. Create a festive profile picture directly in your browser. Free, fun and completely private."
+      content="Make a free Christmas profile picture as Santa, Rudolph or an elf. Decorate up to six faces in a group photo. Your photos stay on your device."
     />
     <meta name="theme-color" content="#C62828" />
     <meta name="color-scheme" content="light" />
     <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://santify.me/" />
 
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://santify.me/" />
+    <meta property="og:locale" content="en_GB" />
     <meta property="og:title" content="Santify Me! — Free Christmas Profile Picture Maker" />
     <meta
       property="og:description"
-      content="Turn yourself into Santa, Rudolph or a Christmas elf in seconds. Free, fun and completely private."
+      content="Make a free Christmas profile picture as Santa, Rudolph or an elf. Decorate up to six faces in a group photo. Your photos stay on your device."
     />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:image" content="https://santify.me/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:title" content="Santify Me! — Free Christmas Profile Picture Maker" />
+    <meta
+      name="twitter:description"
+      content="Make a free Christmas profile picture as Santa, Rudolph or an elf. Decorate up to six faces in a group photo. Your photos stay on your device."
+    />
+    <meta name="twitter:image" content="https://santify.me/og-image.png" />
 
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <link rel="manifest" href="/manifest.webmanifest?release=__RELEASE__" />
     <link rel="preload" as="image" href="/art/wordmark.svg" />
+    <link rel="preload" as="image" href="/art/santa-waving.svg" fetchpriority="high" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://santify.me/#website",
+            "url": "https://santify.me/",
+            "name": "Santify Me!",
+            "inLanguage": "en-GB"
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://santify.me/#app",
+            "url": "https://santify.me/",
+            "name": "Santify Me!",
+            "description": "Make a free Christmas profile picture as Santa, Rudolph or an elf. Decorate up to six faces in a group photo. Your photos stay on your device.",
+            "applicationCategory": "MultimediaApplication",
+            "browserRequirements": "Requires JavaScript",
+            "isPartOf": { "@id": "https://santify.me/#website" },
+            "offers": { "@type": "Offer", "price": 0 }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root>
+      <main class="app-shell screen welcome">
+        <img
+          class="welcome__logo"
+          src="/art/wordmark.svg"
+          alt="Santify Me!"
+          width="366"
+          height="208"
+        />
+        <h1>Give your profile picture a little Christmas spirit.</h1>
+        <p class="lede">
+          Santify Me is a free Christmas profile picture maker. Turn yourself into Santa, Rudolph or
+          a Christmas elf, or decorate up to six faces in a group photo. Your photos stay on your
+          device.
+        </p>
+        <noscript><p>Enable JavaScript to make your photo in the browser.</p></noscript>
+      </main>
+    </app-root>
+
+    <aside class="site-guide" aria-labelledby="site-guide-heading">
+      <h2 id="site-guide-heading">Make a Christmas profile picture without uploading it</h2>
+      <p>
+        Santify Me adds festive decorations to your own photo in your browser. Use it for a
+        Christmas avatar, a family photo or a team picture. No sign-up needed.
+      </p>
+      <p>
+        Choose from Classic Santa, Subtle Santa, Rudolph, Christmas Elf, Oh Christmas Tree!, Wreath
+        Yourself, Snow Globe and Christmas Pudding.
+      </p>
+
+      <h3>How it works</h3>
+      <ol>
+        <li>Choose a festive look and take a selfie, or select a photo from your device.</li>
+        <li>Preview the decorations and adjust the accessories for your look.</li>
+        <li>Download the finished JPEG and use it as your profile picture.</li>
+      </ol>
+
+      <h3>Frequently asked questions</h3>
+      <dl>
+        <dt>Is Santify Me free?</dt>
+        <dd>
+          Yes. You can make and download a Christmas profile picture for free, without an account.
+        </dd>
+
+        <dt>Do my photos get uploaded or stored?</dt>
+        <dd>
+          No. Santify Me processes photos on your device and doesn’t upload them or keep a copy. You
+          can choose to save the finished photo yourself.
+          <a href="/privacy.html">Read the privacy notice</a>.
+        </dd>
+
+        <dt>How many faces can I decorate in one photo?</dt>
+        <dd>
+          You can decorate up to six faces in a photo you select from your device. The live
+          <strong>Group selfie</strong> mode is for two or three people.
+        </dd>
+
+        <dt>Do I have to allow camera access?</dt>
+        <dd>
+          Only if you want to use the live camera. Choose <strong>Upload a photo</strong> to pick a
+          picture from your device without granting camera access. That button opens your file
+          picker; it doesn’t send the photo anywhere.
+        </dd>
+
+        <dt>What if the decorations don’t find my face?</dt>
+        <dd>
+          Try a well-lit photo with faces looking towards the camera and enough room around each
+          head.
+        </dd>
+
+        <dt>Where does my finished photo go?</dt>
+        <dd>
+          Check your browser’s downloads for <strong>santa-ify-me.jpg</strong>. You can then set it
+          as your profile picture in the app or site of your choice.
+        </dd>
+      </dl>
+    </aside>
   </body>
 </html>

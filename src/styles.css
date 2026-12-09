@@ -1,12 +1,12 @@
 :root {
   --cranberry: #c62828;
-  --cranberry-dark: #9e1f1f;
+  --cranberry-dark: #801919;
   --pine: #164a35;
   --cream: #fff5e4;
   --cream-deep: #f3e3c8;
   --gold: #e8b44f;
   --ink: #252525;
-  --ink-soft: #5a5148;
+  --ink-soft: #4b4239;
   --snow: #ffffff;
   --shadow: 3px 3px 0 var(--ink);
 }
@@ -77,6 +77,48 @@ button {
   margin: 0 auto;
   padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
     max(36px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+.site-guide {
+  position: relative;
+  z-index: 1;
+  width: min(calc(100% - 40px), 640px);
+  margin: 0 auto 36px;
+  padding-top: 20px;
+  border-top: 2px solid var(--pine);
+}
+
+app-root.app-in-flow + .site-guide {
+  display: none;
+}
+
+/* Keep the guide below the initial viewport while Angular replaces the welcome HTML. */
+@media (min-width: 900px) and (scripting: enabled) {
+  app-root:not(.app-in-flow) > .app-shell {
+    min-block-size: 100svh;
+  }
+}
+
+.site-guide h2,
+.site-guide h3 {
+  color: var(--pine);
+}
+
+.site-guide h2 {
+  margin-top: 0;
+}
+
+.site-guide dt {
+  margin-top: 16px;
+  font-weight: 700;
+}
+
+.site-guide dd {
+  margin: 4px 0 0;
+}
+
+.site-guide a {
+  color: var(--pine);
 }
 
 .app-update {

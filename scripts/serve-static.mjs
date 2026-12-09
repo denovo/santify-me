@@ -29,14 +29,28 @@ const types = {
   '.webmanifest': 'application/manifest+json',
   '.wasm': 'application/wasm',
   '.task': 'application/octet-stream',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
 createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   const pathname = decodeURIComponent(url.pathname);
   const relative = normalize(pathname).replace(/^(\.\.[/\\])+/, '').replace(/^\/+/, '');
-  let file = join(root, relative || 'index.html');
-  if (!existsSync(file) || statSync(file).isDirectory()) file = join(root, 'index.html');
+  const file = join(root, relative || 'index.html');
+  if (pathname === '/privacy') {
+    response.writeHead(301, { Location: '/privacy.html' }).end();
+    return;
+  }
+  if (
+    pathname === '/_headers' ||
+    pathname === '/_redirects' ||
+    !existsSync(file) ||
+    !statSync(file).isFile()
+  ) {
+    response.writeHead(404, { 'Content-Type': types['.txt'] }).end('Not found');
+    return;
+  }
 
   const immutable = /\/release\/[a-f0-9]{10}\//.test(pathname);
   const revalidated = /\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(pathname);
