@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 
@@ -100,7 +100,15 @@ test('the Elf outfit keeps drawing from one bitmap as the subject steps back', a
   expect(errors).toEqual([]);
 });
 
+test('a solo selfie saves a square photo after rotating', async ({ page }) => {
+  await checkRotatedSelfie(page, false);
+});
+
 test('a group selfie tracks two and three people and saves the whole camera frame', async ({ page }) => {
+  await checkRotatedSelfie(page, true);
+});
+
+async function checkRotatedSelfie(page: Page, group: boolean) {
   const fixture = readFileSync('e2e/fixtures/group-photo.jpg');
   await page.addInitScript((jpeg) => {
     let faces = 2;
@@ -131,11 +139,37 @@ test('a group selfie tracks two and three people and saves the whole camera fram
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
   }, `data:image/jpeg;base64,${fixture.toString('base64')}`);
 
+  const landscape = [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 812, height: 375 }];
+  await page.setViewportSize(landscape[0]);
   await page.goto('/');
-  await page.getByRole('button', { name: /Group selfie/ }).click();
-  await expect(page.getByText('Pick one look for everyone in your group selfie.')).toBeVisible();
+  await page.getByRole('button', { name: group ? /Group selfie/ : 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const status = page.locator('.camera__status');
+  const shutter = page.getByRole('button', { name: 'Take photo' });
+  const video = page.locator('video');
+  await expect(shutter).toBeEnabled();
+  const streamId = () => video.evaluate((el: HTMLVideoElement) => (el.srcObject as MediaStream).id);
+  const stream = await streamId();
+  const mirror = page.getByRole('button', { name: 'Mirror the preview' });
+  await mirror.click();
+  for (const viewport of [{ width: 320, height: 568 }, ...landscape]) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator('.photo-frame')).toBeInViewport({ ratio: 1 });
+    await expect(shutter).toBeInViewport({ ratio: 1 });
+    await expect(mirror).toHaveAttribute('aria-pressed', 'false');
+    expect(await streamId()).toBe(stream);
+  }
+
+  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
+  if (!group) {
+    await shutter.click();
+    await expect(page.getByAltText('Your square festive profile picture')).toBeInViewport({ ratio: 1 });
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download photo' }).click();
+    const { width, height } = await sharp(await (await download).path()).metadata();
+    expect({ width, height }).toEqual({ width: 1080, height: 1080 });
+    return;
+  }
   await expect(status).toContainText('2 faces in frame.');
   await page.evaluate(() => document.dispatchEvent(new Event('show-third-face')));
   await expect(status).toContainText('3 faces in frame.');
@@ -157,9 +191,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   expect(stableCountAnnouncements).toEqual([]);
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Mirror the preview' }).click();
-  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await shutter.click();
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
   const download = page.waitForEvent('download');
@@ -179,7 +211,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
 
   await page.getByRole('button', { name: 'Retake' }).click();
   await expect(status).toContainText('3 faces in frame.');
-});
+}
 
 test('camera permission denial can be recovered with a photo and the same look', async ({ page }) => {
   await page.addInitScript(() => {
@@ -213,11 +245,12 @@ test('camera permission denial can be recovered with a photo and the same look',
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   const choosePhoto = page.getByRole('button', { name: 'Choose a photo instead' });
-  await choosePhoto.evaluate((button) => button.scrollIntoView({ block: 'center' }));
-  const box = (await choosePhoto.boundingBox())!;
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  expect(box.y + box.height).toBeLessThanOrEqual(568);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(viewport);
+    await choosePhoto.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+    await expect(choosePhoto).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+  }
   const chooser = page.waitForEvent('filechooser');
   await choosePhoto.click();
   await (await chooser).setFiles('e2e/fixtures/group-photo.jpg');

@@ -14,6 +14,8 @@ test('manifest, metadata and icons are present', async ({ page }) => {
   expect(response.ok()).toBeTruthy();
   const manifest = await response.json();
   expect(manifest.name).toContain('Santify Me!');
+  expect(manifest.display).toBe('standalone');
+  expect(manifest.orientation).toBeUndefined();
   expect(manifest.icons.some((icon: { purpose: string }) => icon.purpose === 'maskable')).toBeTruthy();
   expect(manifest.icons[0].src).toMatch(/^\/release\/[a-f0-9]{10}\/icons\//);
   for (const icon of manifest.icons) {
@@ -78,6 +80,7 @@ test('welcome screen works offline after the service worker is installed', async
     .toBe(200);
 
   await page.context().setOffline(true);
+  await page.setViewportSize({ width: 568, height: 320 });
   // The installed PWA starts at /index.html: Angular's SW cannot treat a bare "/"
   // navigation as a navigation on emulated Android Chrome (no Accept header).
   await page.goto('/index.html');

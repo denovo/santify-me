@@ -5,7 +5,6 @@
   "start_url": "/index.html",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#FFF5E4",
   "theme_color": "#C62828",
   "categories": ["photo", "entertainment", "utilities"],

@@ -6,6 +6,11 @@ const viewports = [
   { width: 360, height: 640 },
   { width: 390, height: 664 },
 ];
+const landscapeViewports = [
+  { width: 568, height: 320 },
+  { width: 640, height: 360 },
+  { width: 812, height: 375 },
+];
 const groupPath = 'e2e/fixtures/group-photo.jpg';
 
 async function expectWithinViewport(locator: Locator, viewport: (typeof viewports)[number]) {
@@ -35,7 +40,7 @@ test('Welcome shows both source actions and Group selfie on compact phones', asy
   const upload = page.getByRole('button', { name: 'Upload a photo', exact: true });
   const groupSelfie = page.getByRole('button', { name: /Group selfie/ });
 
-  for (const viewport of viewports) {
+  for (const viewport of [...viewports, ...landscapeViewports]) {
     await page.setViewportSize(viewport);
     await page.goto('/');
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -47,12 +52,14 @@ test('Welcome shows both source actions and Group selfie on compact phones', asy
     for (const button of [selfie, upload, groupSelfie]) await expectButtonTextToFit(button);
   }
 
-  await page.setViewportSize(viewports[0]);
-  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-  for (const button of [selfie, upload, groupSelfie]) {
-    await expectButtonTextToFit(button);
-    await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await expectWithinViewport(button, viewports[0]);
+  for (const viewport of [viewports[0], landscapeViewports[0]]) {
+    await page.setViewportSize(viewport);
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    for (const button of [selfie, upload, groupSelfie]) {
+      await expectButtonTextToFit(button);
+      await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+      await expectWithinViewport(button, viewport);
+    }
   }
   const chooser = page.waitForEvent('filechooser');
   await upload.click();
@@ -78,7 +85,7 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
       photo = { name: 'tall-group.jpg', mimeType: 'image/jpeg', buffer };
     }
 
-    await page.setViewportSize(viewports[0]);
+    await page.setViewportSize(landscapeViewports[0]);
     await page.goto('/');
     await page.getByLabel('Upload a photograph').setInputFiles(photo);
     await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
@@ -99,25 +106,34 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
     }));
     expect(dimensions).toEqual(format === 'square' ? { width: 1080, height: 1080 }
       : format === 'landscape group' ? { width: 690, height: 300 } : { width: 230, height: 600 });
+    const resultUrl = await result.getAttribute('src');
+    expect(await page.evaluate(() => scrollY)).toBe(0);
 
-    for (const viewport of viewports) {
+    for (const viewport of [...viewports, ...landscapeViewports]) {
       await page.setViewportSize(viewport);
-      expect(await page.evaluate(() => scrollY)).toBe(0);
+      await page.evaluate(() => scrollTo(0, 0));
       const imageBox = await expectWithinViewport(result, viewport);
       const downloadBox = await expectWithinViewport(download, viewport);
-      expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(downloadBox.y);
+      if (viewport.width > viewport.height) {
+        expect(imageBox.x + imageBox.width).toBeLessThanOrEqual(downloadBox.x);
+      } else {
+        expect(imageBox.y + imageBox.height).toBeLessThanOrEqual(downloadBox.y);
+      }
+      await expect(result).toHaveAttribute('src', resultUrl!);
       expect(imageBox.width / imageBox.height).toBeCloseTo(dimensions.width / dimensions.height);
       await expectWithinViewport(share, viewport);
       await expectWithinViewport(edit, viewport);
       for (const button of [download, share, edit]) await expectButtonTextToFit(button);
     }
 
-    await page.setViewportSize(viewports[0]);
-    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-    for (const button of [download, share, edit]) {
-      await expectButtonTextToFit(button);
-      await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-      await expectWithinViewport(button, viewports[0]);
+    for (const viewport of [viewports[0], landscapeViewports[0]]) {
+      await page.setViewportSize(viewport);
+      await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+      for (const button of [download, share, edit]) {
+        await expectButtonTextToFit(button);
+        await button.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+        await expectWithinViewport(button, viewport);
+      }
     }
     const downloaded = page.waitForEvent('download');
     await download.click();

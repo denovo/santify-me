@@ -322,6 +322,11 @@ for (const outcome of ['unsupported', 'failed', 'cancelled'] as const) {
     await expect(error).toHaveAttribute('role', 'status');
     await expect(error).toContainText(outcome === 'failed' ? 'We couldn’t share the photo' : 'This browser can’t share');
     await expect(body).not.toHaveAttribute('data-download-started');
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    await fallback.scrollIntoViewIfNeeded();
+    await expect(fallback).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(568);
     const download = page.waitForEvent('download');
     await fallback.click();
     expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
@@ -447,9 +452,22 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
     await square.click();
     await expect(preview).toHaveCSS('border-radius', '50%');
     await expect(review).toBeEnabled();
-    const png = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+    const flip = page.getByRole('button', { name: 'Flip photo' });
+    await flip.click();
+    await expect(flip).toHaveAttribute('aria-pressed', 'true');
     const pixels = (image: Buffer | string) => sharp(image).resize(48, 48).removeAlpha().raw().toBuffer();
-    const previewPixels = await pixels(Buffer.from(png.split(',')[1], 'base64'));
+    const readPreview = async () => {
+      const png = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+      return pixels(Buffer.from(png.split(',')[1], 'base64'));
+    };
+    const previewPixels = await readPreview();
+    for (const viewport of [{ width: 640, height: 360 }, { width: 360, height: 640 }]) {
+      await page.setViewportSize(viewport);
+      await expect(flip).toHaveAttribute('aria-pressed', 'true');
+      await expect(square).toHaveAttribute('aria-pressed', 'true');
+      await expect(review).toBeEnabled();
+      expect((await readPreview()).equals(previewPixels)).toBe(true);
+    }
     await review.click();
     const result = page.getByAltText('Your square festive profile picture');
     const avatar = page.getByAltText('Circular preview of your festive avatar');

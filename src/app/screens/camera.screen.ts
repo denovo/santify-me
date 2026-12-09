@@ -133,119 +133,121 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           }
         </div>
       </section>
-      <div class="camera__feedback">
-        <p id="camera-status" class="camera__status" role="status" aria-atomic="true">{{ statusText() }}</p>
-        <input
-          #photoInput hidden type="file" accept="image/*" aria-label="Choose a photograph"
-          [attr.aria-invalid]="uploadError() ? 'true' : null"
-          aria-describedby="preview-upload-status"
-          (change)="onFile($event)"
-        />
-        @if (cameraError() || canReplacePhoto()) {
-          <div class="camera__recovery">
-            <button #photoPicker class="btn btn--secondary" type="button" aria-describedby="camera-status preview-upload-status"
-              [attr.aria-disabled]="readingPhoto() || null" (click)="!readingPhoto() && photoInput.click()">
-              {{ cameraError() ? 'Choose a photo instead' : 'Replace photo' }}
-            </button>
-            @if (canRetryCamera()) {
-              <button class="text-btn" type="button" [disabled]="readingPhoto()" (click)="retryCamera()">
-                Try camera again
+      <div class="camera__sidebar">
+        <div class="camera__feedback">
+          <p id="camera-status" class="camera__status" role="status" aria-atomic="true">{{ statusText() }}</p>
+          <input
+            #photoInput hidden type="file" accept="image/*" aria-label="Choose a photograph"
+            [attr.aria-invalid]="uploadError() ? 'true' : null"
+            aria-describedby="preview-upload-status"
+            (change)="onFile($event)"
+          />
+          @if (cameraError() || canReplacePhoto()) {
+            <div class="camera__recovery">
+              <button #photoPicker class="btn btn--secondary" type="button" aria-describedby="camera-status preview-upload-status"
+                [attr.aria-disabled]="readingPhoto() || null" (click)="!readingPhoto() && photoInput.click()">
+                {{ cameraError() ? 'Choose a photo instead' : 'Replace photo' }}
               </button>
-            }
-          </div>
-        } @else if (state.modelState() === 'error') {
-          <div class="camera__recovery">
-            <button class="btn btn--secondary" type="button" [disabled]="cameraChanging() || state.capturing() || state.countdown() !== null"
-              (click)="retryTracking()">Retry tracking</button>
-            <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="generatePhoto(true)">
-              Continue without decorations
-            </button>
-          </div>
-        }
-        <p id="preview-upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
-      </div>
-
-      <section class="controls" aria-label="Festive controls">
-        @if (availableToggles().length > 0) {
-          <div class="toggles" role="group" aria-label="Accessories">
-            @for (toggle of availableToggles(); track toggle) {
-              <button
-                class="chip"
-                type="button"
-                [class.is-on]="state.toggles()[toggle]"
-                [attr.aria-pressed]="state.toggles()[toggle]"
-                [disabled]="state.photo() !== null && !previewReady()"
-                (click)="toggleAccessory(toggle)"
-              >
-                <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
-                {{ toggleLabel(toggle) }}
-              </button>
-            }
-          </div>
-        }
-
-        @if (state.photo()) {
-          <div class="toggles photo-format" role="group" aria-label="Photo format">
-            <button class="chip" type="button" [class.is-on]="photoFormat() === 'full'"
-              [attr.aria-pressed]="photoFormat() === 'full'" (click)="state.photoFormat.set('full')">Full photo</button>
-            <button class="chip" type="button" [class.is-on]="photoFormat() === 'avatar'"
-              [attr.aria-pressed]="photoFormat() === 'avatar'" (click)="state.photoFormat.set('avatar')">Square avatar</button>
-          </div>
-          <button class="btn btn--primary" type="button" aria-describedby="camera-status"
-            [disabled]="!canCapture()" (click)="generatePhoto()">Review photo</button>
-        } @else {
-          <div class="shutter-row">
-            <button
-              class="icon-btn"
-              type="button"
-              (click)="switchCamera()"
-              aria-label="Switch camera"
-              [disabled]="cameraError() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M20 8a8 8 0 0 0-14-2M4 16a8 8 0 0 0 14 2" />
-                <path d="M20 3v5h-5M4 21v-5h5" />
-              </svg>
-            </button>
-            <button
-              [class.shutter]="state.countdown() === null"
-              [class.btn]="state.countdown() !== null"
-              [class.btn--secondary]="state.countdown() !== null"
-              type="button"
-              [attr.aria-label]="state.countdown() === null ? 'Take photo' : 'Cancel countdown'"
-              aria-describedby="camera-status"
-              [disabled]="state.countdown() === null && !canCapture()"
-              (click)="state.countdown() === null ? generatePhoto() : cancelCountdown()"
-            >
-              @if (state.countdown() === null) {
-                <span class="shutter__disc"></span>
-              } @else {
-                Cancel
+              @if (canRetryCamera()) {
+                <button class="text-btn" type="button" [disabled]="readingPhoto()" (click)="retryCamera()">
+                  Try camera again
+                </button>
               }
-            </button>
-            <label class="countdown-toggle">
-              <input type="checkbox" [checked]="state.countdownEnabled()" (change)="setCountdown($event)" />
-              <span>3s timer</span>
-            </label>
-          </div>
-        }
-      </section>
-    </main>
-    @for (number of activeCountdown(); track number) {
-      <div
-        class="countdown"
-        role="timer"
-        aria-live="assertive"
-        [attr.aria-label]="'Taking photo in ' + number"
-      >
-        <span class="countdown__ring" aria-hidden="true"></span>
-        <span class="countdown__number">{{ number }}</span>
-        <span class="countdown__label">Get ready!</span>
-        <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
-        <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
-        <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
+            </div>
+          } @else if (state.modelState() === 'error') {
+            <div class="camera__recovery">
+              <button class="btn btn--secondary" type="button" [disabled]="cameraChanging() || state.capturing() || state.countdown() !== null"
+                (click)="retryTracking()">Retry tracking</button>
+              <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="generatePhoto(true)">
+                Continue without decorations
+              </button>
+            </div>
+          }
+          <p id="preview-upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
+        </div>
+
+        <section class="controls" aria-label="Festive controls">
+          @if (availableToggles().length > 0) {
+            <div class="toggles" role="group" aria-label="Accessories">
+              @for (toggle of availableToggles(); track toggle) {
+                <button
+                  class="chip"
+                  type="button"
+                  [class.is-on]="state.toggles()[toggle]"
+                  [attr.aria-pressed]="state.toggles()[toggle]"
+                  [disabled]="state.photo() !== null && !previewReady()"
+                  (click)="toggleAccessory(toggle)"
+                >
+                  <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
+                  {{ toggleLabel(toggle) }}
+                </button>
+              }
+            </div>
+          }
+
+          @if (state.photo()) {
+            <div class="toggles photo-format" role="group" aria-label="Photo format">
+              <button class="chip" type="button" [class.is-on]="photoFormat() === 'full'"
+                [attr.aria-pressed]="photoFormat() === 'full'" (click)="state.photoFormat.set('full')">Full photo</button>
+              <button class="chip" type="button" [class.is-on]="photoFormat() === 'avatar'"
+                [attr.aria-pressed]="photoFormat() === 'avatar'" (click)="state.photoFormat.set('avatar')">Square avatar</button>
+            </div>
+            <button class="btn btn--primary" type="button" aria-describedby="camera-status"
+              [disabled]="!canCapture()" (click)="generatePhoto()">Review photo</button>
+          } @else {
+            <div class="shutter-row">
+              <button
+                class="icon-btn"
+                type="button"
+                (click)="switchCamera()"
+                aria-label="Switch camera"
+                [disabled]="cameraError() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 8a8 8 0 0 0-14-2M4 16a8 8 0 0 0 14 2" />
+                  <path d="M20 3v5h-5M4 21v-5h5" />
+                </svg>
+              </button>
+              <button
+                [class.shutter]="state.countdown() === null"
+                [class.btn]="state.countdown() !== null"
+                [class.btn--secondary]="state.countdown() !== null"
+                type="button"
+                [attr.aria-label]="state.countdown() === null ? 'Take photo' : 'Cancel countdown'"
+                aria-describedby="camera-status"
+                [disabled]="state.countdown() === null && !canCapture()"
+                (click)="state.countdown() === null ? generatePhoto() : cancelCountdown()"
+              >
+                @if (state.countdown() === null) {
+                  <span class="shutter__disc"></span>
+                } @else {
+                  Cancel
+                }
+              </button>
+              <label class="countdown-toggle">
+                <input type="checkbox" [checked]="state.countdownEnabled()" (change)="setCountdown($event)" />
+                <span>3s timer</span>
+              </label>
+            </div>
+          }
+        </section>
       </div>
-    }
+      @for (number of activeCountdown(); track number) {
+        <div
+          class="countdown"
+          role="timer"
+          aria-live="assertive"
+          [attr.aria-label]="'Taking photo in ' + number"
+        >
+          <span class="countdown__ring" aria-hidden="true"></span>
+          <span class="countdown__number">{{ number }}</span>
+          <span class="countdown__label">Get ready!</span>
+          <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
+          <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
+          <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
+        </div>
+      }
+    </main>
   `,
 })
 export class CameraScreen implements AfterViewInit, OnDestroy {

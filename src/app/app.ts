@@ -56,7 +56,8 @@ export class App {
       const screen = this.state.screen();
       if (screen === previous) return;
       previous = screen;
-      host.querySelector<HTMLHeadingElement>('main h1')?.focus();
+      window.scrollTo(0, 0);
+      host.querySelector<HTMLHeadingElement>('main h1')?.focus({ preventScroll: true });
     });
   }
 }

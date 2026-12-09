@@ -117,7 +117,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 02 follow-up — Work in landscape
 
-**Status:** Next. The landscape layout will cover the still editor, framing, and recovery and progress states.
+**Status:** Implemented in release `6534ca5179`.
 
 **Baseline:** `e2e/pwa.spec.ts` checks the solo camera layout at 812×375. It does not cover a full journey on a short landscape screen, and the installed app’s manifest currently requests portrait orientation.
 
@@ -132,6 +132,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `public/manifest.webmanifest`, `src/styles.css`, `src/app/screens/`, `e2e/pwa.spec.ts`, `e2e/compact-layout.spec.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 06. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the still editor, framing controls, and progress and recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
+
+**Handoff record:** `mobile-ux`, based on `0b48bc5`. The standalone manifest follows device orientation. Short landscape screens keep the main actions alongside the live or finished image. Mobile Chromium and WebKit cover 568×320, 640×360, and 812×375; tests check stream identity, framing, photo flip, export dimensions, and enlarged recovery controls. Physical iOS and Android browser and installed-app checks are pending. Next: [phase 07](#phase-07--compare-looks-in-the-preview).
 
 ## Phase 07 — Compare looks in the preview
 
