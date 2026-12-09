@@ -227,6 +227,11 @@ h1 {
   margin-top: 4px;
 }
 
+.welcome__actions .welcome__repeat {
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+
 .btn {
   position: relative;
   overflow: hidden;

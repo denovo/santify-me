@@ -12,7 +12,62 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
   await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
   await expect(page.locator('.welcome__santa')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Classic Santa' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Take a selfie as/ })).toHaveCount(0);
 });
+
+test('a returning visitor can open their last look directly from Welcome', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: () => {
+        const requests = Number(document.body.dataset['cameraRequests'] ?? 0);
+        document.body.dataset['cameraRequests'] = String(requests + 1);
+        return new Promise<MediaStream>(() => {});
+      } },
+    });
+  });
+  await page.goto('/');
+  const start = page.getByRole('button', { name: 'Santify me!' });
+  await start.click();
+  await page.getByRole('button', { name: 'Christmas Elf', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
+  await page.reload();
+  const shortcut = page.getByRole('button', { name: 'Take a selfie as Christmas Elf' });
+  for (const viewport of [
+    { width: 320, height: 568 }, { width: 360, height: 640 }, { width: 390, height: 664 },
+    { width: 568, height: 320 }, { width: 640, height: 360 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const button of [start, page.getByRole('button', { name: 'Upload a photo' }),
+      page.getByRole('button', { name: /Group selfie/ }), shortcut]) {
+      await expect(button).toBeInViewport({ ratio: 1 });
+    }
+  }
+  await shortcut.click();
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Change look' })).toHaveAccessibleDescription('Christmas Elf');
+  await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
+  await page.goBack();
+  await expect(shortcut).toBeVisible();
+});
+
+for (const storage of ['invalid', 'unavailable'] as const) {
+  test(`${storage} preferences leave the ordinary selfie path available`, async ({ page }) => {
+    await page.addInitScript((storage) => {
+      if (storage === 'invalid') {
+        localStorage.setItem('santify-preferences', JSON.stringify({ character: 'removed-look' }));
+      } else {
+        Object.defineProperty(window, 'localStorage', { get() {
+          throw new DOMException('Storage unavailable', 'SecurityError');
+        } });
+      }
+    }, storage);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /Take a selfie as/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Santify me!' }).click();
+    await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
+  });
+}
 
 test('character choice is remembered and carried into the camera', async ({ page }) => {
   await page.goto('/');

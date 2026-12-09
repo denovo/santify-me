@@ -1,4 +1,5 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { CHARACTERS } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 import { AppNavigation } from '../core/app-navigation.service';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
@@ -22,9 +23,14 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
         <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
           Upload a photo
         </button>
-        <button class="btn btn--secondary" type="button" (click)="start(true)">
+        <button class="btn btn--secondary" type="button" (click)="start('group')">
           Group selfie (2–3 people)
         </button>
+        @if (lastLook(); as look) {
+          <button class="text-btn welcome__repeat" type="button" (click)="start('last-look')">
+            Take a selfie as {{ look.label }}
+          </button>
+        }
         <input
           #fileInput
           hidden
@@ -66,16 +72,17 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 export class WelcomeScreen {
   readonly state = inject(AppState);
   readonly uploadError = signal('');
+  readonly lastLook = computed(() => CHARACTERS.find(({ id }) => id === this.state.lastChosenCharacter()));
   private readonly destroyRef = inject(DestroyRef);
   private readonly navigation = inject(AppNavigation);
   private uploadRequest = 0;
 
-  start(groupSelfie = false): void {
+  start(mode: 'solo' | 'group' | 'last-look' = 'solo'): void {
     this.uploadRequest++;
     this.state.clearNotice();
-    this.state.groupSelfie.set(groupSelfie);
+    this.state.groupSelfie.set(mode === 'group');
     this.state.selectPhoto(null);
-    this.navigation.show('character');
+    this.navigation.show(mode === 'last-look' && this.lastLook() ? 'camera' : 'character');
   }
 
   onFile(event: Event): void {

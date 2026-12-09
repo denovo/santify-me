@@ -165,7 +165,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 09 — A faster path for repeat users
 
-**Status:** Planned.
+**Status:** Implemented in release `1bd3b2fcfa`.
 
 **Scope:** Add a compact, labelled shortcut such as **Take a selfie as Classic Santa** for people with a known last-used look. Keep regular **Take a selfie** and **Choose a photo** available. Use a look explicitly chosen or saved through the normal flow, following the existing preference storage; never store media.
 
@@ -174,6 +174,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/welcome.screen.ts`, `src/app/core/app-state.service.ts`, `e2e/welcome.spec.ts`, `e2e/camera.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 09. Give returning users a labelled one-tap selfie path with their last explicit look. Keep the original choices visible, verify first-time and invalid-storage behavior, and recheck the compact Welcome layout from phase 02.
+
+**Handoff record:** `mobile-ux`, based on `041303a`. Welcome shows **Take a selfie as [look]** after a valid look choice. The shortcut goes directly to solo Preview and browser Back returns to Welcome. Fresh, invalid, and blocked storage cases retain the standard options. Both mobile browser engines verified the shortcut and the three standard actions at compact portrait and landscape sizes. Next: [phase 10](#phase-10--help-at-the-point-of-need).
 
 ## Phase 10 — Help at the point of need
 

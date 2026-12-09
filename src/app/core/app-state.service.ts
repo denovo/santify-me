@@ -19,6 +19,7 @@ interface StoredPreferences {
 export class AppState {
   readonly screen = signal<Screen>('welcome');
   readonly character = signal<CharacterId>('santa');
+  readonly lastChosenCharacter = signal<CharacterId | null>(null);
   readonly toggles = signal<Record<ToggleId, boolean>>({ ...DEFAULT_TOGGLES });
   readonly mirror = signal(true);
   readonly facingMode = signal<'user' | 'environment'>('user');
@@ -59,6 +60,7 @@ export class AppState {
 
   setCharacter(id: CharacterId): void {
     this.character.set(id);
+    this.lastChosenCharacter.set(id);
     this.announce(`${CHARACTERS.find((character) => character.id === id)?.label ?? id} selected`);
     this.persistPreferences();
   }
@@ -100,8 +102,10 @@ export class AppState {
       const raw = localStorage.getItem(PREFERENCES_KEY);
       if (!raw) return;
       const saved = JSON.parse(raw) as StoredPreferences;
-      if (CHARACTERS.some((character) => character.id === saved.character)) {
-        this.character.set(saved.character!);
+      const character = CHARACTERS.find(({ id }) => id === saved.character);
+      if (character) {
+        this.character.set(character.id);
+        this.lastChosenCharacter.set(character.id);
       }
       for (const id of Object.keys(DEFAULT_TOGGLES) as ToggleId[]) {
         const value = saved.toggles?.[id];
@@ -122,7 +126,7 @@ export class AppState {
   private persistPreferences(): void {
     try {
       const saved: StoredPreferences = {
-        character: this.character(),
+        character: this.lastChosenCharacter() ?? undefined,
         toggles: this.toggles(),
         mirror: this.mirror(),
         facingMode: this.facingMode(),
