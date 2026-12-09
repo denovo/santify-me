@@ -82,8 +82,7 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
     await page.goto('/');
     await page.getByLabel('Upload a photograph').setInputFiles(photo);
     await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-    await page.getByRole('button', { name: 'Take photo' }).click();
+    await page.getByRole('button', { name: 'Review photo' }).click();
 
     const result = page.getByAltText(format === 'square'
       ? 'Your square festive profile picture'
@@ -126,6 +125,6 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
     expect({ width, height }).toEqual(dimensions);
     await edit.click();
     await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
-    await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
   });
 }

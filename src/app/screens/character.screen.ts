@@ -64,7 +64,7 @@ export class CharacterScreen {
   }
 
   back(): void {
-    this.state.photo.set(null);
+    this.state.selectPhoto(null);
     this.state.screen.set('welcome');
   }
 }

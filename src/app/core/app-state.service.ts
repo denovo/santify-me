@@ -35,6 +35,7 @@ export class AppState {
   readonly avatarUrl = signal<string | null>(null);
   /** Set by the upload flow; the camera screen uses it instead of a live stream. */
   readonly photo = signal<HTMLImageElement | null>(null);
+  readonly photoFlipped = signal(false);
 
   private lastAnnouncement = '';
 
@@ -73,6 +74,11 @@ export class AppState {
   setCountdownEnabled(value: boolean): void {
     this.countdownEnabled.set(value);
     this.persistPreferences();
+  }
+
+  selectPhoto(photo: HTMLImageElement | null): void {
+    this.photoFlipped.set(false);
+    this.photo.set(photo);
   }
 
   resetResult(): void {

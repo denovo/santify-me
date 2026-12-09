@@ -26,13 +26,13 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Rudolph' }).click();
 
-  await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review photo' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
-  await expect(page.getByText('Photo uploaded')).toBeVisible();
+  await expect(page.getByText('Photo selected')).toBeVisible();
   await expect(page.getByText('Finding your face…')).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('.camera__status')).toContainText('No face found.');
 
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(
     page.getByRole('heading', { name: /Well, aren’t you looking festive!/ }),
   ).toBeVisible({ timeout: 30_000 });
@@ -63,7 +63,6 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
-  await page.getByRole('button', { name: /Mirror the preview/ }).click();
   const canvas = page.locator('canvas.photo-frame__overlay');
   await expect(canvas).toHaveAttribute('width', '690');
   await expect(canvas).toHaveAttribute('height', '300');
@@ -101,8 +100,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await beard.click();
   await moustache.click();
 
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
   const download = page.waitForEvent('download');
@@ -118,9 +116,9 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await page.getByRole('button', { name: 'Back to edit' }).click();
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
   await expect(beard).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Mirror the preview' })).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await expect(page.getByRole('button', { name: 'Flip photo' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
 });
@@ -134,10 +132,10 @@ test('an unreadable photo can be replaced on the welcome screen', async ({ page 
     buffer: Buffer.from('not an image'),
   });
   await expect(page.locator('#upload-status')).toContainText('We couldn’t open that photo.');
-  await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Review photo' })).toHaveCount(0);
   await upload.setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
-  await expect(page.getByText('Photo uploaded')).toBeVisible();
+  await expect(page.getByText('Photo selected')).toBeVisible();
 });
 
 test('a cancelled or unreadable replacement keeps the original preview and edits', async ({ page }) => {
@@ -171,7 +169,7 @@ test('a cancelled or unreadable replacement keeps the original preview and edits
   await expect(error).toHaveAttribute('role', 'status');
   await expect(error).toContainText('We couldn’t open that photo.');
   await expect(replace).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
   expect(await readPixel()).toEqual(originalPixel);
 
   chooser = page.waitForEvent('filechooser');
@@ -180,7 +178,7 @@ test('a cancelled or unreadable replacement keeps the original preview and edits
   await expect(page.locator('.camera__status')).toContainText('3 faces found');
   await expect(error).toBeEmpty();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
 });
 
 test.describe('tracking model recovery', () => {
@@ -200,22 +198,21 @@ test.describe('tracking model recovery', () => {
     await classic.click();
     await expect(page.locator('.camera__status')).toContainText('We couldn’t track faces.');
     await expect(bypass).toBeEnabled();
-    await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Review photo' })).toBeDisabled();
 
     blockTracking = false;
     await retry.click();
     await expect(page.locator('.camera__status')).toContainText('3 faces found');
-    await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
 
     blockTracking = true;
     await page.getByRole('button', { name: 'Back to welcome' }).click();
     await upload.setInputFiles(photo);
     await classic.click();
-    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
     await bypass.click();
     await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
     await page.getByRole('button', { name: 'Back to edit' }).click();
-    await expect(page.getByText('Photo uploaded')).toBeVisible();
+    await expect(page.getByText('Photo selected')).toBeVisible();
     await expect(retry).toBeEnabled();
   });
 });
@@ -238,8 +235,7 @@ for (const outcome of ['unsupported', 'failed', 'cancelled'] as const) {
     await page.goto('/');
     await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
     await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-    await page.getByRole('button', { name: 'Take photo' }).click();
+    await page.getByRole('button', { name: 'Review photo' }).click();
     const share = page.getByRole('button', { name: 'Share photo' });
     await share.click();
     const error = page.locator('#share-status');
@@ -262,27 +258,78 @@ for (const outcome of ['unsupported', 'failed', 'cancelled'] as const) {
   });
 }
 
-test('timer shows an animated 3, 2, 1 overlay before capture', async ({ page }) => {
-  await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
-  await page.getByRole('button', { name: 'Classic Santa' }).click();
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).check();
-  await page.getByRole('button', { name: 'Take photo' }).click();
-
-  const number = page.locator('.countdown__number');
-  await expect(number).toHaveText('3');
-  await expect(number).toHaveText('2', { timeout: 2_000 });
-  await expect(number).toHaveText('1', { timeout: 2_000 });
-  await expect(page.getByRole('heading', { name: /Well, aren’t you looking festive!/ })).toBeVisible({
-    timeout: 10_000,
+test('Review ignores selfie preferences and Flip photo matches the preview and JPEG', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('santify-preferences', JSON.stringify({ mirror: true, countdownEnabled: true }));
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        getUserMedia: () => {
+          document.body.dataset['cameraRequested'] = 'true';
+          return Promise.reject(new DOMException('Unexpected camera request', 'NotAllowedError'));
+        },
+      },
+    });
+    const setInterval = window.setInterval;
+    window.setInterval = (handler, delay, ...args) => {
+      if (delay === 1000) document.body.dataset['countdownStarted'] = 'true';
+      return setInterval(handler, delay, ...args);
+    };
   });
+  const image = await sharp(Buffer.from(`
+    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="600">
+      <rect width="600" height="600" fill="#0040ff"/>
+      <rect width="300" height="600" fill="#ff2000"/>
+      <text x="85" y="350" style="font: bold 140px sans-serif" fill="white">F</text>
+    </svg>
+  `)).png().toBuffer();
+  await page.goto('/');
+  await page.getByLabel('Upload a photograph').setInputFiles({
+    name: 'orientation.png', mimeType: 'image/png', buffer: image,
+  });
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
+  const flip = page.getByRole('button', { name: 'Flip photo' });
+  const review = page.getByRole('button', { name: 'Review photo' });
+  await expect(flip).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: '3s timer' })).toHaveCount(0);
+  const preview = page.locator('.photo-frame__overlay');
+  const result = page.getByAltText('Your square festive profile picture');
+  const previewSide = () => preview.evaluate((canvas: HTMLCanvasElement) => {
+    const pixel = canvas.getContext('2d')!.getImageData(canvas.width / 4, canvas.height / 4, 1, 1).data;
+    return pixel[0] - pixel[2];
+  });
+
+  for (const flipped of [false, true]) {
+    if (flipped) await flip.click();
+    const direction = flipped ? -1 : 1;
+    await expect.poll(async () => (await previewSide()) * direction).toBeGreaterThan(100);
+    await review.click();
+    await expect(result).toBeVisible();
+    const resultSide = await result.evaluate(async (image: HTMLImageElement) => {
+      await image.decode();
+      const ctx = document.createElement('canvas').getContext('2d')!;
+      ctx.drawImage(image, 0, 0, 240, 120);
+      const pixel = ctx.getImageData(60, 30, 1, 1).data;
+      return pixel[0] - pixel[2];
+    });
+    expect(resultSide * direction).toBeGreaterThan(100);
+    await page.getByRole('button', { name: 'Back to edit' }).click();
+    await expect(flip).toHaveAttribute('aria-pressed', String(flipped));
+  }
+  const body = page.locator('body');
+  await expect(body).not.toHaveAttribute('data-countdown-started');
+  await expect(body).not.toHaveAttribute('data-camera-requested');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('santify-preferences')!)))
+    .toMatchObject({ mirror: true, countdownEnabled: true });
 });
 
 test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByRole('button', { name: 'Download photo' })).toBeVisible({ timeout: 30_000 });
 
   const download = page.waitForEvent('download');
@@ -303,7 +350,6 @@ test('an uploaded portrait keeps the photo and edits across two look changes and
   const beard = page.getByRole('button', { name: /Fluffy beard/ });
   await beard.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
 
   const changeLook = page.getByRole('button', { name: 'Change look' });
   await changeLook.click();
@@ -313,15 +359,15 @@ test('an uploaded portrait keeps the photo and edits across two look changes and
   await changeLook.click();
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   const result = page.getByAltText('Your square festive profile picture');
   await expect(result).toBeVisible();
   await page.getByRole('button', { name: 'Back to edit' }).click();
   await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
-  await expect(page.getByRole('button', { name: 'Switch camera' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
 
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(result).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();

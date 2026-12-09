@@ -56,7 +56,12 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
         </button>
         <button class="text-btn camera__change-look" type="button" (click)="changeLook()">Change look</button>
-        <button
+        @if (state.photo()) {
+          <button class="text-btn camera__flip" type="button" [attr.aria-pressed]="state.photoFlipped()" (click)="flipPhoto()">
+            Flip photo
+          </button>
+        } @else {
+          <button
           class="icon-btn"
           type="button"
           (click)="toggleMirror()"
@@ -66,12 +71,14 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M12 3v18M8 7 3 12l5 5M16 7l5 5-5 5" />
           </svg>
-        </button>
+          </button>
+        }
       </header>
 
       <section class="camera__stage" aria-label="Photo preview">
         <div class="photo-frame" [class.photo-frame--flash]="state.flash()">
-          <video
+          @if (!state.photo()) {
+            <video
             #video
             class="photo-frame__video"
             [class.mirrored]="state.mirror()"
@@ -79,7 +86,8 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             playsinline
             muted
             aria-hidden="true"
-          ></video>
+            ></video>
+          }
           <canvas
             #overlay
             class="photo-frame__overlay"
@@ -118,7 +126,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           }
           <img class="photo-frame__decoration" src="art/camera-frame.svg" alt="" aria-hidden="true" />
           @if (state.photo() !== null) {
-            <span class="photo-frame__badge">Photo uploaded</span>
+            <span class="photo-frame__badge">Photo selected</span>
           } @else if (state.groupSelfie()) {
             <span class="photo-frame__badge">Group selfie</span>
           }
@@ -148,7 +156,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           <div class="camera__recovery">
             <button class="btn btn--secondary" type="button" [disabled]="cameraChanging() || state.capturing() || state.countdown() !== null"
               (click)="retryTracking()">Retry tracking</button>
-            <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="shutter(true)">
+            <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="generatePhoto(true)">
               Continue without decorations
             </button>
           </div>
@@ -175,13 +183,17 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           </div>
         }
 
-        <div class="shutter-row">
+        @if (state.photo()) {
+          <button class="btn btn--primary" type="button" aria-describedby="camera-status"
+            [disabled]="!canCapture()" (click)="generatePhoto()">Review photo</button>
+        } @else {
+          <div class="shutter-row">
           <button
             class="icon-btn"
             type="button"
             (click)="switchCamera()"
             aria-label="Switch camera"
-            [disabled]="state.photo() !== null || cameraError() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
+            [disabled]="cameraError() !== null || cameraChanging() || state.capturing() || state.countdown() !== null"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M20 8a8 8 0 0 0-14-2M4 16a8 8 0 0 0 14 2" />
@@ -189,21 +201,27 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             </svg>
           </button>
           <button
-            class="shutter"
+            [class.shutter]="state.countdown() === null"
+            [class.btn]="state.countdown() !== null"
+            [class.btn--secondary]="state.countdown() !== null"
             type="button"
-            aria-label="Take photo"
+            [attr.aria-label]="state.countdown() === null ? 'Take photo' : 'Cancel countdown'"
             aria-describedby="camera-status"
-            [disabled]="!canCapture()"
-            (click)="shutter()"
+            [disabled]="state.countdown() === null && !canCapture()"
+            (click)="state.countdown() === null ? generatePhoto() : cancelCountdown()"
           >
-            <span class="shutter__disc"></span>
+            @if (state.countdown() === null) {
+              <span class="shutter__disc"></span>
+            } @else {
+              Cancel
+            }
           </button>
           <label class="countdown-toggle">
             <input type="checkbox" [checked]="state.countdownEnabled()" (change)="setCountdown($event)" />
-            <span aria-hidden="true">⏱</span>
-            <span class="sr-only">Use a three second countdown</span>
+            <span>3s timer</span>
           </label>
-        </div>
+          </div>
+        }
       </section>
     </main>
     @for (number of activeCountdown(); track number) {
@@ -232,6 +250,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly uploadError = signal('');
   private readonly photoPoses = signal<readonly FacePose[]>([]);
   private readonly selfieFaceCount = signal(0);
+  private readonly previewMirrored = computed(() => this.state.photo() ? this.state.photoFlipped() : this.state.mirror());
   readonly isGroupPhoto = computed(() => this.photoPoses().length > 1);
   readonly groupPreviewSize = computed(() => {
     const photo = this.state.photo();
@@ -299,7 +318,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       if (!this.previewPrepared || !size || !photo || !ctx) return;
       drawGroupPhoto(ctx, photo, this.photoPoses(), this.specs(), this.images, {
         ...size,
-        mirror: this.state.mirror(),
+        mirror: this.previewMirrored(),
       }, this.animationTimeMs);
       this.previewReady.set(true);
     });
@@ -344,7 +363,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
     if (this.state.hasFace()) return this.character()?.photoLine ?? 'Looking tree-mendous. Pick your festive look!';
     return this.state.photo()
-      ? 'No face found. Replace the photo or take this one without decorations.'
+      ? 'No face found. Replace the photo or review it without decorations.'
       : 'No face found. Move into the light or take a photo without decorations.';
   }
 
@@ -363,7 +382,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   back(): void {
     this.camera.stop();
-    this.state.photo.set(null);
+    this.state.selectPhoto(null);
     this.state.screen.set('welcome');
   }
 
@@ -383,6 +402,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const next = !this.state.mirror();
     this.state.setMirror(next);
     this.state.announce(next ? 'Preview mirrored' : 'Preview unmirrored');
+  }
+
+  flipPhoto(): void {
+    const flipped = !this.state.photoFlipped();
+    this.state.photoFlipped.set(flipped);
+    this.state.announce(flipped ? 'Photo flipped' : 'Original photo orientation');
   }
 
   setCountdown(event: Event): void {
@@ -422,7 +447,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
     this.headingRef()?.nativeElement.focus({ preventScroll: true });
     this.camera.stop();
-    this.videoRef()!.nativeElement.srcObject = null;
+    const video = this.videoRef()?.nativeElement;
+    if (video) video.srcObject = null;
     this.cameraError.set(null);
     this.state.clearNotice();
     this.state.groupSelfie.set(false);
@@ -445,9 +471,9 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     void this.preparePreview();
   }
 
-  shutter(withoutDecorations = false): void {
+  generatePhoto(withoutDecorations = false): void {
     if (withoutDecorations ? !this.captureReady() : !this.canCapture()) return;
-    if (this.state.countdownEnabled()) {
+    if (!this.state.photo() && this.state.countdownEnabled()) {
       this.state.countdown.set(3);
       this.state.announce('3');
       this.countdownTimer = setInterval(() => {
@@ -463,6 +489,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       return;
     }
     void this.captureNow(withoutDecorations);
+  }
+
+  cancelCountdown(): void {
+    this.clearCountdown();
+    this.state.announce('Countdown cancelled');
   }
 
   private clearCountdown(): void {
@@ -524,7 +555,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       if (!image || !animate || now - (this.lastAnimationFrame ?? 0) < 33) return;
       this.advanceAnimation(now);
       drawGroupPhoto(ctx, image, this.photoPoses(), specs, this.images, {
-        width: overlay.width, height: overlay.height, mirror: this.state.mirror(),
+        width: overlay.width, height: overlay.height, mirror: this.previewMirrored(),
       }, this.animationTimeMs);
       return;
     }
@@ -573,7 +604,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     drawScene(ctx, source, placed, this.images, transform, {
       width: overlay.width,
       height: overlay.height,
-      mirror: this.state.mirror(),
+      mirror: this.previewMirrored(),
       matte: this.avatarCrop !== null,
     }, this.animationTimeMs);
     applyGrain(ctx, overlay.width, overlay.height, 0.16);
@@ -638,11 +669,13 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const bodyPose = photo ? this.photoBodyPose : this.tracker.currentBodyPose;
     const accessories = withoutDecorations ? [] : this.specs();
     this.state.capturing.set(true);
-    this.state.flash.set(true);
-    this.flashTimer = setTimeout(() => this.state.flash.set(false), 160);
+    if (!photo) {
+      this.state.flash.set(true);
+      this.flashTimer = setTimeout(() => this.state.flash.set(false), 160);
+    }
 
     try {
-      const mirror = this.state.mirror();
+      const mirror = this.previewMirrored();
       const result = source instanceof HTMLVideoElement && this.state.groupSelfie()
         ? await this.captureGroupSelfie(source, accessories, mirror, withoutDecorations)
         : photo && this.isGroupPhoto()
@@ -658,7 +691,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.state.resultUrl.set(result.jpegUrl);
       this.state.avatarUrl.set(result.avatarUrl);
       this.state.notice.set(null);
-      this.state.announce('Photograph taken. Well, aren’t you looking festive!');
+      this.state.announce(photo ? 'Photo ready to save' : 'Photograph taken');
       this.state.screen.set('results');
     } catch (error) {
       if (this.disposed) return;

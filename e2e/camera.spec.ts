@@ -94,7 +94,7 @@ test('the Elf outfit keeps drawing from one bitmap as the subject steps back', a
   await expect.poll(outfitWidth).toBeLessThan(nearWidth * 0.85);
   await expect(overlay).toHaveAttribute('data-outfit-bitmaps', '1');
   await expect(page.locator('.camera__status')).toContainText('Looking tree-mendous');
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
   await page.getByRole('button', { name: 'Take photo' }).click();
   await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
   expect(errors).toEqual([]);
@@ -145,7 +145,7 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Mirror the preview' }).click();
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
   await page.getByRole('button', { name: 'Take photo' }).click();
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   await expect(page.getByAltText('Circular preview of your festive avatar')).toHaveCount(0);
@@ -206,8 +206,7 @@ test('camera permission denial can be recovered with a photo and the same look',
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toHaveCount(0);
   await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
 
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByAltText('Your festive group photo')).toBeVisible();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();
@@ -293,7 +292,7 @@ test('leaving during countdown clears it and the camera stops on results', async
   await start.click();
   await classic.click();
   await expect(page.getByRole('timer')).toHaveCount(0);
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
+  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
   await shutter.click();
   await expect(page.getByRole('heading', { name: /Well, aren’t you looking festive/ })).toBeFocused();
   await expect.poll(() => page.locator('body').evaluate((element) => {
@@ -308,7 +307,34 @@ test('switch camera and countdown controls are present and operable', async ({ p
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Switch camera' }).click();
   await expect(page.locator('.camera__status')).toBeVisible();
-  const timer = page.getByRole('checkbox', { name: 'Use a three second countdown' });
+  const timer = page.getByRole('checkbox', { name: '3s timer' });
   await expect(timer).toBeVisible();
   await expect(timer).toBeChecked();
+});
+
+test('a live countdown can be cancelled and then restarted', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Classic Santa' }).click();
+  const shutter = page.getByRole('button', { name: 'Take photo' });
+  const cancel = page.getByRole('button', { name: 'Cancel countdown' });
+  await expect(page.getByRole('checkbox', { name: '3s timer' })).toBeChecked();
+  await expect(shutter).toBeEnabled();
+  await page.clock.install();
+  await shutter.click();
+  const number = page.locator('.countdown__number');
+  await expect(number).toHaveText('3');
+  await cancel.click();
+  await page.clock.runFor(3100);
+  await expect(page.getByRole('timer')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeAttached();
+
+  await shutter.click();
+  await expect(number).toHaveText('3');
+  await page.clock.runFor(1000);
+  await expect(number).toHaveText('2');
+  await page.clock.runFor(1000);
+  await expect(number).toHaveText('1');
+  await page.clock.runFor(1000);
+  await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
 });

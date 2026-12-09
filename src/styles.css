@@ -316,7 +316,7 @@ h1 {
   width: 100%;
 }
 
-.camera__header .camera__change-look {
+.camera__header .text-btn {
   min-height: 44px;
 }
 
@@ -901,7 +901,7 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 26px;
+  gap: clamp(6px, 3vw, 26px);
   width: 100%;
 }
 
@@ -938,12 +938,15 @@ h1 {
 .countdown-toggle {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  min-width: 44px;
+  min-height: 46px;
+  padding: 4px 8px;
   border: 3px solid var(--ink);
   border-radius: 50%;
   background: var(--snow);
-  font-size: 1.1rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
   cursor: pointer;
 }
 

@@ -51,8 +51,7 @@ for (const [name, line] of looks) {
       .toBeGreaterThan(0);
     await choice.click();
     await expect(page.locator('.camera__status')).toHaveText(line);
-    await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-    const glint = await page.getByRole('button', { name: 'Take photo' }).evaluate((shutter: HTMLButtonElement) => {
+    const glint = await page.getByRole('button', { name: 'Review photo' }).evaluate((shutter: HTMLButtonElement) => {
       const { glintTrace } = window as unknown as {
         glintTrace: { preview: number[]; capture: number[] };
       };
@@ -126,8 +125,7 @@ test('Snow Globe captures the last rendered snowfall and keeps it still with red
   expect((await trace()).preview).toBe(still);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await expect.poll(async () => (await trace()).preview).not.toBe(still);
-  await page.getByRole('checkbox', { name: 'Use a three second countdown' }).uncheck();
-  await page.getByRole('button', { name: 'Take photo' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByAltText('Your square festive profile picture')).toBeVisible();
   const captured = await trace();
   expect(captured.export).toBeGreaterThan(0);

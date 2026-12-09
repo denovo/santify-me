@@ -11,10 +11,10 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 | 01 | 3. User control and freedom | Change looks and return from Results without losing the photo | — |
 | 02 | 8. Aesthetic and minimalist design | Start and save without scrolling on a compact phone | 01 |
 | 03 | 9. Error recognition, diagnosis, and recovery | Recover on the screen where the problem occurs | 01 |
-| [02 follow-up](#phase-02-follow-up--work-in-landscape) | 8. Aesthetic and minimalist design | Complete the photo flow in landscape, including in the installed app | 02, 03 |
-| 04 | 2. Match with the real world | A still-photo editor and a distinct live shutter | 01, 03, 02 follow-up |
+| 04 | 2. Match with the real world | A still-photo editor and a distinct live shutter | 01, 03 |
 | 05 | 5. Error prevention | Choose full photo or square avatar before export | 04 |
 | 06 | 1. Visibility of system status | Accurate progress during permission, tracking, and export | 03–05 |
+| [02 follow-up](#phase-02-follow-up--work-in-landscape) | 8. Aesthetic and minimalist design | Complete the photo flow in landscape, including in the installed app | 02, 06 |
 | 07 | 6. Recognition rather than recall | Compare illustrated looks on the current photo | 01, 04 |
 | 08 | 4. Consistency and standards | Browser and device Back follow the edit flow | 01, 07 |
 | 09 | 7. Flexibility and efficiency of use | Returning users can reopen their last look in one tap | 04, 07–08 |
@@ -61,7 +61,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 03 — Recover without restarting
 
-**Status:** Implemented and verified locally on `mobile-ux`. Not deployed.
+**Status:** Included in the phase 04 release, `78fa35a57b`.
 
 **Scope:** Give camera denial and other blocked camera states an inline **Choose a photo instead** action that keeps the chosen look. Reuse photo decoding for **Replace photo** after a missed face. Keep the original until a replacement has decoded; cancellation and invalid files leave it intact. Preserve the distinction between **Continue without decorations** and **Retry tracking**. Show unreadable-file errors beside the chooser, and show **Download instead** if file sharing is unavailable or fails.
 
@@ -71,11 +71,11 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 03. Reproduce permission denial, invalid replacement, tracking failure, and unsupported image sharing. Add recovery beside each problem, preserve the original source and look, and assert the failure-to-success paths. Check the file-picker fallback on a physical phone if available.
 
-**Handoff record:** `mobile-ux`, based on `175923d`. Camera denial and a failed camera switch can fall back to photo selection in Preview. Invalid replacements leave the original intact. Tracking can be retried or bypassed, and sharing failures offer an explicit download. The production build, 40 unit tests, 74 Chromium end-to-end tests, and 12 targeted WebKit tests passed. At 320×568 with 200% text, both browser engines could use the camera and sharing fallback actions. Native picker, camera permissions, and share sheet checks on physical phones are pending. Next: the [landscape follow-up](#phase-02-follow-up--work-in-landscape).
+**Handoff record:** `mobile-ux`, based on `175923d`. Camera denial and a failed camera switch can fall back to photo selection in Preview. Invalid replacements leave the original intact. Tracking can be retried or bypassed, and sharing failures offer an explicit download. The production build, 40 unit tests, 74 Chromium end-to-end tests, and 12 targeted WebKit tests passed. At 320×568 with 200% text, both browser engines could use the camera and sharing fallback actions. Native picker, camera permissions, and share sheet checks on physical phones are pending.
 
 ## Phase 02 follow-up — Work in landscape
 
-**Status:** Planned for after phase 03, so the landscape layout includes the inline recovery controls before phase 04 changes the editor.
+**Status:** Planned for after phase 06 so the landscape layout covers the still editor, framing, and recovery and progress states.
 
 **Baseline:** `e2e/pwa.spec.ts` checks the solo camera layout at 812×375. It does not cover a full journey on a short landscape screen, and the installed app’s manifest currently requests portrait orientation.
 
@@ -89,11 +89,11 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 **Start here:** `public/manifest.webmanifest`, `src/styles.css`, `src/app/screens/`, `e2e/pwa.spec.ts`, `e2e/compact-layout.spec.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
 
-> **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 03. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the inline recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
+> **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only the phase 02 landscape follow-up after phase 06. Remove the PWA portrait lock and adapt the four screens for short landscape viewports, including the still editor, framing controls, and progress and recovery states. Verify solo, group, and upload flows and rotation in both directions without losing the photo, edits, stream, or result. Keep portrait and export behavior intact. Report browser results and any pending physical-device checks.
 
 ## Phase 04 — A still-photo editor that behaves like one
 
-**Status:** Planned.
+**Status:** Implemented and verified in release `78fa35a57b`.
 
 **Scope:** For selected photos, remove the live camera switch, countdown, and shutter. Use a labelled **Review photo** action that prepares the result immediately. Preserve the original orientation by default, with an explicit **Flip photo** control, and keep existing live camera mirror preferences independent of photo choices. Replace **Photo uploaded** with **Photo selected** or remove the badge if the surrounding screen makes the source obvious. Retain the live shutter and expose a labelled **3s timer** and **Cancel** during a live countdown.
 
@@ -102,6 +102,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/camera.screen.ts`, `src/app/core/app-state.service.ts`, `capture.service.ts`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 04. Separate still editing from live capture while reusing the existing renderer. Verify unflipped-by-default photo output with an asymmetric image, immediate Review photo with the selfie timer on, and cancel/retry of the live timer. Keep the existing selfie defaults.
+
+**Handoff record:** `mobile-ux`, based on `9ee29e9`. Selected photos are unflipped by default, keep their flip through **Back to edit**, and go straight to Results through **Review photo**. The live shutter has a labelled **3s timer** and an in-place **Cancel**. The production build, 40 unit tests, 76 Chromium end-to-end tests, and nine targeted mobile WebKit tests passed. Physical phone checks remain pending. Next: [phase 05](#phase-05--explicit-framing-before-export).
 
 ## Phase 05 — Explicit framing before export
 

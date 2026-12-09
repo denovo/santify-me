@@ -72,7 +72,7 @@ export class WelcomeScreen {
     this.uploadRequest++;
     this.state.clearNotice();
     this.state.groupSelfie.set(groupSelfie);
-    this.state.photo.set(null);
+    this.state.selectPhoto(null);
     this.state.screen.set('character');
   }
 
@@ -92,7 +92,7 @@ export class WelcomeScreen {
       if (this.destroyRef.destroyed || request !== this.uploadRequest) return;
       this.state.clearNotice();
       this.state.groupSelfie.set(false);
-      this.state.photo.set(image);
+      this.state.selectPhoto(image);
       this.state.screen.set('character');
     } catch {
       if (!this.destroyRef.destroyed && request === this.uploadRequest) {
