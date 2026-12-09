@@ -320,6 +320,65 @@ h1 {
   min-height: 44px;
 }
 
+.camera__header .camera__change-look {
+  padding: 3px 8px;
+  line-height: 1.15;
+}
+
+.current-look {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.look-picker {
+  position: fixed;
+  inset: auto 0 0;
+  width: min(100%, 480px);
+  max-width: none;
+  max-height: 62dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 18px 18px 0 0;
+  background: var(--cream);
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.look-picker::backdrop {
+  background: rgb(37 37 37 / 0.3);
+}
+
+.look-picker__panel {
+  padding: 12px max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-wrap: anywhere;
+}
+
+.look-picker__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.look-picker__header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.look-picker .text-btn {
+  min-height: 44px;
+}
+
+.look-picker .character img {
+  width: min(100%, 72px);
+}
+
 .icon-btn {
   flex: 0 0 auto;
   display: grid;
@@ -800,6 +859,12 @@ h1 {
   width: 100%;
 }
 
+app-look-options {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
 .character-collection h2 {
   margin: 0 0 8px;
   font-size: 1.1rem;
@@ -1259,6 +1324,20 @@ h1 {
   .character-picker {
     gap: 10px;
     overflow-wrap: anywhere;
+  }
+
+  .look-picker {
+    --picker-top: max(8px, env(safe-area-inset-top));
+    --picker-bottom: max(8px, env(safe-area-inset-bottom));
+    inset: var(--picker-top) max(10px, env(safe-area-inset-right)) auto auto;
+    width: min(50%, 400px);
+    max-height: calc(100dvh - var(--picker-top) - var(--picker-bottom));
+    margin: 0;
+    border-radius: 18px;
+  }
+
+  .look-picker__panel {
+    padding: 12px;
   }
 
   .characters {

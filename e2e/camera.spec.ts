@@ -160,6 +160,17 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
     expect(await streamId()).toBe(stream);
   }
 
+  const changeLook = page.getByRole('button', { name: 'Change look' });
+  const looks = page.getByRole('dialog', { name: 'Choose a look' });
+  await changeLook.click();
+  await looks.getByRole('button', { name: 'Rudolph', exact: true }).click();
+  await expect(changeLook).toHaveAccessibleDescription('Rudolph');
+  expect(await streamId()).toBe(stream);
+  await changeLook.click();
+  await looks.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(changeLook).toHaveAccessibleDescription('Classic Santa');
+  expect(await streamId()).toBe(stream);
+
   await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
   if (!group) {
     await shutter.click();

@@ -14,6 +14,7 @@ import {
   TOGGLE_LABELS,
   activeAccessories,
   assetsForCharacter,
+  type CharacterId,
   type ToggleId,
 } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
@@ -33,6 +34,7 @@ import {
 } from '../core/scene-renderer';
 import type { BodyPose, CropTransform, FacePose } from '../core/tracking.types';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
+import { LookOptions } from '../ui/look-options';
 
 type CameraProblem = CameraErrorKind | 'stopped';
 
@@ -48,6 +50,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
 
 @Component({
   selector: 'app-camera',
+  imports: [LookOptions],
   providers: [CameraService, FaceTracker],
   template: `
     <main class="screen camera">
@@ -56,7 +59,15 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
         <button class="icon-btn" type="button" (click)="back()" aria-label="Back to welcome">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
         </button>
-        <button class="text-btn camera__change-look" type="button" (click)="changeLook()">Change look</button>
+        <button #lookTrigger class="text-btn camera__change-look" type="button"
+          aria-haspopup="dialog" aria-controls="look-picker" aria-labelledby="change-look-label"
+          aria-describedby="current-look"
+          [attr.aria-expanded]="lookPickerOpen()"
+          [disabled]="state.capturing() || state.countdown() !== null"
+          (click)="lookPickerOpen.set(true)">
+          <span id="change-look-label">Change look</span>
+          <span id="current-look" class="current-look">{{ character()?.label }}</span>
+        </button>
         @if (state.photo()) {
           <button class="text-btn camera__flip" type="button" [attr.aria-pressed]="state.photoFlipped()" (click)="flipPhoto()">
             Flip photo
@@ -248,6 +259,19 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
         </div>
       }
     </main>
+    <dialog #lookPicker id="look-picker" class="look-picker" aria-labelledby="look-picker-title"
+      (cancel)="$event.preventDefault(); lookPickerOpen.set(false)"
+      (click)="$event.target === lookPicker && lookPickerOpen.set(false)">
+      @if (lookPickerOpen()) {
+        <div class="look-picker__panel">
+          <header class="look-picker__header">
+            <h2 id="look-picker-title">Choose a look</h2>
+            <button class="text-btn" type="button" autofocus (click)="lookPickerOpen.set(false)">Close</button>
+          </header>
+          <app-look-options (chosen)="chooseLook($event)" />
+        </div>
+      }
+    </dialog>
   `,
 })
 export class CameraScreen implements AfterViewInit, OnDestroy {
@@ -258,6 +282,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly previewReady = signal(false);
   readonly readingPhoto = signal(false);
   readonly uploadError = signal('');
+  readonly lookPickerOpen = signal(false);
+  private readonly loadingLook = signal(false);
   private readonly photoPoses = signal<readonly FacePose[]>([]);
   private readonly selfieFaceCount = signal(0);
   private readonly previewMirrored = computed(() => this.state.photo() ? this.state.photoFlipped() : this.state.mirror());
@@ -275,7 +301,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       !this.state.capturing() &&
       this.state.countdown() === null,
   );
-  readonly captureReady = computed(() => this.previewAvailable() && !this.readingPhoto());
+  readonly captureReady = computed(() => this.previewAvailable() && !this.readingPhoto() && !this.loadingLook());
   readonly canCapture = computed(() => this.captureReady() && this.state.modelState() !== 'error');
   readonly canReplacePhoto = computed(() =>
     this.state.photo() !== null && this.previewAvailable() && this.state.modelState() === 'ready' && !this.state.hasFace(),
@@ -284,7 +310,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const error = this.cameraError();
     return error === 'busy' || error === 'unknown' || error === 'stopped';
   });
-  private readonly character = computed(() => CHARACTERS.find(({ id }) => id === this.state.character()));
+  readonly character = computed(() => CHARACTERS.find(({ id }) => id === this.state.character()));
   private readonly specs = computed(() => {
     const specs = activeAccessories(this.state.character(), this.state.toggles());
     return this.isGroupPhoto() || this.state.groupSelfie()
@@ -307,6 +333,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly overlayRef = viewChild<ElementRef<HTMLCanvasElement>>('overlay');
   readonly headingRef = viewChild<ElementRef<HTMLHeadingElement>>('heading');
   readonly photoPickerRef = viewChild<ElementRef<HTMLButtonElement>>('photoPicker');
+  private readonly lookPickerRef = viewChild.required<ElementRef<HTMLDialogElement>>('lookPicker');
+  private readonly lookTriggerRef = viewChild.required<ElementRef<HTMLButtonElement>>('lookTrigger');
 
   private readonly camera = inject(CameraService);
   private readonly tracker = inject(FaceTracker);
@@ -319,7 +347,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private readonly previewPrepared = signal(false);
   private readonly findingFaces = signal(false);
   private readonly photoBodyPose = signal<BodyPose | null>(null);
-  private images: ImageCache = new Map();
+  private readonly images: ImageCache = new Map();
+  private lookRequest = 0;
   private overlayCtx: CanvasRenderingContext2D | null = null;
   private readonly reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   private animationTimeMs = 0;
@@ -328,6 +357,15 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private readonly onVisibility = (): void => this.handleVisibility();
 
   constructor() {
+    afterRenderEffect(() => {
+      const dialog = this.lookPickerRef().nativeElement;
+      if (this.lookPickerOpen() && !dialog.open) dialog.showModal();
+      else if (!this.lookPickerOpen() && dialog.open) {
+        dialog.close();
+        this.lookTriggerRef().nativeElement.focus({ preventScroll: true });
+      }
+    });
+
     afterRenderEffect(() => {
       const photo = this.state.photo();
       const ctx = this.overlayCtx;
@@ -362,6 +400,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (this.cameraStartup() === 'starting') return 'Starting the camera…';
     const cameraError = this.cameraError();
     if (cameraError) return CAMERA_MESSAGES[cameraError];
+    if (this.loadingLook()) return 'Loading your look…';
     const modelState = this.state.modelState();
     if (modelState === 'loading') return 'Loading face tracking…';
     if (modelState === 'ready' && this.findingFaces() && !this.previewReady()) return 'Finding faces…';
@@ -399,9 +438,28 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.state.screen.set('welcome');
   }
 
-  changeLook(): void {
+  async chooseLook(id: CharacterId): Promise<void> {
+    this.lookPickerOpen.set(false);
+    const request = ++this.lookRequest;
+    this.loadingLook.set(id !== this.state.character());
+    if (!this.loadingLook()) return;
+    await this.loadLookImages(id);
+    if (this.disposed || request !== this.lookRequest) return;
     this.state.clearNotice();
-    this.state.screen.set('character');
+    this.animationTimeMs = 0;
+    this.lastAnimationFrame = null;
+    this.state.setCharacter(id);
+    this.loadingLook.set(false);
+    if (this.state.photo() && this.previewPrepared()) {
+      if (this.animated() && !this.raf) this.loop();
+      if (!this.animated()) {
+        cancelAnimationFrame(this.raf);
+        this.raf = 0;
+      }
+    }
+    if (this.availableToggles().includes('outfit') && this.state.toggles().outfit) {
+      void this.enableOutfitTracking();
+    }
   }
 
   toggleAccessory(id: ToggleId): void {
@@ -534,13 +592,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.raf = 0;
     const image = this.state.photo();
     if (!image) this.clearOverlay();
-    const character = this.state.character();
-    const [, images] = await Promise.all([
+    await Promise.all([
       this.tracker.load(image ? 'IMAGE' : 'VIDEO', this.state.groupSelfie()),
-      loadImages(assetsForCharacter(character)),
+      this.loadLookImages(this.state.character()),
     ]);
     if (this.disposed) return;
-    this.images = images;
     if (this.state.modelState() === 'ready') {
       this.findingFaces.set(true);
       // Give the browser a paint before the first synchronous inference.
@@ -550,6 +606,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.photoPoses.set(image ? this.tracker.detectPhoto(image) : []);
     this.previewPrepared.set(true);
     if (!image || this.animated()) this.loop();
+  }
+
+  private async loadLookImages(id: CharacterId): Promise<void> {
+    const assets = assetsForCharacter(id).filter((asset) => !this.images.has(asset));
+    for (const [asset, image] of await loadImages(assets)) this.images.set(asset, image);
   }
 
   private loop = (): void => {

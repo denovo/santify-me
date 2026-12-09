@@ -1,9 +1,11 @@
 import { Component, inject } from '@angular/core';
-import { CHARACTERS, type CharacterId } from '../core/accessory-catalog';
+import type { CharacterId } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
+import { LookOptions } from '../ui/look-options';
 
 @Component({
   selector: 'app-character',
+  imports: [LookOptions],
   template: `
     <main class="screen character-picker">
       <header class="character-picker__header">
@@ -20,44 +22,12 @@ import { AppState } from '../core/app-state.service';
           {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
         }
       </p>
-      @for (collection of collections; track collection.id) {
-        <section class="character-collection" [attr.aria-labelledby]="collection.id">
-          <h2 [id]="collection.id">{{ collection.title }}</h2>
-          <div class="characters">
-            @for (character of collection.characters; track character.id) {
-              <button
-                class="character"
-                type="button"
-                [class.is-active]="state.character() === character.id"
-                [attr.aria-labelledby]="character.id + '-label'"
-                [attr.aria-describedby]="character.id + '-details'"
-                (click)="choose(character.id)"
-              >
-                <img [src]="character.portrait" alt="" width="200" height="200" loading="lazy" decoding="async" />
-                <span class="character__label" [id]="character.id + '-label'">{{ character.label }}</span>
-                <span class="character__details" [id]="character.id + '-details'">
-                  {{ character.tagline }}
-                  @if (state.character() === character.id) {
-                    <span class="sr-only">. Current choice</span>
-                  }
-                </span>
-                @if (state.character() === character.id) {
-                  <span class="character__check" aria-hidden="true">✓</span>
-                }
-              </button>
-            }
-          </div>
-        </section>
-      }
+      <app-look-options (chosen)="choose($event)" />
     </main>
   `,
 })
 export class CharacterScreen {
   readonly state = inject(AppState);
-  readonly collections = [
-    { id: 'classic-looks', title: 'Classic looks', characters: CHARACTERS.filter(({ photoLine }) => !photoLine) },
-    { id: 'deck-yourself', title: 'Deck Yourself', characters: CHARACTERS.filter(({ photoLine }) => photoLine) },
-  ];
   choose(id: CharacterId): void {
     this.state.setCharacter(id);
     this.state.screen.set('camera');

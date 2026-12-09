@@ -59,7 +59,7 @@ export class AppState {
 
   setCharacter(id: CharacterId): void {
     this.character.set(id);
-    this.announce(`${id} selected`);
+    this.announce(`${CHARACTERS.find((character) => character.id === id)?.label ?? id} selected`);
     this.persistPreferences();
   }
 

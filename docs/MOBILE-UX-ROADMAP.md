@@ -137,7 +137,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 07 — Compare looks in the preview
 
-**Status:** Planned.
+**Status:** Implemented in release `8085d54a37`.
 
 **Scope:** Replace the trip to the full character screen from **Change look** with an in-preview picker. Reuse the illustrated catalog, names, and groupings. Show the current selection and allow another look to update the preview immediately. Keep the photo or live stream active while choosing. Support dismissal by touch and keyboard and return focus to the trigger.
 
@@ -146,6 +146,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/character.screen.ts`, `camera.screen.ts`, `src/app/core/accessory-catalog.ts`, `src/styles.css`, `e2e/deck.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 07. Reuse the illustrated catalog in a compact picker from the current preview, with named looks, clear selection, and predictable focus. Assert that comparing Classic Santa and a Deck look reuses the same uploaded source and that live comparison does not open a second stream.
+
+**Handoff record:** `mobile-ux`, based on `1c98023`. **Change look** opens the illustrated catalog in Preview. The selected look is named on the trigger and marked in the picker; Escape, tapping outside, and Close return focus to the trigger. Tests compare live stream identity and check that switching looks updates the original upload canvas before export. Next: [phase 08](#phase-08--back-follows-the-phones-conventions).
 
 ## Phase 08 — Back follows the phone’s conventions
 

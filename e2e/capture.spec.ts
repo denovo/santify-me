@@ -497,27 +497,54 @@ test('download uses the santa-ify-me filename', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
 });
 
-test('an uploaded portrait keeps the photo and edits across two look changes and a return from results', async ({ page }) => {
+test('an uploaded portrait keeps the photo and edits while comparing looks in the preview', async ({ page }) => {
   await page.addInitScript(() => {
     navigator.mediaDevices.getUserMedia = () => {
       document.body.dataset['cameraRequested'] = 'true';
       return Promise.reject(new DOMException('Unexpected camera request', 'NotAllowedError'));
     };
   });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  const portrait = await sharp('e2e/fixtures/group-photo.jpg')
+    .extract({ left: 0, top: 0, width: 230, height: 300 }).jpeg().toBuffer();
+  await page.getByLabel('Upload a photograph').setInputFiles({
+    name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: portrait,
+  });
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   const beard = page.getByRole('button', { name: /Fluffy beard/ });
   await beard.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
 
   const changeLook = page.getByRole('button', { name: 'Change look' });
+  const picker = page.getByRole('dialog', { name: 'Choose a look' });
+  const preview = await page.locator('.photo-frame__overlay').elementHandle();
+  const before = await preview!.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   await changeLook.click();
-  await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
-  await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
-  await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeEnabled();
+  await expect(picker.getByRole('button', { name: 'Close' })).toBeFocused();
+  await expect(picker.getByRole('button', { name: 'Classic Santa', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(changeLook).toBeFocused();
+  await expect(picker).toBeHidden();
+
   await changeLook.click();
-  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await page.setViewportSize({ width: 568, height: 320 });
+  await expect(picker).toBeVisible();
+  await page.mouse.click(20, 150);
+  await expect(picker).toBeHidden();
+  await expect(changeLook).toBeFocused();
+  await changeLook.click();
+  await picker.getByRole('region', { name: 'Deck Yourself' }).getByRole('button', { name: 'Wreath Yourself' }).click();
+  await expect(changeLook).toHaveAccessibleDescription('Wreath Yourself');
+  await expect(changeLook).toBeFocused();
+  await expect(picker).toBeHidden();
+  await expect.poll(() => preview!.evaluate((canvas: HTMLCanvasElement, original) =>
+    canvas.isConnected && canvas.toDataURL() !== original, before)).toBe(true);
+  await changeLook.click();
+  await expect(picker.getByRole('button', { name: 'Wreath Yourself' })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(changeLook).toHaveAccessibleDescription('Classic Santa');
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
   await page.getByRole('button', { name: 'Review photo' }).click();
   const result = page.getByAltText('Your square festive profile picture');
