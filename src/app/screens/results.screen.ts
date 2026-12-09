@@ -40,6 +40,18 @@ import { CaptureService } from '../core/capture.service';
       </div>
       <p id="share-status" class="inline-error" role="status">{{ shareError() }}</p>
 
+      <details class="context-help results__help">
+        <summary>Help with downloading and sharing</summary>
+        <p>
+          After tapping <strong>Download photo</strong>, check your browser’s downloads for
+          <strong>santa-ify-me.jpg</strong>.
+        </p>
+        <p>
+          <strong>Share photo</strong> opens your device’s sharing options when supported.
+          If sharing is unavailable, use <strong>Download instead</strong> to save a copy.
+        </p>
+      </details>
+
       <p class="lede">{{ photoLine() }}</p>
       <p class="privacy-note">
         100% festive. 0% uploaded. Your face stays on your device.
@@ -85,5 +97,4 @@ export class ResultsScreen {
     );
     if (outcome === 'shared') this.state.announce('Shared successfully');
   }
-
 }

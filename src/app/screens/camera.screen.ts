@@ -244,6 +244,22 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           }
         </section>
       </div>
+      <details class="context-help camera__help">
+        @if (state.groupSelfie()) {
+          <summary>Group selfie tips</summary>
+          <p>
+            Fit two or three faces in the frame, leaving room above everyone’s head for hats.
+            Face the camera with the light in front of you. For four to six people, upload a group photo.
+          </p>
+        } @else {
+          <summary>Tips for finding faces</summary>
+          @if (state.photo()) {
+            <p>Try a clear photo with people facing the camera in good light. Santify Me can decorate up to six faces in one photo.</p>
+          } @else {
+            <p>Face the camera with the light in front of you. Keep your whole face and the top of your head in the frame.</p>
+          }
+        }
+      </details>
       @for (number of activeCountdown(); track number) {
         <div
           class="countdown"

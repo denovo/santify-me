@@ -52,6 +52,13 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
         <span class="privacy-note__star" aria-hidden="true">✦</span>
         Your face stays on your device. Even Santa doesn’t get a copy.
       </p>
+      <details class="context-help welcome__help">
+        <summary>Why does Santify Me need camera access?</summary>
+        <p>
+          Allow camera access when prompted to see decorations on the live preview before you take a selfie.
+          You can also use <strong>Upload a photo</strong> without allowing camera access.
+        </p>
+      </details>
 
       <div class="welcome__stage">
         <img class="welcome__star welcome__star--one" src="art/star.svg" alt="" aria-hidden="true" />

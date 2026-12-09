@@ -179,7 +179,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 10 — Help at the point of need
 
-**Status:** Planned.
+**Status:** Implemented in release `cc60f376b0`.
 
 **Scope:** Add short guidance next to the action it supports: why the app asks for camera access, group limits and how to frame people, and where to find a download or share an image. Keep the on-device privacy explanation near the input choice. Put technical help for the separate Pet Mode prototype in its existing tester setup instructions. Avoid a compulsory tutorial or a help page users have to leave the flow to read.
 
@@ -188,3 +188,5 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/screens/welcome.screen.ts`, `camera.screen.ts`, `results.screen.ts`, `README.md`, `e2e/welcome.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 10. Add short, contextual camera, group, and save guidance grounded in the shipped behavior. Verify platform-specific claims on physical devices or use platform-neutral copy. Recheck compact layouts, then record the remaining research or device gaps.
+
+**Handoff record:** `mobile-ux`, based on `9d3e065`. Welcome explains camera permission and the upload alternative. Preview offers face and group framing tips, and Results explains where to look for the JPEG and when sharing is available. Mobile Chromium and WebKit exercised the help from camera denial through download at 200% text, including rotating through the flow. Platform-specific save locations are left to the browser. A first-use walkthrough with a participant and native iOS and Android checks are pending.
