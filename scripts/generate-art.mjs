@@ -421,13 +421,13 @@ ${star(190, 75, 15)}`),
   <path d="M84 190 L151 224 M76 280 L158 317 M616 190 L549 224 M624 280 L542 317" stroke="${C.snow}" stroke-width="9" opacity=".78"/>
 </g>`),
 
-  // 1950s screen-print textures for the UI and the exported photograph.
+  // 1950s screen-print textures for the app background.
   'paper-grain': () => svg(160, 160, `
 <filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
 <rect width="160" height="160" filter="url(#paper)" opacity="0.24"/>`),
   'halftone': () => svg(24, 24, `
-<circle cx="6" cy="6" r="2.2" fill="${C.ink}" opacity="0.5"/>
-<circle cx="18" cy="18" r="2.2" fill="${C.ink}" opacity="0.5"/>`),
+<circle cx="6" cy="6" r="2.2" fill="${C.ink}" opacity="0.05"/>
+<circle cx="18" cy="18" r="2.2" fill="${C.ink}" opacity="0.05"/>`),
 };
 
 /* ------------------------------------------------------------------ */

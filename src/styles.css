@@ -23,26 +23,14 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--cream);
-  background-image: url('/art/paper-grain.svg');
-  background-size: 160px 160px;
+  background-image: url('/art/halftone.svg'), url('/art/paper-grain.svg');
+  background-size: 24px 24px, 160px 160px;
+  background-blend-mode: multiply, normal;
   color: var(--ink);
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
   font-size: 16px;
   line-height: 1.45;
-}
-
-/* Faint screen-print dots over the whole page — like vintage cardboard print. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  pointer-events: none;
-  background-image: url('/art/halftone.svg');
-  background-size: 24px 24px;
-  opacity: 0.1;
-  mix-blend-mode: multiply;
 }
 
 button,
@@ -264,18 +252,6 @@ h1 {
   font-size: 1.06rem;
   font-weight: 700;
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
-}
-
-/* Ink dots pressed into the printed button. */
-.btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: url('/art/halftone.svg');
-  background-size: 13px 13px;
-  opacity: 0.16;
-  mix-blend-mode: overlay;
 }
 
 .btn:active {
@@ -1144,18 +1120,6 @@ app-look-options {
 
 .results__group img {
   max-height: var(--result-photo-max);
-}
-
-.results__photo::after {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  pointer-events: none;
-  border-radius: 3px;
-  background-image: url('/art/halftone.svg');
-  background-size: 11px 11px;
-  opacity: 0.12;
-  mix-blend-mode: multiply;
 }
 
 .results__avatar {
