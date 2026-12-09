@@ -1,5 +1,6 @@
 import { Component, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { AppState } from './core/app-state.service';
+import { AppNavigation } from './core/app-navigation.service';
 import { AppUpdate } from './core/app-update.service';
 import { SnowOverlay } from './ui/snow-overlay';
 import { SponsorCard } from './ui/sponsor-card';
@@ -50,13 +51,15 @@ export class App {
   readonly updates = inject(AppUpdate);
 
   constructor() {
+    inject(AppNavigation);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     let previous = this.state.screen();
     afterRenderEffect(() => {
       const screen = this.state.screen();
       if (screen === previous) return;
       previous = screen;
-      window.scrollTo(0, 0);
+      const scroller = host.ownerDocument.scrollingElement;
+      if (scroller) scroller.scrollTop = 0;
       host.querySelector<HTMLHeadingElement>('main h1')?.focus({ preventScroll: true });
     });
   }

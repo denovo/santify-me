@@ -87,6 +87,10 @@ test('welcome screen works offline after the service worker is installed', async
   await expect(
     page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
 });
 
 test('layout fits portrait and landscape viewports', async ({ page }) => {

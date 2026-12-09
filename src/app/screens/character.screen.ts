@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import type { CharacterId } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
+import { AppNavigation } from '../core/app-navigation.service';
 import { LookOptions } from '../ui/look-options';
 
 @Component({
@@ -9,7 +10,7 @@ import { LookOptions } from '../ui/look-options';
   template: `
     <main class="screen character-picker">
       <header class="character-picker__header">
-        <button class="icon-btn" type="button" (click)="back()" aria-label="Back to welcome">
+        <button class="icon-btn" type="button" (click)="navigation.back()" aria-label="Back to welcome">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
         </button>
         <img src="art/wordmark.svg" alt="Santify Me!" width="366" height="208" />
@@ -28,13 +29,9 @@ import { LookOptions } from '../ui/look-options';
 })
 export class CharacterScreen {
   readonly state = inject(AppState);
+  readonly navigation = inject(AppNavigation);
   choose(id: CharacterId): void {
     this.state.setCharacter(id);
-    this.state.screen.set('camera');
-  }
-
-  back(): void {
-    this.state.selectPhoto(null);
-    this.state.screen.set('welcome');
+    this.navigation.show('camera');
   }
 }

@@ -151,7 +151,7 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 
 ## Phase 08 — Back follows the phone’s conventions
 
-**Status:** Planned.
+**Status:** Implemented in release `ee1b0a69d5`.
 
 **Scope:** Map browser/device Back to the existing in-app steps. Close the look picker first if open, return from Results to edit, and leave the edit session only when Back reaches the entry screen. Keep sensitive state out of URLs and browser history. Refresh or Forward must not show an unusable Results page when the in-memory photo or result is gone.
 
@@ -160,6 +160,8 @@ This roadmap covers [Nielsen’s ten usability heuristics](https://www.nngroup.c
 **Start here:** `src/app/app.ts`, `src/app/core/app-state.service.ts`, `src/app/screens/`, `e2e/camera.spec.ts`, `e2e/capture.spec.ts`, `e2e/pwa.spec.ts`.
 
 > **Handoff prompt:** Read `docs/MOBILE-UX-ROADMAP.md` and implement only phase 08. Make device/browser Back match the editor and picker flow. Keep photos and result data in memory, handle Forward and refresh gracefully, and verify normal page exit, live teardown, upload preservation, and the PWA path.
+
+**Handoff record:** `mobile-ux`, based on `7f72d0e`. Browser Back closes the picker, returns from Results to Preview, and reaches Welcome before leaving the site. Forward can revisit the current result while it is in memory; a stale or refreshed session opens Welcome. The URL stays the same and history holds only the screen and navigation position. Tests exercise the offline PWA entry, live countdown teardown, and upload preservation. Physical back gestures are pending. Next: [phase 09](#phase-09--a-faster-path-for-repeat-users).
 
 ## Phase 09 — A faster path for repeat users
 

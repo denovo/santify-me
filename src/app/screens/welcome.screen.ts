@@ -1,5 +1,6 @@
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { AppState } from '../core/app-state.service';
+import { AppNavigation } from '../core/app-navigation.service';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 
 @Component({
@@ -66,6 +67,7 @@ export class WelcomeScreen {
   readonly state = inject(AppState);
   readonly uploadError = signal('');
   private readonly destroyRef = inject(DestroyRef);
+  private readonly navigation = inject(AppNavigation);
   private uploadRequest = 0;
 
   start(groupSelfie = false): void {
@@ -73,7 +75,7 @@ export class WelcomeScreen {
     this.state.clearNotice();
     this.state.groupSelfie.set(groupSelfie);
     this.state.selectPhoto(null);
-    this.state.screen.set('character');
+    this.navigation.show('character');
   }
 
   onFile(event: Event): void {
@@ -93,7 +95,7 @@ export class WelcomeScreen {
       this.state.clearNotice();
       this.state.groupSelfie.set(false);
       this.state.selectPhoto(image);
-      this.state.screen.set('character');
+      this.navigation.show('character');
     } catch {
       if (!this.destroyRef.destroyed && request === this.uploadRequest) {
         this.uploadError.set(UNREADABLE_PHOTO);

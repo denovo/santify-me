@@ -329,7 +329,7 @@ test('leaving the camera stops a stream that finishes opening later', async ({ p
   })).toBe('ended');
 });
 
-test('leaving during countdown clears it and the camera stops on results', async ({ page }) => {
+test('browser Back during countdown clears it and the camera stops on results', async ({ page }) => {
   await page.addInitScript(() => {
     const streams: MediaStream[] = [];
     const camera = navigator.mediaDevices;
@@ -353,8 +353,12 @@ test('leaving during countdown clears it and the camera stops on results', async
   await classic.click();
   await shutter.click();
   await expect(page.getByRole('timer')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to welcome' }).click();
-  await start.click();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
+  await expect.poll(() => page.locator('body').evaluate((element) => {
+    document.dispatchEvent(new Event('check-camera-tracks'));
+    return element.dataset['cameraTracks'];
+  })).toBe('ended');
   await classic.click();
   await expect(page.getByRole('timer')).toHaveCount(0);
   await page.getByRole('checkbox', { name: '3s timer' }).uncheck();

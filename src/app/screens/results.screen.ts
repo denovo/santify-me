@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CHARACTERS } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
+import { AppNavigation } from '../core/app-navigation.service';
 import { CaptureService } from '../core/capture.service';
 
 @Component({
@@ -33,7 +34,7 @@ import { CaptureService } from '../core/capture.service';
         </button>
         <button class="btn btn--secondary" type="button" aria-describedby="share-status"
           [attr.aria-disabled]="sharing() || null" (click)="share()">Share photo</button>
-        <button class="text-btn results__edit" type="button" (click)="returnToPreview()">
+        <button class="text-btn results__edit" type="button" (click)="navigation.back()">
           {{ state.photo() ? 'Back to edit' : 'Retake' }}
         </button>
       </div>
@@ -53,6 +54,7 @@ import { CaptureService } from '../core/capture.service';
 })
 export class ResultsScreen {
   readonly state = inject(AppState);
+  readonly navigation = inject(AppNavigation);
   readonly shareError = signal('');
   readonly sharing = signal(false);
   readonly photoLine = computed(() =>
@@ -84,9 +86,4 @@ export class ResultsScreen {
     if (outcome === 'shared') this.state.announce('Shared successfully');
   }
 
-  returnToPreview(): void {
-    this.state.resetResult();
-    this.state.clearNotice();
-    this.state.screen.set('camera');
-  }
 }

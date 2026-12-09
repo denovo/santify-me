@@ -18,6 +18,7 @@ import {
   type ToggleId,
 } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
+import { AppNavigation } from '../core/app-navigation.service';
 import { CameraService, classifyCameraError, type CameraErrorKind } from '../core/camera.service';
 import { CaptureService } from '../core/capture.service';
 import { FaceTracker } from '../core/face-tracker.service';
@@ -56,7 +57,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
     <main class="screen camera">
       <h1 #heading class="sr-only" tabindex="-1">Photo preview</h1>
       <header class="camera__header">
-        <button class="icon-btn" type="button" (click)="back()" aria-label="Back to welcome">
+        <button class="icon-btn" type="button" (click)="navigation.home()" aria-label="Back to welcome">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
         </button>
         <button #lookTrigger class="text-btn camera__change-look" type="button"
@@ -64,7 +65,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           aria-describedby="current-look"
           [attr.aria-expanded]="lookPickerOpen()"
           [disabled]="state.capturing() || state.countdown() !== null"
-          (click)="lookPickerOpen.set(true)">
+          (click)="navigation.show('looks')">
           <span id="change-look-label">Change look</span>
           <span id="current-look" class="current-look">{{ character()?.label }}</span>
         </button>
@@ -260,13 +261,13 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
       }
     </main>
     <dialog #lookPicker id="look-picker" class="look-picker" aria-labelledby="look-picker-title"
-      (cancel)="$event.preventDefault(); lookPickerOpen.set(false)"
-      (click)="$event.target === lookPicker && lookPickerOpen.set(false)">
+      (cancel)="$event.preventDefault(); navigation.back()"
+      (click)="$event.target === lookPicker && navigation.back()">
       @if (lookPickerOpen()) {
         <div class="look-picker__panel">
           <header class="look-picker__header">
             <h2 id="look-picker-title">Choose a look</h2>
-            <button class="text-btn" type="button" autofocus (click)="lookPickerOpen.set(false)">Close</button>
+            <button class="text-btn" type="button" autofocus (click)="navigation.back()">Close</button>
           </header>
           <app-look-options (chosen)="chooseLook($event)" />
         </div>
@@ -276,13 +277,14 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
 })
 export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly state = inject(AppState);
+  readonly navigation = inject(AppNavigation);
   readonly cameraChanging = signal(false);
   readonly cameraStartup = signal<'requesting' | 'starting' | null>(null);
   readonly cameraError = signal<CameraProblem | null>(null);
   readonly previewReady = signal(false);
   readonly readingPhoto = signal(false);
   readonly uploadError = signal('');
-  readonly lookPickerOpen = signal(false);
+  readonly lookPickerOpen = this.navigation.lookPickerOpen;
   private readonly loadingLook = signal(false);
   private readonly photoPoses = signal<readonly FacePose[]>([]);
   private readonly selfieFaceCount = signal(0);
@@ -432,14 +434,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     return TOGGLE_LABELS[id];
   }
 
-  back(): void {
-    this.camera.stop();
-    this.state.selectPhoto(null);
-    this.state.screen.set('welcome');
-  }
-
   async chooseLook(id: CharacterId): Promise<void> {
-    this.lookPickerOpen.set(false);
+    this.navigation.back();
     const request = ++this.lookRequest;
     this.loadingLook.set(id !== this.state.character());
     if (!this.loadingLook()) return;
@@ -778,12 +774,13 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         return;
       }
       this.camera.stop();
+      this.state.resetResult();
       this.state.resultBlob.set(result.blob);
       this.state.resultUrl.set(result.jpegUrl);
       this.state.avatarUrl.set(result.avatarUrl);
       this.state.notice.set(null);
       this.state.announce(photo ? 'Photo ready to save' : 'Photograph taken');
-      this.state.screen.set('results');
+      this.navigation.show('results');
     } catch (error) {
       if (this.disposed) return;
       console.error('Capture failed', error);
