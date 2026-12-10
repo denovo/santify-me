@@ -103,11 +103,11 @@ export function smoothPose(
   };
 }
 
-/** Match nearby faces by position and size, never by MediaPipe's result order. */
+/** Match nearby faces by position and size. Omit deltaMs to keep raw capture geometry. */
 export function smoothGroupPoses(
   previous: readonly FacePose[],
   targets: readonly FacePose[],
-  deltaMs: number,
+  deltaMs?: number,
 ): FacePose[] {
   const candidates: { from: number; to: number; cost: number }[] = [];
   previous.forEach((pose, from) => {
@@ -125,7 +125,9 @@ export function smoothGroupPoses(
   const usedTargets = new Set<number>();
   for (const { from, to } of candidates) {
     if (usedSources.has(from) || usedTargets.has(to)) continue;
-    matched[to] = smoothPose(previous[from], targets[to], deltaMs);
+    const pose = deltaMs === undefined ? targets[to] : smoothPose(previous[from], targets[to], deltaMs);
+    const trackId = previous[from].trackId;
+    matched[to] = trackId === undefined ? pose : { ...pose, trackId };
     usedSources.add(from);
     usedTargets.add(to);
   }

@@ -16,6 +16,8 @@ export interface FaceTransformMatrix {
 
 /** Facial geometry in SOURCE IMAGE PIXELS. Never identity data. */
 export interface FacePose {
+  /** Local scene key, assigned by the tracker for multi-face sources. */
+  trackId?: number;
   centre: Point;
   leftCheek: Point;
   rightCheek: Point;
@@ -161,6 +163,14 @@ export interface PlacedAccessory {
   avatarBounds?: AccessorySpec['avatarBounds'];
   animation?: AccessoryAnimation;
 }
+
+export interface DecorationEdit {
+  /** Face-local offset in units of face width. */
+  offset: Point;
+  scale: number;
+}
+
+export type DecorationEdits = ReadonlyMap<string, DecorationEdit>;
 
 export interface SceneTransform {
   scale: number;

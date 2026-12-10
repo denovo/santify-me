@@ -16,6 +16,8 @@ import type {
 type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
 const BODY_INPUT_MAX_EDGE = 512;
 const BODY_INFERENCE_INTERVAL_MS = 150;
+const GROUP_MATCH_TIMEOUT_MS = 750;
+let nextGroupTrackId = 1;
 
 @Injectable()
 export class FaceTracker {
@@ -28,6 +30,7 @@ export class FaceTracker {
   private pose: FacePose | null = null;
   private groupPoses: readonly FacePose[] = [];
   private lastGroupUpdate = 0;
+  private readonly groupTracks = new Map<number, { pose: FacePose; seenAt: number }>();
   private bodyPose: BodyPose | null = null;
   private lastPoseUpdate = 0;
   private lastInfer = 0;
@@ -118,7 +121,9 @@ export class FaceTracker {
     try {
       const poses = this.facePoses(this.landmarker.detect(image), image.naturalWidth, image.naturalHeight);
       this.hasFace.set(poses.length > 0);
-      return poses;
+      return poses
+        .sort((a, b) => a.centre.x - b.centre.x || a.centre.y - b.centre.y)
+        .map((pose, trackId) => ({ ...pose, trackId }));
     } catch (error) {
       console.error('Photo face inference failed', error);
       this.failTracking();
@@ -189,14 +194,29 @@ export class FaceTracker {
     if (age > 250) this.groupPoses = [];
     const targets = this.inferVideo(video, video.videoWidth, video.videoHeight, now);
     if (targets) {
-      this.groupPoses = smoothGroupPoses(this.groupPoses, targets, age);
+      this.groupPoses = smoothGroupPoses(this.recentGroupPoses(now), targets, age).map((pose) => {
+        const trackId = pose.trackId ?? nextGroupTrackId++;
+        const tracked = { ...pose, trackId };
+        this.groupTracks.set(trackId, { pose: tracked, seenAt: now });
+        return tracked;
+      });
       this.lastGroupUpdate = now;
     }
     return this.groupPoses;
   }
 
   detectGroupCapture(frame: HTMLCanvasElement, now: number): readonly FacePose[] {
-    return this.inferVideo(frame, frame.width, frame.height, now, true) ?? [];
+    const targets = this.inferVideo(frame, frame.width, frame.height, now, true) ?? [];
+    return smoothGroupPoses(this.recentGroupPoses(now), targets);
+  }
+
+  private recentGroupPoses(now: number): FacePose[] {
+    const poses: FacePose[] = [];
+    for (const [id, track] of this.groupTracks) {
+      if (now - track.seenAt > GROUP_MATCH_TIMEOUT_MS) this.groupTracks.delete(id);
+      else poses.push(track.pose);
+    }
+    return poses;
   }
 
   /** Throttled shoulder and torso inference for outfit overlays. */
@@ -250,6 +270,7 @@ export class FaceTracker {
     this.pose = null;
     this.groupPoses = [];
     this.lastGroupUpdate = 0;
+    this.groupTracks.clear();
     this.lastInfer = 0;
     this.bodyPose = null;
     this.lastSeenAt = 0;

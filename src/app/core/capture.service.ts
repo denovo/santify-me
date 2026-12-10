@@ -10,7 +10,7 @@ import {
   placeSceneAccessories,
   type ImageCache,
 } from './scene-renderer';
-import type { AccessorySpec, BodyPose, FacePose } from './tracking.types';
+import type { AccessorySpec, BodyPose, DecorationEdits, FacePose } from './tracking.types';
 
 export interface CaptureResult {
   blob: Blob;
@@ -98,6 +98,7 @@ export class CaptureService {
     bodyPose: BodyPose | null = null,
     size = 1080,
     animationTimeMs = 0,
+    edits?: DecorationEdits,
   ): Promise<CaptureResult> {
     const { width, height } = sourceSize(source);
     const effectivePose = pose ?? neutralPose(width, height);
@@ -109,7 +110,7 @@ export class CaptureService {
       buildCropTransform(width, height, size, effectivePose, outfitBody);
 
     return this.captureSquare(size, (ctx) => {
-      drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, animationTimeMs);
+      drawScene(ctx, source, placed, images, transform, { width: size, height: size, mirror, matte: true }, animationTimeMs, edits);
       applyGrain(ctx, size, size, 0.2);
     });
   }
@@ -122,10 +123,11 @@ export class CaptureService {
     mirror: boolean,
     animationTimeMs: number,
     bodyPose: BodyPose | null,
+    edits?: DecorationEdits,
   ): Promise<CaptureResult> {
     const size = 1080;
     return this.captureSquare(size, (ctx) => {
-      drawAvatarPhoto(ctx, source, poses, specs, images, { width: size, height: size, mirror }, animationTimeMs, bodyPose);
+      drawAvatarPhoto(ctx, source, poses, specs, images, { width: size, height: size, mirror }, animationTimeMs, bodyPose, edits);
     });
   }
 
@@ -137,6 +139,7 @@ export class CaptureService {
     mirror: boolean,
     animationTimeMs = 0,
     bodyPose: BodyPose | null = null,
+    edits?: DecorationEdits,
   ): Promise<CaptureResult> {
     const { width, height } = fullPhotoSize(source, 2160);
     const canvas = document.createElement('canvas');
@@ -144,7 +147,7 @@ export class CaptureService {
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas unavailable');
-    drawFullPhoto(ctx, source, poses, specs, images, { width, height, mirror }, animationTimeMs, bodyPose);
+    drawFullPhoto(ctx, source, poses, specs, images, { width, height, mirror }, animationTimeMs, bodyPose, edits);
     // Round-off at the canvas edge, or transparency in the source, uses the app's matte.
     ctx.globalCompositeOperation = 'destination-over';
     ctx.fillStyle = '#FFF5E4';

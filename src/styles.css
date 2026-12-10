@@ -504,7 +504,39 @@ h1 {
 }
 
 .camera__help {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   justify-self: center;
+  gap: 0 8px;
+}
+
+.camera__help .context-help {
+  width: fit-content;
+  max-width: min(100%, 38ch);
+}
+
+.manual-edits {
+  display: grid;
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+
+.manual-edits select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+}
+
+.manual-edits__actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.manual-edits__actions .text-btn {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .photo-frame {
@@ -545,6 +577,16 @@ h1 {
 .photo-frame__overlay,
 .photo-frame__decoration {
   pointer-events: none;
+}
+
+.photo-frame__overlay--editable {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.photo-frame__overlay--editable:active {
+  cursor: grabbing;
 }
 
 .photo-frame__overlay--full {
@@ -609,6 +651,21 @@ h1 {
   border-radius: 999px;
   background: var(--cream);
   font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.photo-frame__reset {
+  position: absolute;
+  z-index: 3;
+  bottom: 12px;
+  left: 12px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--snow);
+  color: var(--cranberry-dark);
+  font-size: 0.8rem;
   font-weight: 700;
 }
 

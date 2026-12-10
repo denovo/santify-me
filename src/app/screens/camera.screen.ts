@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import {
@@ -23,17 +24,20 @@ import { CameraService, classifyCameraError, type CameraErrorKind } from '../cor
 import { CaptureService } from '../core/capture.service';
 import { FaceTracker } from '../core/face-tracker.service';
 import { avatarFraming, buildCoverTransform } from '../core/accessory-geometry';
+import { adjustDecoration, canvasPoint, DecorationGesture } from '../core/decoration-gesture';
 import {
   applyGrain,
   drawAvatarPhoto,
   drawFullPhoto,
   drawScene,
   fullPhotoSize,
+  hitDecoration,
   loadImages,
   placeSceneAccessories,
   type ImageCache,
+  type PreviewScene,
 } from '../core/scene-renderer';
-import type { BodyPose, CropTransform, FacePose } from '../core/tracking.types';
+import type { BodyPose, CropTransform, DecorationEdits, FacePose, Point } from '../core/tracking.types';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 import { LookOptions } from '../ui/look-options';
 
@@ -107,9 +111,15 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               class="photo-frame__overlay"
               [class.photo-frame__overlay--full]="state.photo() && photoFormat() === 'full'"
               [class.photo-frame__overlay--avatar]="state.photo() && photoFormat() === 'avatar'"
+              [class.photo-frame__overlay--editable]="decorationOptions().length > 0"
               [attr.width]="photoPreviewSize()?.width ?? 720"
               [attr.height]="photoPreviewSize()?.height ?? 720"
               aria-hidden="true"
+              (pointerdown)="startDecorationEdit($event)"
+              (pointermove)="moveDecoration($event)"
+              (pointerup)="finishDecorationEdit($event)"
+              (pointercancel)="finishDecorationEdit($event)"
+              (lostpointercapture)="finishDecorationEdit($event)"
             ></canvas>
             @if (cameraStartup()) {
               <span class="camera-loader" aria-hidden="true"></span>
@@ -119,6 +129,11 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               <span class="photo-frame__badge">Photo selected</span>
             } @else if (state.groupSelfie()) {
               <span class="photo-frame__badge">Group selfie</span>
+            }
+            @if (hasEdits()) {
+              <button class="photo-frame__reset" type="button" [disabled]="state.capturing()" (click)="resetEdits()">
+                Reset edits
+              </button>
             }
             @for (number of activeCountdown(); track number) {
               <div
@@ -275,22 +290,48 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           }
         </section>
       </div>
-      <details class="context-help camera__help">
-        @if (state.groupSelfie()) {
-          <summary>Group selfie tips</summary>
-          <p>
-            Fit two or three faces in the frame, leaving room above everyone’s head for hats.
-            Face the camera with the light in front of you. For four to six people, upload a group photo.
-          </p>
-        } @else {
-          <summary>Tips for finding faces</summary>
-          @if (state.photo()) {
-            <p>Try a clear photo with people facing the camera in good light. Santify Me can decorate up to six faces in one photo.</p>
+      <div class="camera__help">
+        <details class="context-help">
+          @if (state.groupSelfie()) {
+            <summary>Group selfie tips</summary>
+            <p>
+              Fit two or three faces in the frame, leaving room above everyone’s head for hats.
+              Face the camera with the light in front of you. For four to six people, upload a group photo.
+            </p>
           } @else {
-            <p>Face the camera with the light in front of you. Keep your whole face and the top of your head in the frame.</p>
+            <summary>Tips for finding faces</summary>
+            @if (state.photo()) {
+              <p>Try a clear photo with people facing the camera in good light. Santify Me can decorate up to six faces in one photo.</p>
+            } @else {
+              <p>Face the camera with the light in front of you. Keep your whole face and the top of your head in the frame.</p>
+            }
           }
-        }
-      </details>
+        </details>
+        <details class="context-help">
+          <summary>Manual edits</summary>
+          <p>Drag a decoration to move it. Pinch it with two fingers to resize it.</p>
+          @if (decorationOptions().length) {
+            <div class="manual-edits">
+              <label for="manual-decoration">Decoration</label>
+              <select #decoration id="manual-decoration"
+                [value]="selectedDecoration()"
+                (change)="selectDecoration(decoration.value)">
+                @for (option of decorationOptions(); track option.key) {
+                  <option [value]="option.key">{{ option.label }}</option>
+                }
+              </select>
+              <div class="manual-edits__actions" role="group" aria-label="Move or resize selected decoration">
+                <button class="text-btn" type="button" aria-label="Move left" (click)="nudgeDecoration(-0.1, 0)">←</button>
+                <button class="text-btn" type="button" aria-label="Move up" (click)="nudgeDecoration(0, -0.1)">↑</button>
+                <button class="text-btn" type="button" aria-label="Move down" (click)="nudgeDecoration(0, 0.1)">↓</button>
+                <button class="text-btn" type="button" aria-label="Move right" (click)="nudgeDecoration(0.1, 0)">→</button>
+                <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 0.9)">Smaller</button>
+                <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 1.1)">Larger</button>
+              </div>
+            </div>
+          }
+        </details>
+      </div>
     </main>
     <dialog #lookPicker id="look-picker" class="look-picker" aria-labelledby="look-picker-title"
       (cancel)="$event.preventDefault(); navigation.back()"
@@ -317,6 +358,15 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly readingPhoto = signal(false);
   readonly uploadError = signal('');
   readonly lookPickerOpen = this.navigation.lookPickerOpen;
+  readonly hasEdits = computed(() =>
+    this.state.hatAngle() !== 0 || this.state.accessorySize() !== 100 || this.state.decorationEdits().size > 0,
+  );
+  readonly decorationOptions = signal<readonly { key: string; label: string }[]>([]);
+  private readonly selectedKey = signal('');
+  readonly selectedDecoration = computed(() => {
+    const options = this.decorationOptions();
+    return options.find(({ key }) => key === this.selectedKey())?.key ?? options[0]?.key ?? '';
+  });
   private readonly loadingLook = signal(false);
   private readonly photoPoses = signal<readonly FacePose[]>([]);
   private readonly selfieFaceCount = signal(0);
@@ -400,6 +450,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   private animationTimeMs = 0;
   private lastAnimationFrame: number | null = null;
   private avatarCrop: CropTransform | null = null;
+  private previewScene: PreviewScene | null = null;
+  private decorationGesture: DecorationGesture | null = null;
   private readonly onVisibility = (): void => this.handleVisibility();
 
   constructor() {
@@ -521,6 +573,56 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.state.announce(flipped ? 'Photo flipped' : 'Original photo orientation');
   }
 
+  startDecorationEdit(event: PointerEvent): void {
+    if (event.button !== 0 || this.state.capturing()) return;
+    const canvas = event.currentTarget as HTMLCanvasElement;
+    const client = { x: event.clientX, y: event.clientY };
+    const scene = this.previewScene;
+    if (!scene) return;
+    if (!this.decorationGesture) {
+      const { point, displayScale } = canvasPoint(canvas, client);
+      const item = hitDecoration(scene, point, this.images);
+      if (!item) return;
+      this.selectedKey.set(item.editKey);
+      this.decorationGesture = new DecorationGesture(
+        item.editKey, item.faceWidth * scene.transform.scale * displayScale, item.faceRoll, scene.viewport.mirror,
+      );
+    }
+    if (this.decorationGesture.add(event.pointerId, client)) canvas.setPointerCapture(event.pointerId);
+  }
+
+  moveDecoration(event: PointerEvent): void {
+    const gesture = this.decorationGesture;
+    if (!gesture || this.state.capturing()) return;
+    const edit = gesture.move(
+      event.pointerId, { x: event.clientX, y: event.clientY }, this.state.decorationEdits().get(gesture.key),
+    );
+    if (edit) this.state.setDecorationEdit(gesture.key, edit);
+  }
+
+  finishDecorationEdit(event: PointerEvent): void {
+    if (this.decorationGesture?.remove(event.pointerId)) this.decorationGesture = null;
+  }
+
+  selectDecoration(key: string): void {
+    this.selectedKey.set(key);
+  }
+
+  nudgeDecoration(x: number, y: number, sizeRatio = 1): void {
+    const scene = this.previewScene;
+    const item = scene?.items.find(({ editKey }) => editKey === this.selectedDecoration());
+    if (!scene || !item || this.state.capturing()) return;
+    const edit = this.state.decorationEdits().get(item.editKey);
+    this.state.setDecorationEdit(item.editKey, adjustDecoration(edit, { x, y }, sizeRatio, item.faceRoll, scene.viewport.mirror));
+  }
+
+  resetEdits(): void {
+    this.decorationGesture = null;
+    this.state.resetEdits();
+    this.headingRef()?.nativeElement.focus({ preventScroll: true });
+    this.state.announce('Decoration edits reset');
+  }
+
   setCountdown(event: Event): void {
     const enabled = (event.target as HTMLInputElement).checked;
     this.state.setCountdownEnabled(enabled);
@@ -563,6 +665,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.cameraError.set(null);
     this.state.clearNotice();
     this.state.groupSelfie.set(false);
+    this.state.decorationEdits.set(new Map());
     this.state.photo.set(image);
     this.tracker.reset();
     await this.preparePreview();
@@ -676,15 +779,17 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
     const { videoWidth: sourceWidth, videoHeight: sourceHeight } = video;
     const specs = this.specs();
+    const edits = this.state.decorationEdits();
     if (animate) this.advanceAnimation(now);
     if (this.state.groupSelfie()) {
       const poses = this.tracker.detectGroup(video, now);
       this.selfieFaceCount.set(poses.length);
-      drawFullPhoto(ctx, video, poses, specs, this.images, {
+      const scene = drawFullPhoto(ctx, video, poses, specs, this.images, {
         width: overlay.width,
         height: overlay.height,
         mirror: this.state.mirror(),
-      }, this.animationTimeMs);
+      }, this.animationTimeMs, null, edits);
+      this.rememberScene(scene);
       this.previewReady.set(true);
       return;
     }
@@ -708,12 +813,13 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     else if (lost >= 350) this.avatarCrop = null;
     const transform = this.avatarCrop ??
       buildCoverTransform(sourceWidth, sourceHeight, overlay.width, overlay.height);
-    drawScene(ctx, video, placed, this.images, transform, {
+    const scene = drawScene(ctx, video, placed, this.images, transform, {
       width: overlay.width,
       height: overlay.height,
       mirror: this.previewMirrored(),
       matte: this.avatarCrop !== null,
-    }, this.animationTimeMs);
+    }, this.animationTimeMs, edits);
+    this.rememberScene(scene);
     applyGrain(ctx, overlay.width, overlay.height, 0.16);
     this.previewReady.set(true);
   };
@@ -722,15 +828,36 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const { width, height } = ctx.canvas;
     const viewport = { width, height, mirror: this.previewMirrored() };
     const drawPhoto = this.photoFormat() === 'full' ? drawFullPhoto : drawAvatarPhoto;
-    drawPhoto(ctx, photo, poses, this.specs(), this.images, viewport, this.animationTimeMs, this.photoBodyPose());
+    const scene = drawPhoto(ctx, photo, poses, this.specs(), this.images, viewport, this.animationTimeMs,
+      this.photoBodyPose(), this.state.decorationEdits());
+    this.rememberScene(scene);
+  }
+
+  private rememberScene(scene: PreviewScene): void {
+    this.previewScene = scene;
+    const current = untracked(this.decorationOptions);
+    const items = scene.items;
+    if (current.length === items.length && current.every(({ key }, index) => key === items[index].editKey)) return;
+    const faces = [...new Set(items.map(({ trackId }) => trackId))].sort((a, b) => a - b);
+    this.decorationOptions.set(items.map(({ id, editKey, trackId }) => {
+      const name = id.replaceAll('-', ' ');
+      return { key: editKey, label: faces.length > 1 ? `${name} — Face ${faces.indexOf(trackId) + 1}` : name };
+    }));
   }
 
   private clearOverlay(): void {
+    this.previewScene = null;
+    this.decorationGesture = null;
+    this.decorationOptions.set([]);
     const ctx = this.overlayCtx;
     if (ctx) ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   }
 
   private async openCamera(switching: boolean): Promise<void> {
+    // A new group stream has no reliable association with the previous faces.
+    if (this.state.groupSelfie() && this.state.decorationEdits().size) {
+      this.state.decorationEdits.set(new Map());
+    }
     this.cameraChanging.set(true);
     this.cameraStartup.set(switching ? 'starting' : 'requesting');
     this.previewReady.set(false);
@@ -797,19 +924,20 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     try {
       const mirror = this.previewMirrored();
       const specs = withoutDecorations ? [] : this.specs();
+      const edits = this.state.decorationEdits();
       let result;
       if (source instanceof HTMLImageElement) {
         const poses = withoutDecorations ? [] : this.photoPoses();
         const bodyPose = this.photoBodyPose();
         result = this.photoFormat() === 'full'
-          ? await this.capture.captureFullPhoto(source, poses, specs, this.images, mirror, this.animationTimeMs, bodyPose)
-          : await this.capture.captureAvatarPhoto(source, poses, specs, this.images, mirror, this.animationTimeMs, bodyPose);
+          ? await this.capture.captureFullPhoto(source, poses, specs, this.images, mirror, this.animationTimeMs, bodyPose, edits)
+          : await this.capture.captureAvatarPhoto(source, poses, specs, this.images, mirror, this.animationTimeMs, bodyPose, edits);
       } else if (this.state.groupSelfie()) {
-        result = await this.captureGroupSelfie(source, specs, mirror, withoutDecorations);
+        result = await this.captureGroupSelfie(source, specs, mirror, withoutDecorations, edits);
       } else {
         const pose = !withoutDecorations && this.state.hasFace() ? this.tracker.currentPose : null;
         result = await this.capture.capture(
-          source, pose, pose ? specs : [], this.images, mirror, this.tracker.currentBodyPose, 1080, this.animationTimeMs,
+          source, pose, pose ? specs : [], this.images, mirror, this.tracker.currentBodyPose, 1080, this.animationTimeMs, edits,
         );
       }
       if (!result) return;
@@ -839,6 +967,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     specs: ReturnType<typeof activeAccessories>,
     mirror: boolean,
     withoutDecorations: boolean,
+    edits: DecorationEdits,
   ) {
     // Detect on the same frame that is exported, including after a countdown.
     const frame = document.createElement('canvas');
@@ -849,7 +978,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     ctx.drawImage(video, 0, 0);
     const poses = withoutDecorations ? [] : this.tracker.detectGroupCapture(frame, performance.now());
     if (!withoutDecorations && this.state.modelState() === 'error') return null;
-    return this.capture.captureFullPhoto(frame, poses, specs, this.images, mirror, this.animationTimeMs);
+    return this.capture.captureFullPhoto(frame, poses, specs, this.images, mirror, this.animationTimeMs, null, edits);
   }
 
   private advanceAnimation(now: number): void {

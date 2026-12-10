@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
+import type { DecorationEdit, DecorationEdits } from './tracking.types';
 
 export type Screen = 'welcome' | 'character' | 'camera' | 'results';
 export type ModelState = 'idle' | 'loading' | 'ready' | 'error';
@@ -41,6 +42,7 @@ export class AppState {
   readonly photoFormat = signal<PhotoFormat | null>(null);
   readonly hatAngle = signal(0);
   readonly accessorySize = signal(100);
+  readonly decorationEdits = signal<DecorationEdits>(new Map());
 
   private lastAnnouncement = '';
 
@@ -85,9 +87,26 @@ export class AppState {
   selectPhoto(photo: HTMLImageElement | null): void {
     this.photoFlipped.set(false);
     this.photoFormat.set(null);
+    this.resetEdits();
+    this.photo.set(photo);
+  }
+
+  resetEdits(): void {
     this.hatAngle.set(0);
     this.accessorySize.set(100);
-    this.photo.set(photo);
+    this.decorationEdits.set(new Map());
+  }
+
+  setDecorationEdit(key: string, edit: DecorationEdit): void {
+    this.decorationEdits.update((current) => {
+      const edits = new Map(current);
+      if (Math.abs(edit.offset.x) < 1e-6 && Math.abs(edit.offset.y) < 1e-6 && Math.abs(edit.scale - 1) < 1e-6) {
+        edits.delete(key);
+      } else {
+        edits.set(key, edit);
+      }
+      return edits;
+    });
   }
 
   resetResult(): void {

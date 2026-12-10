@@ -77,6 +77,20 @@ describe('smoothGroupPoses', () => {
     expect(third.centre.x).toBeLessThan(movedLeft.centre.x);
     expect(smoothGroupPoses([first, second, third], [], 16)).toEqual([]);
   });
+
+  it('keeps group edit keys when capture returns faces in a different order', () => {
+    const left = { ...deriveFacePose(FRONT, 640, 480)!, trackId: 4 };
+    const right = {
+      ...deriveFacePose(FRONT.map(({ x, y }) => ({ x: x + 0.22, y })), 640, 480)!,
+      trackId: 9,
+    };
+    const targetRight = deriveFacePose(FRONT.map(({ x, y }) => ({ x: x + 0.24, y })), 640, 480)!;
+    const targetLeft = deriveFacePose(FRONT, 640, 480)!;
+    expect(smoothGroupPoses([left, right], [targetRight, targetLeft])).toEqual([
+      { ...targetRight, trackId: 9 },
+      { ...targetLeft, trackId: 4 },
+    ]);
+  });
 });
 
 describe('deriveFacePose', () => {

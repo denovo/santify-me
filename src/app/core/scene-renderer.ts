@@ -4,13 +4,17 @@ import {
   buildCoverTransform,
   buildCropTransform,
   placeAccessory,
+  rotateOffset,
 } from './accessory-geometry';
 import type {
   AccessorySpec,
   AccessoryAnimation,
   BodyPose,
+  DecorationEdit,
+  DecorationEdits,
   FacePose,
   PlacedAccessory,
+  Point,
   SceneTransform,
   Viewport,
 } from './tracking.types';
@@ -20,6 +24,17 @@ export type ImageCache = Map<string, HTMLImageElement>;
 interface LitAccessory extends PlacedAccessory {
   lighting: SceneLighting;
   rasterize: boolean;
+  editKey: string;
+  faceWidth: number;
+  faceRoll: number;
+  trackId: number;
+}
+
+export interface PreviewScene {
+  items: readonly LitAccessory[];
+  transform: SceneTransform;
+  viewport: Viewport;
+  photoBounds?: { width: number; height: number };
 }
 
 const grainCache = new WeakMap<CanvasRenderingContext2D, CanvasPattern | null>();
@@ -111,6 +126,10 @@ export function placeSceneAccessories(
       ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose, animationTimeMs),
       lighting: pose,
       rasterize: spec.requiresToggle === 'outfit',
+      editKey: `${pose.trackId ?? 0}:${spec.id}`,
+      trackId: pose.trackId ?? 0,
+      faceWidth: pose.faceWidth,
+      faceRoll: pose.roll,
     });
   }
   return placed;
@@ -280,6 +299,111 @@ function drawGlint(
   ctx.fill();
 }
 
+function editedPlacement(item: LitAccessory, edit: DecorationEdit): LitAccessory {
+  const { scale, offset } = edit;
+  const shift = rotateOffset({ x: offset.x * item.faceWidth, y: offset.y * item.faceWidth }, item.faceRoll);
+  const anchor = { x: item.x + item.pivotX, y: item.y + item.pivotY };
+  return {
+    ...item,
+    x: anchor.x + shift.x - item.pivotX * scale,
+    y: anchor.y + shift.y - item.pivotY * scale,
+    width: item.width * scale,
+    height: item.height * scale,
+    pivotX: item.pivotX * scale,
+    pivotY: item.pivotY * scale,
+    mesh: item.mesh && {
+      ...item.mesh,
+      vertices: item.mesh.vertices.map(({ source, destination }) => ({
+        source,
+        destination: {
+          x: anchor.x + shift.x + (destination.x - anchor.x) * scale,
+          y: anchor.y + shift.y + (destination.y - anchor.y) * scale,
+        },
+      })),
+    },
+  };
+}
+
+function drawAccessory(
+  ctx: CanvasRenderingContext2D,
+  item: LitAccessory,
+  image: HTMLImageElement,
+  clip: { x: number; y: number; width: number; height: number },
+  animationTimeMs?: number,
+): void {
+  ctx.save();
+  ctx.globalAlpha = item.opacity;
+  if (item.mouthCutout?.length) {
+    const [first, ...rest] = item.mouthCutout;
+    ctx.beginPath();
+    ctx.rect(clip.x, clip.y, clip.width, clip.height);
+    ctx.moveTo(first.x, first.y);
+    for (const point of rest) ctx.lineTo(point.x, point.y);
+    ctx.closePath();
+    ctx.clip('evenodd');
+  }
+  if (item.mesh) {
+    drawMeshAccessory(ctx, image, item, item.lighting);
+  } else {
+    ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
+    ctx.rotate(item.rotation);
+    ctx.drawImage(
+      item.rasterize ? outfitBitmap(image) : image,
+      -item.pivotX, -item.pivotY, item.width, item.height,
+    );
+    if (item.animation && animationTimeMs !== undefined) {
+      ctx.translate(-item.pivotX, -item.pivotY);
+      if (item.animation.snow) {
+        ctx.save();
+        drawGlobeSnow(ctx, item.width, item.height, animationTimeMs);
+        ctx.restore();
+      }
+      if (item.animation.glint) {
+        drawGlint(ctx, item.animation.glint, item.width, item.height, animationTimeMs);
+      }
+    }
+  }
+  ctx.restore();
+}
+
+let hitContext: CanvasRenderingContext2D | null = null;
+
+/** Find the frontmost painted decoration at a canvas pixel, excluding transparent artwork. */
+export function hitDecoration(
+  scene: PreviewScene,
+  point: Point,
+  images: ImageCache,
+): LitAccessory | undefined {
+  const { items, viewport, transform } = scene;
+  const { scale, offsetX, offsetY } = transform;
+  const x = ((viewport.mirror ? viewport.width - point.x : point.x) - offsetX) / scale;
+  const y = (point.y - offsetY) / scale;
+  if (scene.photoBounds && (x < 0 || y < 0 || x >= scene.photoBounds.width || y >= scene.photoBounds.height)) {
+    return undefined;
+  }
+  if (!hitContext) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    hitContext = canvas.getContext('2d', { willReadFrequently: true });
+  }
+  const ctx = hitContext;
+  if (!ctx) return undefined;
+  for (let index = items.length - 1; index >= 0; index--) {
+    const item = items[index];
+    const image = images.get(item.asset);
+    if (!image || item.opacity <= 0) continue;
+    const local = rotateOffset({ x: x - item.x - item.pivotX, y: y - item.y - item.pivotY }, -item.rotation);
+    if (local.x < -item.pivotX || local.x > item.width - item.pivotX ||
+        local.y < -item.pivotY || local.y > item.height - item.pivotY) continue;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.translate(0.5 - x, 0.5 - y);
+    drawAccessory(ctx, { ...item, sheen: false }, image, { x, y, width: 1, height: 1 });
+    if (ctx.getImageData(0, 0, 1, 1).data[3] > 32) return item;
+  }
+  return undefined;
+}
+
 /**
  * The single draw path used by both the live preview and the final export.
  * Mirroring is applied to the whole scene, so video and accessories agree.
@@ -292,7 +416,8 @@ export function drawScene(
   transform: SceneTransform,
   viewport: Viewport,
   animationTimeMs = 0,
-): void {
+  edits?: DecorationEdits,
+): PreviewScene {
   const { width, height, mirror, matte } = viewport;
   ctx.save();
   ctx.clearRect(0, 0, width, height);
@@ -308,50 +433,24 @@ export function drawScene(
   ctx.scale(transform.scale, transform.scale);
   ctx.drawImage(source, 0, 0);
 
-  for (const item of placed) {
+  // Keep automatic framing based on the fitted decorations; dragging should
+  // move the decoration across the preview without dragging the crop with it.
+  const items = edits?.size ? placed.map((item) => {
+    const edit = edits.get(item.editKey);
+    return edit ? editedPlacement(item, edit) : item;
+  }) : placed;
+  const clip = {
+    x: -transform.offsetX / transform.scale,
+    y: -transform.offsetY / transform.scale,
+    width: width / transform.scale,
+    height: height / transform.scale,
+  };
+  for (const item of items) {
     const image = images.get(item.asset);
-    if (!image) continue;
-    ctx.save();
-    ctx.globalAlpha = item.opacity;
-    if (item.mouthCutout?.length) {
-      const [first, ...rest] = item.mouthCutout;
-      ctx.beginPath();
-      // A viewport-sized rectangle in source coordinates, with the lips cut out.
-      ctx.rect(
-        -transform.offsetX / transform.scale,
-        -transform.offsetY / transform.scale,
-        width / transform.scale,
-        height / transform.scale,
-      );
-      ctx.moveTo(first.x, first.y);
-      for (const point of rest) ctx.lineTo(point.x, point.y);
-      ctx.closePath();
-      ctx.clip('evenodd');
-    }
-    if (item.mesh) {
-      drawMeshAccessory(ctx, image, item, item.lighting);
-    } else {
-      ctx.translate(item.x + item.pivotX, item.y + item.pivotY);
-      ctx.rotate(item.rotation);
-      ctx.drawImage(
-        item.rasterize ? outfitBitmap(image) : image,
-        -item.pivotX, -item.pivotY, item.width, item.height,
-      );
-      if (item.animation) {
-        ctx.translate(-item.pivotX, -item.pivotY);
-        if (item.animation.snow) {
-          ctx.save();
-          drawGlobeSnow(ctx, item.width, item.height, animationTimeMs);
-          ctx.restore();
-        }
-        if (item.animation.glint) {
-          drawGlint(ctx, item.animation.glint, item.width, item.height, animationTimeMs);
-        }
-      }
-    }
-    ctx.restore();
+    if (image) drawAccessory(ctx, item, image, clip, animationTimeMs);
   }
   ctx.restore();
+  return { items, transform, viewport };
 }
 
 type PhotoSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
@@ -401,7 +500,8 @@ export function drawAvatarPhoto(
   viewport: Viewport,
   animationTimeMs: number,
   bodyPose: BodyPose | null,
-): void {
+  edits?: DecorationEdits,
+): PreviewScene {
   const { width, height } = viewport;
   const { naturalWidth, naturalHeight } = source;
   const placed = placePhotoAccessories(poses, specs, images, animationTimeMs, bodyPose);
@@ -413,8 +513,9 @@ export function drawAvatarPhoto(
   const transform = pose
     ? (avatarFraming(placed, width) ?? buildCropTransform(naturalWidth, naturalHeight, width, pose, outfitBody))
     : buildCoverTransform(naturalWidth, naturalHeight, width, height);
-  drawScene(ctx, source, placed, images, transform, { ...viewport, matte: true }, animationTimeMs);
+  const scene = drawScene(ctx, source, placed, images, transform, { ...viewport, matte: true }, animationTimeMs, edits);
   applyGrain(ctx, width, height);
+  return scene;
 }
 
 export function drawFullPhoto(
@@ -426,7 +527,8 @@ export function drawFullPhoto(
   viewport: Viewport,
   animationTimeMs = 0,
   bodyPose: BodyPose | null = null,
-): void {
+  edits?: DecorationEdits,
+): PreviewScene {
   const { width, height } = viewport;
   const sourceSize = photoSourceSize(source);
   const scale = Math.min(width / sourceSize.width, height / sourceSize.height);
@@ -439,7 +541,8 @@ export function drawFullPhoto(
   ctx.beginPath();
   ctx.rect(offsetX, offsetY, sourceSize.width * scale, sourceSize.height * scale);
   ctx.clip();
-  drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport, animationTimeMs);
+  const scene = drawScene(ctx, source, placed, images, { scale, offsetX, offsetY }, viewport, animationTimeMs, edits);
   applyGrain(ctx, width, height);
   ctx.restore();
+  return { ...scene, photoBounds: sourceSize };
 }
