@@ -460,6 +460,20 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
       const png = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
       return pixels(Buffer.from(png.split(',')[1], 'base64'));
     };
+    const hatAngle = page.getByRole('slider', { name: 'Hat angle' });
+    const elementSize = page.getByRole('slider', { name: 'Element size' });
+    const originalPixels = await readPreview();
+    await hatAngle.press('End');
+    await expect(hatAngle).toHaveValue('30');
+    if (subject !== 'no faces') {
+      await expect.poll(async () => (await readPreview()).equals(originalPixels)).toBe(false);
+    }
+    const tiltedPixels = await readPreview();
+    await elementSize.press('Home');
+    await expect(elementSize).toHaveValue('70');
+    if (subject !== 'no faces') {
+      await expect.poll(async () => (await readPreview()).equals(tiltedPixels)).toBe(false);
+    }
     const previewPixels = await readPreview();
     for (const viewport of [{ width: 640, height: 360 }, { width: 360, height: 640 }]) {
       await page.setViewportSize(viewport);
@@ -482,6 +496,8 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
     expect(difference / previewPixels.length).toBeLessThan(8);
     await page.getByRole('button', { name: 'Back to edit' }).click();
     await expect(square).toHaveAttribute('aria-pressed', 'true');
+    await expect(hatAngle).toHaveValue('30');
+    await expect(elementSize).toHaveValue('70');
   });
 }
 

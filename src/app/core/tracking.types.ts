@@ -107,6 +107,10 @@ export interface AccessorySpec {
   /** Offset in face-local units multiplied by face width; +y is down the face. */
   offset: Point;
   rotation: RotationMode;
+  /** Whether the camera editor can tilt this hat around its fitted anchor. */
+  adjustableAngle?: boolean;
+  /** Editor adjustments applied after fitting, with angle in radians. */
+  adjustment?: { scale: number; angle: number };
   order: number;
   characters: readonly string[];
   toggle?: string;

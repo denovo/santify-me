@@ -146,6 +146,8 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const status = page.locator('.camera__status');
   const shutter = page.getByRole('button', { name: 'Take photo' });
+  const hatAngle = page.getByRole('slider', { name: 'Hat angle' });
+  const elementSize = page.getByRole('slider', { name: 'Element size' });
   const video = page.locator('video');
   await expect(shutter).toBeEnabled();
   const streamId = () => video.evaluate((el: HTMLVideoElement) => (el.srcObject as MediaStream).id);
@@ -155,6 +157,8 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   for (const viewport of [{ width: 320, height: 568 }, ...landscape]) {
     await page.setViewportSize(viewport);
     await expect(page.locator('.photo-frame')).toBeInViewport({ ratio: 1 });
+    await expect(hatAngle).toBeInViewport({ ratio: 1 });
+    await expect(elementSize).toBeInViewport({ ratio: 1 });
     await expect(shutter).toBeInViewport({ ratio: 1 });
     await expect(mirror).toHaveAttribute('aria-pressed', 'false');
     expect(await streamId()).toBe(stream);
@@ -165,10 +169,13 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   await changeLook.click();
   await looks.getByRole('button', { name: 'Rudolph', exact: true }).click();
   await expect(changeLook).toHaveAccessibleDescription('Rudolph');
+  await expect(hatAngle).toBeVisible();
+  await expect(hatAngle).toBeDisabled();
   expect(await streamId()).toBe(stream);
   await changeLook.click();
   await looks.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   await expect(changeLook).toHaveAccessibleDescription('Classic Santa');
+  await expect(hatAngle).toBeEnabled();
   expect(await streamId()).toBe(stream);
 
   await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
@@ -248,11 +255,20 @@ test('camera permission denial can be recovered with a photo and the same look',
   await page.getByRole('button', { name: 'Rudolph' }).click();
   const status = page.locator('#camera-status');
   await expect(status).toHaveText('Waiting for camera permission…');
+  const spinner = page.locator('.camera-loader');
+  await expect(spinner).toBeVisible();
+  const loader = (await spinner.boundingBox())!;
+  const frame = (await page.locator('.photo-frame').boundingBox())!;
+  expect(loader.x).toBeGreaterThan(frame.x + frame.width / 2);
+  expect(loader.y).toBeGreaterThan(frame.y + frame.height / 2);
+  expect(loader.x + loader.width).toBeLessThan(frame.x + frame.width);
+  expect(loader.y + loader.height).toBeLessThan(frame.y + frame.height);
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
   const ears = page.getByRole('button', { name: /Cartoon ears/ });
   await ears.click();
   await page.evaluate(() => document.dispatchEvent(new Event('deny-camera')));
   await expect(status).toContainText('Camera access is blocked');
+  await expect(spinner).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   const choosePhoto = page.getByRole('button', { name: 'Choose a photo instead' });

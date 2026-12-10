@@ -383,6 +383,22 @@ function meshPlacement(
   anchor: Point,
   opacity: number,
 ): PlacedAccessory {
+  const scale = spec.adjustment?.scale ?? 1;
+  const angle = spec.adjustment?.angle ?? 0;
+  if (scale !== 1 || angle !== 0) {
+    const cos = Math.cos(angle) * scale;
+    const sin = Math.sin(angle) * scale;
+    mesh = {
+      ...mesh,
+      vertices: mesh.vertices.map(({ source, destination }) => {
+        const { x, y } = subtract(destination, anchor);
+        return {
+          source,
+          destination: { x: anchor.x + x * cos - y * sin, y: anchor.y + x * sin + y * cos },
+        };
+      }),
+    };
+  }
   const bounds = meshBounds(mesh);
   return {
     id: spec.id,
@@ -680,6 +696,9 @@ export function placeAccessory(
     height = Math.min(height, Math.max(pose.faceWidth * 0.08, lipClearance / 0.45));
     cutout = mouthCutout(pose);
   }
+  const scale = spec.adjustment?.scale ?? 1;
+  width *= scale;
+  height *= scale;
   return {
     id: spec.id,
     asset: spec.asset,
@@ -689,7 +708,7 @@ export function placeAccessory(
     height,
     pivotX: width * spec.anchorRatio.x,
     pivotY: height * spec.anchorRatio.y,
-    rotation,
+    rotation: rotation + (spec.adjustment?.angle ?? 0),
     opacity,
     mouthCutout: cutout,
     avatarBounds: spec.avatarBounds,

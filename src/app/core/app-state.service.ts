@@ -39,6 +39,8 @@ export class AppState {
   readonly photo = signal<HTMLImageElement | null>(null);
   readonly photoFlipped = signal(false);
   readonly photoFormat = signal<PhotoFormat | null>(null);
+  readonly hatAngle = signal(0);
+  readonly accessorySize = signal(100);
 
   private lastAnnouncement = '';
 
@@ -83,6 +85,8 @@ export class AppState {
   selectPhoto(photo: HTMLImageElement | null): void {
     this.photoFlipped.set(false);
     this.photoFormat.set(null);
+    this.hatAngle.set(0);
+    this.accessorySize.set(100);
     this.photo.set(photo);
   }
 

@@ -89,60 +89,91 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
       </header>
 
       <section class="camera__stage" aria-label="Photo preview">
-        <div class="photo-frame" [class.photo-frame--flash]="state.flash()">
-          @if (!state.photo()) {
-            <video
-              #video
-              class="photo-frame__video"
-              [class.mirrored]="state.mirror()"
-              [class.photo-frame__video--group]="state.groupSelfie()"
-              playsinline
-              muted
+        <div class="camera__view">
+          <div class="photo-frame" [class.photo-frame--flash]="state.flash()">
+            @if (!state.photo()) {
+              <video
+                #video
+                class="photo-frame__video"
+                [class.mirrored]="state.mirror()"
+                [class.photo-frame__video--group]="state.groupSelfie()"
+                playsinline
+                muted
+                aria-hidden="true"
+              ></video>
+            }
+            <canvas
+              #overlay
+              class="photo-frame__overlay"
+              [class.photo-frame__overlay--full]="state.photo() && photoFormat() === 'full'"
+              [class.photo-frame__overlay--avatar]="state.photo() && photoFormat() === 'avatar'"
+              [attr.width]="photoPreviewSize()?.width ?? 720"
+              [attr.height]="photoPreviewSize()?.height ?? 720"
               aria-hidden="true"
-            ></video>
-          }
-          <canvas
-            #overlay
-            class="photo-frame__overlay"
-            [class.photo-frame__overlay--full]="state.photo() && photoFormat() === 'full'"
-            [class.photo-frame__overlay--avatar]="state.photo() && photoFormat() === 'avatar'"
-            [attr.width]="photoPreviewSize()?.width ?? 720"
-            [attr.height]="photoPreviewSize()?.height ?? 720"
-            aria-hidden="true"
-          ></canvas>
-          @if (cameraStartup()) {
-            <div class="tracking-loader" aria-hidden="true">
-              <div class="tracking-loader__card">
-                <span class="tracking-loader__spark tracking-loader__spark--one">✦</span>
-                <span class="tracking-loader__spark tracking-loader__spark--two">✦</span>
-                <span class="tracking-loader__spinner">
-                  <span class="tracking-loader__orbit">
-                    <svg viewBox="0 0 84 84">
-                      <path
-                        class="tracking-loader__cane-outline"
-                        d="M55 72V31c0-13-8-20-19-20S17 19 17 30"
-                      />
-                      <path
-                        class="tracking-loader__cane-base"
-                        d="M55 72V31c0-13-8-20-19-20S17 19 17 30"
-                      />
-                      <path
-                        class="tracking-loader__cane-stripes"
-                        d="M55 72V31c0-13-8-20-19-20S17 19 17 30"
-                      />
-                    </svg>
-                  </span>
-                  <span class="tracking-loader__spinner-centre">✦</span>
-                </span>
+            ></canvas>
+            @if (cameraStartup()) {
+              <span class="camera-loader" aria-hidden="true"></span>
+            }
+            <img class="photo-frame__decoration" src="art/camera-frame.svg" alt="" aria-hidden="true" />
+            @if (state.photo() !== null) {
+              <span class="photo-frame__badge">Photo selected</span>
+            } @else if (state.groupSelfie()) {
+              <span class="photo-frame__badge">Group selfie</span>
+            }
+            @for (number of activeCountdown(); track number) {
+              <div
+                class="countdown"
+                role="timer"
+                aria-live="assertive"
+                [attr.aria-label]="'Taking photo in ' + number"
+              >
+                <span class="countdown__ring" aria-hidden="true"></span>
+                <span class="countdown__number">{{ number }}</span>
+                <span class="countdown__label">Get ready!</span>
+                <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
+                <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
+                <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
               </div>
-            </div>
-          }
-          <img class="photo-frame__decoration" src="art/camera-frame.svg" alt="" aria-hidden="true" />
-          @if (state.photo() !== null) {
-            <span class="photo-frame__badge">Photo selected</span>
-          } @else if (state.groupSelfie()) {
-            <span class="photo-frame__badge">Group selfie</span>
-          }
+            }
+          </div>
+        </div>
+        <div class="camera__adjustments" role="group" aria-label="Adjust decorations">
+          <div class="camera__adjustment">
+            <label for="hat-angle">Hat angle</label>
+            @if (canTiltHat()) {
+              <span aria-hidden="true">{{ state.hatAngle() }}°</span>
+            } @else {
+              <span id="hat-angle-unavailable">No hat</span>
+            }
+            <input
+              #hatAngle
+              id="hat-angle"
+              type="range"
+              min="-30"
+              max="30"
+              [value]="state.hatAngle()"
+              [disabled]="!canTiltHat() || state.capturing()"
+              [attr.aria-valuetext]="state.hatAngle() + ' degrees'"
+              [attr.aria-describedby]="canTiltHat() ? null : 'hat-angle-unavailable'"
+              (input)="state.hatAngle.set(hatAngle.valueAsNumber)"
+            />
+          </div>
+          <div class="camera__adjustment">
+            <label for="accessory-size">Element size</label>
+            <span aria-hidden="true">{{ state.accessorySize() }}%</span>
+            <input
+              #accessorySize
+              id="accessory-size"
+              type="range"
+              min="70"
+              max="130"
+              step="5"
+              [value]="state.accessorySize()"
+              [disabled]="state.capturing()"
+              [attr.aria-valuetext]="state.accessorySize() + ' percent'"
+              (input)="state.accessorySize.set(accessorySize.valueAsNumber)"
+            />
+          </div>
         </div>
       </section>
       <div class="camera__sidebar">
@@ -260,21 +291,6 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           }
         }
       </details>
-      @for (number of activeCountdown(); track number) {
-        <div
-          class="countdown"
-          role="timer"
-          aria-live="assertive"
-          [attr.aria-label]="'Taking photo in ' + number"
-        >
-          <span class="countdown__ring" aria-hidden="true"></span>
-          <span class="countdown__number">{{ number }}</span>
-          <span class="countdown__label">Get ready!</span>
-          <span class="countdown__spark countdown__spark--one" aria-hidden="true">✦</span>
-          <span class="countdown__spark countdown__spark--two" aria-hidden="true">✦</span>
-          <span class="countdown__spark countdown__spark--three" aria-hidden="true">✦</span>
-        </div>
-      }
     </main>
     <dialog #lookPicker id="look-picker" class="look-picker" aria-labelledby="look-picker-title"
       (cancel)="$event.preventDefault(); navigation.back()"
@@ -329,11 +345,23 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     return error === 'busy' || error === 'unknown' || error === 'stopped';
   });
   readonly character = computed(() => CHARACTERS.find(({ id }) => id === this.state.character()));
-  private readonly specs = computed(() => {
+  private readonly baseSpecs = computed(() => {
     const specs = activeAccessories(this.state.character(), this.state.toggles());
     return this.isGroupPhoto() || this.state.groupSelfie()
       ? specs.filter((spec) => spec.scaleBasis !== 'shoulderWidth')
       : specs;
+  });
+  readonly canTiltHat = computed(() => this.baseSpecs().some((spec) => spec.adjustableAngle));
+  private readonly specs = computed(() => {
+    const specs = this.baseSpecs();
+    const scale = this.state.accessorySize() / 100;
+    // Canvas mirroring reverses rotation. Keep positive values clockwise in the preview.
+    const angle = (this.state.hatAngle() * Math.PI / 180) * (this.previewMirrored() ? -1 : 1);
+    if (scale === 1 && angle === 0) return specs;
+    return specs.map((spec) => ({
+      ...spec,
+      adjustment: { scale, angle: spec.adjustableAngle ? angle : 0 },
+    }));
   });
   private readonly animated = computed(() => this.specs().some((spec) => spec.animation));
   readonly availableToggles = computed(() => {
