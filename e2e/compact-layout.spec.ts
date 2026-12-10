@@ -35,6 +35,19 @@ async function expectButtonTextToFit(button: Locator) {
   expect(fits, `Text and touch target for "${await button.innerText()}"`).toBe(true);
 }
 
+test('the app and privacy notice fit a narrow screen at enlarged text size', async ({ page }) => {
+  await page.setViewportSize(viewports[0]);
+  for (const path of ['/', '/privacy.html']) {
+    await page.goto(path);
+    await expect(page.locator('html')).toHaveCSS('touch-action', 'manipulation');
+    const widths = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+      return [document.documentElement.scrollWidth, document.body.scrollWidth];
+    });
+    expect(widths).toEqual([viewports[0].width, viewports[0].width]);
+  }
+});
+
 test('Welcome shows both source actions and Group selfie on compact phones', async ({ page }) => {
   const selfie = page.getByRole('button', { name: 'Santify me!' });
   const upload = page.getByRole('button', { name: 'Upload a photo', exact: true });

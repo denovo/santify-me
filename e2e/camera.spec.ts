@@ -156,6 +156,7 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   await mirror.click();
   for (const viewport of [{ width: 320, height: 568 }, ...landscape]) {
     await page.setViewportSize(viewport);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     await expect(page.locator('.photo-frame')).toBeInViewport({ ratio: 1 });
     await expect(hatAngle).toBeInViewport({ ratio: 1 });
     await expect(elementSize).toBeInViewport({ ratio: 1 });

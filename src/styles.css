@@ -17,6 +17,8 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+  overflow-x: clip;
 }
 
 body {
@@ -31,6 +33,7 @@ body {
     sans-serif;
   font-size: 16px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 button,
@@ -389,6 +392,7 @@ h1 {
   color: var(--ink);
   overflow: auto;
   overscroll-behavior: contain;
+  touch-action: manipulation;
 }
 
 .look-picker::backdrop {
