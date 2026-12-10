@@ -90,6 +90,11 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             </svg>
           </button>
         }
+        @if (hasEdits()) {
+          <button class="text-btn camera__reset" type="button" [disabled]="state.capturing()" (click)="resetEdits()">
+            Reset edits
+          </button>
+        }
       </header>
 
       <section class="camera__stage" aria-label="Photo preview">
@@ -130,11 +135,6 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             } @else if (state.groupSelfie()) {
               <span class="photo-frame__badge">Group selfie</span>
             }
-            @if (hasEdits()) {
-              <button class="photo-frame__reset" type="button" [disabled]="state.capturing()" (click)="resetEdits()">
-                Reset edits
-              </button>
-            }
             @for (number of activeCountdown(); track number) {
               <div
                 class="countdown"
@@ -153,6 +153,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           </div>
         </div>
         <div class="camera__adjustments" role="group" aria-label="Adjust decorations">
+          <p class="camera__edit-tip">Drag to move. Pinch to resize.</p>
           <div class="camera__adjustment">
             <label for="hat-angle">Hat angle</label>
             @if (canTiltHat()) {
@@ -225,24 +226,6 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
         </div>
 
         <section class="controls" aria-label="Festive controls">
-          @if (availableToggles().length > 0) {
-            <div class="toggles" role="group" aria-label="Accessories">
-              @for (toggle of availableToggles(); track toggle) {
-                <button
-                  class="chip"
-                  type="button"
-                  [class.is-on]="state.toggles()[toggle]"
-                  [attr.aria-pressed]="state.toggles()[toggle]"
-                  [disabled]="state.photo() !== null && !previewReady()"
-                  (click)="toggleAccessory(toggle)"
-                >
-                  <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
-                  {{ toggleLabel(toggle) }}
-                </button>
-              }
-            </div>
-          }
-
           @if (state.photo()) {
             <div class="toggles photo-format" role="group" aria-label="Photo format">
               <button class="chip" type="button" [class.is-on]="photoFormat() === 'full'"
@@ -288,6 +271,23 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               </label>
             </div>
           }
+          @if (availableToggles().length > 0) {
+            <div class="toggles" role="group" aria-label="Accessories">
+              @for (toggle of availableToggles(); track toggle) {
+                <button
+                  class="chip"
+                  type="button"
+                  [class.is-on]="state.toggles()[toggle]"
+                  [attr.aria-pressed]="state.toggles()[toggle]"
+                  [disabled]="state.photo() !== null && !previewReady()"
+                  (click)="toggleAccessory(toggle)"
+                >
+                  <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
+                  {{ toggleLabel(toggle) }}
+                </button>
+              }
+            </div>
+          }
         </section>
       </div>
       <div class="camera__help">
@@ -329,6 +329,8 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
                 <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 1.1)">Larger</button>
               </div>
             </div>
+          } @else {
+            <p>Once a decoration appears in the preview, you can select it here to edit it.</p>
           }
         </details>
       </div>
@@ -619,7 +621,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   resetEdits(): void {
     this.decorationGesture = null;
     this.state.resetEdits();
-    this.headingRef()?.nativeElement.focus({ preventScroll: true });
+    this.lookTriggerRef().nativeElement.focus({ preventScroll: true });
     this.state.announce('Decoration edits reset');
   }
 

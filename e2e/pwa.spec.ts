@@ -114,6 +114,8 @@ test('layout fits portrait and landscape viewports', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   expect((await page.locator('.photo-frame').boundingBox())?.width).toBeGreaterThan(150);
-  await page.getByRole('button', { name: 'Take photo' }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole('button', { name: 'Take photo' })).toBeInViewport({ ratio: 1 });
+  const shutter = page.getByRole('button', { name: 'Take photo' });
+  await expect(shutter).toBeEnabled();
+  await shutter.scrollIntoViewIfNeeded();
+  await expect(shutter).toBeInViewport({ ratio: 1 });
 });

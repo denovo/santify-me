@@ -66,7 +66,8 @@ test('dragging one decoration edits only that face, matches the export, and can 
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   await expect(page.getByRole('status').filter({ hasText: '3 faces found' })).toBeVisible();
   const preview = page.locator('.photo-frame__overlay');
-  const reset = page.getByRole('button', { name: 'Reset edits' });
+  const reset = page.locator('.camera__header').getByRole('button', { name: 'Reset edits' });
+  await expect(page.getByText('Drag to move. Pinch to resize.')).toBeVisible();
   const before = await hats(preview);
   expect(before.left).toBeGreaterThan(200);
   await expect(reset).toBeHidden();
@@ -148,7 +149,7 @@ test('manual edits follow their face into a live group capture', async ({ page }
       const draw = () => {
         if (!stream.active) return;
         ctx.drawImage(image, 0, 0);
-        requestAnimationFrame(draw);
+        setTimeout(draw, 80);
       };
       draw();
       return stream;

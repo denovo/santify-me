@@ -131,7 +131,7 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
           ctx.fillStyle = '#eee';
           ctx.fillRect(460, 0, 230, canvas.height);
         }
-        requestAnimationFrame(draw);
+        setTimeout(draw, 80);
       };
       draw();
       return stream;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   anchorPoint,
   avatarFraming,
@@ -11,8 +11,10 @@ import {
   rotateOffset,
 } from './accessory-geometry';
 import { ACCESSORIES, activeAccessories, DEFAULT_TOGGLES } from './accessory-catalog';
+import { AppState } from './app-state.service';
+import { FaceTracker } from './face-tracker.service';
 import { smoothGroupPoses } from './smoothing';
-import type { AccessorySpec, Landmark } from './tracking.types';
+import type { AccessorySpec, FacePose, Landmark } from './tracking.types';
 
 function landmarks(overrides: Record<number, { x: number; y: number }>): Landmark[] {
   const points: Landmark[] = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
@@ -90,6 +92,25 @@ describe('smoothGroupPoses', () => {
       { ...targetRight, trackId: 9 },
       { ...targetLeft, trackId: 4 },
     ]);
+  });
+
+  it('keeps an edit attached through slow inference but lets a missing face age out', () => {
+    const pose = deriveFacePose(FRONT, 640, 480)!;
+    const tracker = new FaceTracker(new AppState());
+    const infer = vi.spyOn(tracker as unknown as { inferVideo(): FacePose[] | null }, 'inferVideo');
+    const video = document.createElement('video');
+    infer.mockReturnValue([pose]);
+    const [first] = tracker.detectGroup(video, 1);
+    expect(tracker.detectGroup(video, 2_001)[0].trackId).toBe(first.trackId);
+
+    infer.mockReturnValue(null);
+    expect(tracker.detectGroup(video, 4_001)[0].trackId).toBe(first.trackId);
+    infer.mockReturnValue([]);
+    for (let frame = 0; frame < 6; frame++) {
+      expect(tracker.detectGroup(video, 5_001 + frame * 50)).toEqual([]);
+    }
+    infer.mockReturnValue([pose]);
+    expect(tracker.detectGroup(video, 6_001)[0].trackId).not.toBe(first.trackId);
   });
 });
 
