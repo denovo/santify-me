@@ -61,8 +61,9 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
     <main class="screen camera">
       <h1 #heading class="sr-only" tabindex="-1">Photo preview</h1>
       <header class="camera__header">
-        <button class="icon-btn" type="button" (click)="navigation.home()" aria-label="Back to welcome">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
+        <button class="text-btn text-btn--icon" type="button" (click)="navigation.home()">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10H3zM9 20v-6h6v6" /></svg>
+          <span>Home</span>
         </button>
         <button #lookTrigger class="text-btn camera__change-look" type="button"
           aria-haspopup="dialog" aria-controls="look-picker" aria-labelledby="change-look-label"
@@ -152,45 +153,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             }
           </div>
         </div>
-        <div class="camera__adjustments" role="group" aria-label="Adjust decorations">
-          <p class="camera__edit-tip">Drag to move. Pinch to resize.</p>
-          <div class="camera__adjustment">
-            <label for="hat-angle">Hat angle</label>
-            @if (canTiltHat()) {
-              <span aria-hidden="true">{{ state.hatAngle() }}°</span>
-            } @else {
-              <span id="hat-angle-unavailable">No hat</span>
-            }
-            <input
-              #hatAngle
-              id="hat-angle"
-              type="range"
-              min="-30"
-              max="30"
-              [value]="state.hatAngle()"
-              [disabled]="!canTiltHat() || state.capturing()"
-              [attr.aria-valuetext]="state.hatAngle() + ' degrees'"
-              [attr.aria-describedby]="canTiltHat() ? null : 'hat-angle-unavailable'"
-              (input)="state.hatAngle.set(hatAngle.valueAsNumber)"
-            />
-          </div>
-          <div class="camera__adjustment">
-            <label for="accessory-size">Element size</label>
-            <span aria-hidden="true">{{ state.accessorySize() }}%</span>
-            <input
-              #accessorySize
-              id="accessory-size"
-              type="range"
-              min="70"
-              max="130"
-              step="5"
-              [value]="state.accessorySize()"
-              [disabled]="state.capturing()"
-              [attr.aria-valuetext]="state.accessorySize() + ' percent'"
-              (input)="state.accessorySize.set(accessorySize.valueAsNumber)"
-            />
-          </div>
-        </div>
+        <p class="camera__edit-tip">Drag to move. Pinch to resize.</p>
       </section>
       <div class="camera__sidebar">
         <div class="camera__feedback">
@@ -271,27 +234,100 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               </label>
             </div>
           }
-          @if (availableToggles().length > 0) {
-            <div class="toggles" role="group" aria-label="Accessories">
-              @for (toggle of availableToggles(); track toggle) {
-                <button
-                  class="chip"
-                  type="button"
-                  [class.is-on]="state.toggles()[toggle]"
-                  [attr.aria-pressed]="state.toggles()[toggle]"
-                  [disabled]="state.photo() !== null && !previewReady()"
-                  (click)="toggleAccessory(toggle)"
-                >
-                  <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
-                  {{ toggleLabel(toggle) }}
-                </button>
-              }
-            </div>
-          }
         </section>
-      </div>
-      <div class="camera__help">
-        <details class="context-help">
+        <details class="camera__settings">
+          <summary>
+            <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4" />
+            </svg>
+            <span>Decoration settings</span>
+            <svg class="action-icon camera__settings-chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+          <div class="camera__settings-body">
+            @if (availableToggles().length > 0) {
+              <div class="toggles" role="group" aria-label="Accessories">
+                @for (toggle of availableToggles(); track toggle) {
+                  <button
+                    class="chip"
+                    type="button"
+                    [class.is-on]="state.toggles()[toggle]"
+                    [attr.aria-pressed]="state.toggles()[toggle]"
+                    [disabled]="state.photo() !== null && !previewReady()"
+                    (click)="toggleAccessory(toggle)"
+                  >
+                    <span class="chip__mark" aria-hidden="true">{{ state.toggles()[toggle] ? '✓' : '+' }}</span>
+                    {{ toggleLabel(toggle) }}
+                  </button>
+                }
+              </div>
+            }
+            <h2 id="all-decorations">Adjust all decorations</h2>
+            <div class="camera__adjustments" role="group" aria-labelledby="all-decorations">
+              <div class="camera__adjustment">
+                <label for="hat-angle">Hat angle</label>
+                @if (canTiltHat()) {
+                  <span aria-hidden="true">{{ state.hatAngle() }}°</span>
+                } @else {
+                  <span id="hat-angle-unavailable">No hat</span>
+                }
+                <input
+                  #hatAngle
+                  id="hat-angle"
+                  type="range"
+                  min="-30"
+                  max="30"
+                  [value]="state.hatAngle()"
+                  [disabled]="!canTiltHat() || state.capturing()"
+                  [attr.aria-valuetext]="state.hatAngle() + ' degrees'"
+                  [attr.aria-describedby]="canTiltHat() ? null : 'hat-angle-unavailable'"
+                  (input)="state.hatAngle.set(hatAngle.valueAsNumber)"
+                />
+              </div>
+              <div class="camera__adjustment">
+                <label for="accessory-size">Element size</label>
+                <span aria-hidden="true">{{ state.accessorySize() }}%</span>
+                <input
+                  #accessorySize
+                  id="accessory-size"
+                  type="range"
+                  min="70"
+                  max="130"
+                  step="5"
+                  [value]="state.accessorySize()"
+                  [disabled]="state.capturing()"
+                  [attr.aria-valuetext]="state.accessorySize() + ' percent'"
+                  (input)="state.accessorySize.set(accessorySize.valueAsNumber)"
+                />
+              </div>
+            </div>
+            <h2>Manual edits</h2>
+            @if (decorationOptions().length) {
+              <div class="manual-edits">
+                <label for="manual-decoration">Decoration</label>
+                <select #decoration id="manual-decoration"
+                  [value]="selectedDecoration()"
+                  (change)="selectDecoration(decoration.value)">
+                  @for (option of decorationOptions(); track option.key) {
+                    <option [value]="option.key">{{ option.label }}</option>
+                  }
+                </select>
+                <div class="manual-edits__actions" role="group" aria-label="Move or resize selected decoration">
+                  <button class="text-btn" type="button" aria-label="Move left" (click)="nudgeDecoration(-0.1, 0)">←</button>
+                  <button class="text-btn" type="button" aria-label="Move up" (click)="nudgeDecoration(0, -0.1)">↑</button>
+                  <button class="text-btn" type="button" aria-label="Move down" (click)="nudgeDecoration(0, 0.1)">↓</button>
+                  <button class="text-btn" type="button" aria-label="Move right" (click)="nudgeDecoration(0.1, 0)">→</button>
+                  <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 0.9)">Smaller</button>
+                  <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 1.1)">Larger</button>
+                </div>
+              </div>
+            } @else {
+              <p>Once a decoration appears in the preview, you can select it here to edit it.</p>
+            }
+          </div>
+        </details>
+        <details class="context-help camera__help">
           @if (state.groupSelfie()) {
             <summary>Group selfie tips</summary>
             <p>
@@ -307,32 +343,6 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             }
           }
         </details>
-        <details class="context-help">
-          <summary>Manual edits</summary>
-          <p>Drag a decoration to move it. Pinch it with two fingers to resize it.</p>
-          @if (decorationOptions().length) {
-            <div class="manual-edits">
-              <label for="manual-decoration">Decoration</label>
-              <select #decoration id="manual-decoration"
-                [value]="selectedDecoration()"
-                (change)="selectDecoration(decoration.value)">
-                @for (option of decorationOptions(); track option.key) {
-                  <option [value]="option.key">{{ option.label }}</option>
-                }
-              </select>
-              <div class="manual-edits__actions" role="group" aria-label="Move or resize selected decoration">
-                <button class="text-btn" type="button" aria-label="Move left" (click)="nudgeDecoration(-0.1, 0)">←</button>
-                <button class="text-btn" type="button" aria-label="Move up" (click)="nudgeDecoration(0, -0.1)">↑</button>
-                <button class="text-btn" type="button" aria-label="Move down" (click)="nudgeDecoration(0, 0.1)">↓</button>
-                <button class="text-btn" type="button" aria-label="Move right" (click)="nudgeDecoration(0.1, 0)">→</button>
-                <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 0.9)">Smaller</button>
-                <button class="text-btn" type="button" (click)="nudgeDecoration(0, 0, 1.1)">Larger</button>
-              </div>
-            </div>
-          } @else {
-            <p>Once a decoration appears in the preview, you can select it here to edit it.</p>
-          }
-        </details>
       </div>
     </main>
     <dialog #lookPicker id="look-picker" class="look-picker" aria-labelledby="look-picker-title"
@@ -342,7 +352,10 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
         <div class="look-picker__panel">
           <header class="look-picker__header">
             <h2 id="look-picker-title">Choose a look</h2>
-            <button class="text-btn" type="button" autofocus (click)="navigation.back()">Close</button>
+            <button class="text-btn text-btn--icon" type="button" autofocus (click)="navigation.back()">
+              <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+              <span>Close</span>
+            </button>
           </header>
           <app-look-options (chosen)="chooseLook($event)" />
         </div>

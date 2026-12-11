@@ -11,6 +11,9 @@ test('camera controls and toggles work with the chosen character', async ({ page
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
   await expect(page.locator('#camera-status')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toHaveCount(0);
+  const settings = page.locator('summary').filter({ hasText: 'Decoration settings' });
+  await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeHidden();
+  await settings.press('Enter');
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   const realistic = page.getByRole('button', { name: /Realistic style/ });
   await expect(realistic).toHaveAttribute('aria-pressed', 'false');
@@ -20,6 +23,10 @@ test('camera controls and toggles work with the chosen character', async ({ page
   const ears = page.getByRole('button', { name: /Cartoon ears/ });
   await expect(ears).toHaveAttribute('aria-pressed', 'true');
   await ears.click();
+  await expect(ears).toHaveAttribute('aria-pressed', 'false');
+  await settings.press('Space');
+  await expect(ears).toBeHidden();
+  await settings.press('Enter');
   await expect(ears).toHaveAttribute('aria-pressed', 'false');
 
   await expect(page.getByRole('button', { name: 'Mirror the preview' })).toHaveAttribute(
@@ -84,6 +91,7 @@ test('the Elf outfit keeps drawing from one bitmap as the subject steps back', a
   await page.getByRole('button', { name: 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   await expect(page.locator('.camera__status')).toContainText('Looking tree-mendous');
+  await page.getByText('Decoration settings', { exact: true }).click();
   await page.getByRole('button', { name: /Festive outfit/ }).click();
   await expect(page.getByText('Outfit tracking ready', { exact: true })).toBeAttached();
   const overlay = page.locator('.photo-frame__overlay');
@@ -149,6 +157,7 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   const hatAngle = page.getByRole('slider', { name: 'Hat angle' });
   const elementSize = page.getByRole('slider', { name: 'Element size' });
   const video = page.locator('video');
+  const settings = page.getByText('Decoration settings', { exact: true });
   await expect(shutter).toBeEnabled();
   const streamId = () => video.evaluate((el: HTMLVideoElement) => (el.srcObject as MediaStream).id);
   const stream = await streamId();
@@ -158,8 +167,7 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
     await page.setViewportSize(viewport);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     await expect(page.locator('.photo-frame')).toBeInViewport({ ratio: 1 });
-    await expect(hatAngle).toBeInViewport({ ratio: 1 });
-    await expect(elementSize).toBeInViewport({ ratio: 1 });
+    await expect(settings).toBeInViewport({ ratio: 1 });
     await expect(shutter).toBeInViewport({ ratio: 1 });
     await expect(mirror).toHaveAttribute('aria-pressed', 'false');
     expect(await streamId()).toBe(stream);
@@ -170,8 +178,12 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   await changeLook.click();
   await looks.getByRole('button', { name: 'Rudolph', exact: true }).click();
   await expect(changeLook).toHaveAccessibleDescription('Rudolph');
+  const frameWidth = (await page.locator('.photo-frame').boundingBox())?.width;
+  await settings.click();
+  expect((await page.locator('.photo-frame').boundingBox())?.width).toBe(frameWidth);
   await expect(hatAngle).toBeVisible();
   await expect(hatAngle).toBeDisabled();
+  await expect(elementSize).toBeEnabled();
   expect(await streamId()).toBe(stream);
   await changeLook.click();
   await looks.getByRole('button', { name: 'Classic Santa', exact: true }).click();
@@ -265,6 +277,7 @@ test('camera permission denial can be recovered with a photo and the same look',
   expect(loader.x + loader.width).toBeLessThan(frame.x + frame.width);
   expect(loader.y + loader.height).toBeLessThan(frame.y + frame.height);
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeDisabled();
+  await page.getByText('Decoration settings', { exact: true }).click();
   const ears = page.getByRole('button', { name: /Cartoon ears/ });
   await ears.click();
   await page.evaluate(() => document.dispatchEvent(new Event('deny-camera')));
@@ -337,7 +350,7 @@ test('leaving the camera stops a stream that finishes opening later', async ({ p
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const body = page.locator('body');
   await expect(body).toHaveAttribute('data-camera-requested', 'true');
-  await page.getByRole('button', { name: 'Back to welcome' }).click();
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
   await page.evaluate(() => document.dispatchEvent(new Event('finish-camera-request')));
   await expect.poll(() => body.evaluate((element) => {

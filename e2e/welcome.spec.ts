@@ -73,6 +73,7 @@ test('character choice is remembered and carried into the camera', async ({ page
   await page.goto('/');
   await page.getByRole('button', { name: 'Santify me!' }).click();
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
+  await page.getByText('Decoration settings', { exact: true }).click();
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Santify me!' }).click();

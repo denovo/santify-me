@@ -80,6 +80,46 @@ test('Welcome shows both source actions and Group selfie on compact phones', asy
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
 });
 
+test('back actions and the settings disclosure have 44px targets on a narrow phone', async ({ page }) => {
+  await page.setViewportSize(viewports[0]);
+  await page.goto('/');
+  await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+  const privacy = page.getByRole('link', { name: 'Read the privacy notice' });
+  await expectButtonTextToFit(privacy);
+  await privacy.click();
+  const privacyBack = page.getByRole('link', { name: 'Back to Santify Me!' });
+  await expectButtonTextToFit(privacyBack);
+  await privacyBack.click();
+
+  await page.getByRole('button', { name: 'Santify me!' }).click();
+  const back = page.getByRole('button', { name: 'Back to welcome' });
+  await expectButtonTextToFit(back);
+  await back.press('Enter');
+  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+
+  await page.getByLabel('Upload a photograph').setInputFiles(groupPath);
+  await page.getByRole('button', { name: 'Christmas Elf' }).click();
+  const home = page.getByRole('button', { name: 'Home', exact: true });
+  const changeLook = page.getByRole('button', { name: 'Change look' });
+  const settings = page.locator('summary').filter({ hasText: 'Decoration settings' });
+  const review = page.getByRole('button', { name: 'Review photo' });
+  for (const target of [home, changeLook, settings, review]) await expectButtonTextToFit(target);
+
+  await changeLook.click();
+  const close = page.getByRole('button', { name: 'Close', exact: true });
+  await expectButtonTextToFit(close);
+  await close.press('Enter');
+  await expect(changeLook).toBeFocused();
+
+  await review.click();
+  const backToEdit = page.getByRole('button', { name: 'Back to edit' });
+  await expectButtonTextToFit(backToEdit);
+  await backToEdit.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
+  await home.press('Enter');
+  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+});
+
 for (const format of ['square', 'landscape group', 'tall group'] as const) {
   test(`${format} Results show the finished photo and actions on compact phones`, async ({ page }) => {
     let photo: Parameters<Locator['setInputFiles']>[0] = groupPath;

@@ -124,7 +124,7 @@ test('dragging one decoration edits only that face, matches the export, and can 
     .poll(async () => (await hats(preview)).heightRatio)
     .toBeCloseTo(before.heightRatio, 2);
 
-  await page.getByText('Manual edits', { exact: true }).click();
+  await page.getByText('Decoration settings', { exact: true }).click();
   await page.getByLabel('Decoration', { exact: true }).selectOption({ label: 'elf hat — Face 1' });
   await page.getByRole('button', { name: 'Move down', exact: true }).click();
   await expect(reset).toBeVisible();

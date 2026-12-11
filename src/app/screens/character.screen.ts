@@ -10,8 +10,9 @@ import { LookOptions } from '../ui/look-options';
   template: `
     <main class="screen character-picker">
       <header class="character-picker__header">
-        <button class="icon-btn" type="button" (click)="navigation.back()" aria-label="Back to welcome">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+        <button class="text-btn text-btn--icon" type="button" (click)="navigation.back()" aria-label="Back to welcome">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>
+          <span>Back</span>
         </button>
         <img src="art/wordmark.svg" alt="Santify Me!" width="366" height="208" />
       </header>

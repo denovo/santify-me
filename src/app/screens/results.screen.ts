@@ -34,8 +34,15 @@ import { CaptureService } from '../core/capture.service';
         </button>
         <button class="btn btn--secondary" type="button" aria-describedby="share-status"
           [attr.aria-disabled]="sharing() || null" (click)="share()">Share photo</button>
-        <button class="text-btn results__edit" type="button" (click)="navigation.back()">
-          {{ state.photo() ? 'Back to edit' : 'Retake' }}
+        <button class="text-btn text-btn--icon" type="button" (click)="navigation.back()">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            @if (state.photo()) {
+              <path d="M20 12H5m6-6-6 6 6 6" />
+            } @else {
+              <path d="M4 6v5h5m-5 0a8 8 0 1 1 2 7" />
+            }
+          </svg>
+          <span>{{ state.photo() ? 'Back to edit' : 'Retake' }}</span>
         </button>
       </div>
       <p id="share-status" class="inline-error" role="status">{{ shareError() }}</p>

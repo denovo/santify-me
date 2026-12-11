@@ -27,6 +27,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   await page.getByRole('button', { name: 'Rudolph' }).click();
 
   await expect(page.getByRole('button', { name: 'Review photo' })).toBeVisible();
+  await page.getByText('Decoration settings', { exact: true }).click();
   await expect(page.getByRole('button', { name: /Cartoon ears/ })).toBeVisible();
   await expect(page.getByText('Photo selected')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
@@ -62,6 +63,8 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await page.getByLabel('Upload a photograph').setInputFiles(groupPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
+  const settings = page.getByText('Decoration settings', { exact: true });
+  await settings.click();
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
   const canvas = page.locator('canvas.photo-frame__overlay');
   await expect(canvas).toHaveAttribute('width', '690');
@@ -115,6 +118,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
 
   await page.getByRole('button', { name: 'Back to edit' }).click();
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
+  await settings.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Flip photo' })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
@@ -143,6 +147,7 @@ test('a cancelled or unreadable replacement keeps the original preview and edits
   await page.goto('/');
   await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await page.getByText('Decoration settings', { exact: true }).click();
   const beard = page.getByRole('button', { name: /Fluffy beard/ });
   await beard.click();
   const preview = page.locator('canvas.photo-frame__overlay');
@@ -276,7 +281,7 @@ test.describe('tracking progress and recovery', () => {
     await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
 
     blockTracking = true;
-    await page.getByRole('button', { name: 'Back to welcome' }).click();
+    await page.getByRole('button', { name: 'Home', exact: true }).click();
     await upload.setInputFiles(photo);
     await classic.click();
     await bypass.click();
@@ -460,6 +465,8 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
       const png = await preview.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
       return pixels(Buffer.from(png.split(',')[1], 'base64'));
     };
+    const settings = page.getByText('Decoration settings', { exact: true });
+    await settings.click();
     const hatAngle = page.getByRole('slider', { name: 'Hat angle' });
     const elementSize = page.getByRole('slider', { name: 'Element size' });
     const originalPixels = await readPreview();
@@ -496,6 +503,7 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
     expect(difference / previewPixels.length).toBeLessThan(8);
     await page.getByRole('button', { name: 'Back to edit' }).click();
     await expect(square).toHaveAttribute('aria-pressed', 'true');
+    await settings.click();
     await expect(hatAngle).toHaveValue('30');
     await expect(elementSize).toHaveValue('70');
   });
@@ -529,6 +537,8 @@ test('an uploaded portrait keeps the photo and edits while comparing looks in th
     name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: portrait,
   });
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  const settings = page.getByText('Decoration settings', { exact: true });
+  await settings.click();
   const beard = page.getByRole('button', { name: /Fluffy beard/ });
   await beard.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
@@ -568,6 +578,7 @@ test('an uploaded portrait keeps the photo and edits while comparing looks in th
   await page.getByRole('button', { name: 'Back to edit' }).click();
   await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Switch camera' })).toHaveCount(0);
+  await settings.click();
   await expect(beard).toHaveAttribute('aria-pressed', 'false');
 
   await page.getByRole('button', { name: 'Review photo' }).click();

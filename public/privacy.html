@@ -28,13 +28,36 @@
         padding: 1.5rem;
       }
       a {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 44px;
         color: #164a35;
+        font-weight: 700;
+        text-underline-offset: 3px;
+      }
+      a:focus-visible {
+        outline: 3px solid #164a35;
+        outline-offset: 3px;
+      }
+      a svg {
+        flex: 0 0 20px;
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
       }
     </style>
   </head>
   <body>
     <main>
-      <a href="/">Back to Santify Me!</a>
+      <a href="/">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5m6-6-6 6 6 6" /></svg>
+        <span>Back to Santify Me!</span>
+      </a>
       <h1>Privacy notice</h1>
       <h2>Photos and camera access</h2>
       <p>
