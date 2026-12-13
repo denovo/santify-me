@@ -132,7 +132,7 @@ describe('camera error classification', () => {
 });
 
 describe('share payload', () => {
-  it('shares the JPEG with a single HTTPS link and no extra copy', async () => {
+  it('shares the JPEG and website in separate payloads', async () => {
     const service = new CaptureService();
     const captured: ShareData[] = [];
     const originalShare = navigator.share;
@@ -152,8 +152,10 @@ describe('share payload', () => {
     try {
       const blob = new Blob(['photo'], { type: 'image/jpeg' });
       expect(await service.share(blob)).toBe('shared');
+      expect(await service.shareWebsite()).toBe('shared');
       expect(captured).toEqual([{
         files: [expect.any(File)],
+      }, {
         url: 'https://santify.me',
       }]);
       const [photo] = captured[0].files!;

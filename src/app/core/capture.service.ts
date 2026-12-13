@@ -184,13 +184,17 @@ export class CaptureService {
     blob: Blob,
     filename = 'santa-ify-me.jpg',
   ): Promise<'shared' | 'unavailable' | 'failed' | 'cancelled'> {
-    const file = new File([blob], filename, { type: 'image/jpeg' });
-    const shareData: ShareData = {
-      files: [file],
-      url: APP_URL,
-    };
+    if (typeof File !== 'function' || !navigator.canShare) return 'unavailable';
+    return this.shareData({ files: [new File([blob], filename, { type: 'image/jpeg' })] });
+  }
+
+  shareWebsite() {
+    return this.shareData({ url: APP_URL });
+  }
+
+  private async shareData(shareData: ShareData): Promise<'shared' | 'unavailable' | 'failed' | 'cancelled'> {
     try {
-      if (!navigator.share || !navigator.canShare?.(shareData)) return 'unavailable';
+      if (!navigator.share || navigator.canShare?.(shareData) === false) return 'unavailable';
       await navigator.share(shareData);
       return 'shared';
     } catch (error) {

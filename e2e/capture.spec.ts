@@ -509,6 +509,22 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
   });
 }
 
+test('website sharing falls back to a copyable link without sending the photo', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async () => { throw new DOMException('Denied', 'NotAllowedError'); },
+    } });
+  });
+  await page.goto('/');
+  await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
+  await page.getByRole('button', { name: 'Share website' }).press('Enter');
+  await expect(page.locator('.results__website [role=status]')).toContainText('https://santify.me');
+  await expect(page.getByRole('button', { name: 'Download photo' })).toBeEnabled();
+});
+
 test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Choose a photograph').setInputFiles(photoPath);

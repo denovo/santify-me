@@ -3,6 +3,7 @@ import { CHARACTERS } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
 import { AppNavigation } from '../core/app-navigation.service';
 import { CaptureService } from '../core/capture.service';
+import { APP_URL } from '../core/app-config';
 
 @Component({
   selector: 'app-results',
@@ -18,7 +19,7 @@ import { CaptureService } from '../core/capture.service';
             </div>
             <div class="results__avatar">
               <img [src]="avatar" alt="Circular preview of your festive avatar" width="360" height="360" />
-              <span>Profile picture preview</span>
+              <span>Circle preview · Saves as a 1080 × 1080 JPEG</span>
             </div>
           } @else {
             <div class="results__photo results__group">
@@ -46,6 +47,11 @@ import { CaptureService } from '../core/capture.service';
         </button>
       </div>
       <p id="share-status" class="inline-error" role="status">{{ shareError() }}</p>
+      <div class="results__website">
+        <button class="text-btn" type="button" [attr.aria-disabled]="sharing() || null"
+          (click)="shareWebsite()">Share website</button>
+        <p role="status">{{ websiteStatus() }}</p>
+      </div>
 
       <details class="context-help results__help">
         <summary>Help with downloading and sharing</summary>
@@ -76,6 +82,7 @@ export class ResultsScreen {
   readonly navigation = inject(AppNavigation);
   readonly shareError = signal('');
   readonly sharing = signal(false);
+  readonly websiteStatus = signal('');
   readonly photoLine = computed(() =>
     CHARACTERS.find(({ id }) => id === this.state.character())?.photoLine ??
     'That’s a cracking Christmas look. Your colleagues aren’t ready for this.',
@@ -88,6 +95,28 @@ export class ResultsScreen {
     if (!blob) return;
     this.captureService.download(blob);
     this.state.announce('Download started');
+  }
+
+  async shareWebsite(): Promise<void> {
+    if (this.sharing()) return;
+    this.sharing.set(true);
+    this.websiteStatus.set('');
+    try {
+      const outcome = await this.captureService.shareWebsite();
+      if (this.destroyRef.destroyed || outcome === 'cancelled') return;
+      if (outcome === 'shared') {
+        this.websiteStatus.set('Website shared');
+      } else if (outcome === 'unavailable' && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(APP_URL);
+        this.websiteStatus.set('Website link copied. Paste it into a message.');
+      } else {
+        this.websiteStatus.set(`Copy this link to share the website: ${APP_URL}`);
+      }
+    } catch {
+      this.websiteStatus.set(`Copy this link to share the website: ${APP_URL}`);
+    } finally {
+      this.sharing.set(false);
+    }
   }
 
   async share(): Promise<void> {
