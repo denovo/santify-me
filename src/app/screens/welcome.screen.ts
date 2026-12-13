@@ -17,11 +17,20 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       />
 
       <h1 tabindex="-1">Give your profile picture a little Christmas spirit.</h1>
+      <div class="welcome__intro">
+        <strong>Free. No sign-up. Your face stays on your device.</strong>
+        <div class="welcome__examples">
+          <img src="art/example-rudolph.webp" alt="Rudolph with antlers and a red nose" width="192" height="192" />
+          <img src="art/example-santa.webp" alt="Classic Santa with a hat and beard" width="192" height="192" />
+          <img src="art/example-elf.webp" alt="Christmas Elf with a festive hat" width="192" height="192" />
+        </div>
+        8 looks · Photos with up to 6 faces
+      </div>
 
       <div class="welcome__actions">
-        <button class="btn btn--primary" type="button" (click)="start()">Santify me!</button>
+        <button class="btn btn--primary" type="button" aria-description="Take a live selfie" (click)="start()">Santify me!</button>
         <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
-          Upload a photo
+          Choose a photo
         </button>
         <button class="btn btn--secondary" type="button" (click)="start('group')">
           Group selfie (2–3 people)
@@ -36,7 +45,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           hidden
           type="file"
           accept="image/*"
-          aria-label="Upload a photograph"
+          aria-label="Choose a photograph"
           [attr.aria-invalid]="uploadError() ? 'true' : null"
           aria-describedby="upload-status"
           (change)="onFile($event)"
@@ -45,18 +54,17 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
 
       <p class="lede">
-        Turn yourself into Santa, Rudolph or a Christmas elf in seconds.
-        Decorate up to six faces in a group photo.
+        {{ looks }}
       </p>
       <p class="privacy-note">
         <span class="privacy-note__star" aria-hidden="true">✦</span>
-        Your face stays on your device. Even Santa doesn’t get a copy.
+        Your photos stay private. Even Santa doesn’t get a copy.
       </p>
       <details class="context-help welcome__help">
         <summary>Why does Santify Me need camera access?</summary>
         <p>
           Allow camera access when prompted to see decorations on the live preview before you take a selfie.
-          You can also use <strong>Upload a photo</strong> without allowing camera access.
+          You can also use <strong>Choose a photo</strong> without allowing camera access.
         </p>
       </details>
 
@@ -77,6 +85,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
   `,
 })
 export class WelcomeScreen {
+  readonly looks = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(CHARACTERS.map(look => look.label));
   readonly state = inject(AppState);
   readonly uploadError = signal('');
   readonly lastLook = computed(() => CHARACTERS.find(({ id }) => id === this.state.lastChosenCharacter()));

@@ -50,7 +50,7 @@ test('the app and privacy notice fit a narrow screen at enlarged text size', asy
 
 test('Welcome shows both source actions and Group selfie on compact phones', async ({ page }) => {
   const selfie = page.getByRole('button', { name: 'Santify me!' });
-  const upload = page.getByRole('button', { name: 'Upload a photo', exact: true });
+  const upload = page.getByRole('button', { name: 'Choose a photo', exact: true });
   const groupSelfie = page.getByRole('button', { name: /Group selfie/ });
 
   for (const viewport of [...viewports, ...landscapeViewports]) {
@@ -97,7 +97,7 @@ test('back actions and the settings disclosure have 44px targets on a narrow pho
   await back.press('Enter');
   await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
 
-  await page.getByLabel('Upload a photograph').setInputFiles(groupPath);
+  await page.getByLabel('Choose a photograph').setInputFiles(groupPath);
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   const home = page.getByRole('button', { name: 'Home', exact: true });
   const changeLook = page.getByRole('button', { name: 'Change look' });
@@ -140,7 +140,7 @@ for (const format of ['square', 'landscape group', 'tall group'] as const) {
 
     await page.setViewportSize(landscapeViewports[0]);
     await page.goto('/');
-    await page.getByLabel('Upload a photograph').setInputFiles(photo);
+    await page.getByLabel('Choose a photograph').setInputFiles(photo);
     await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
     await page.getByRole('button', { name: 'Review photo' }).click();
 

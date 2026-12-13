@@ -23,7 +23,7 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
     await route.abort();
   });
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Rudolph' }).click();
 
   await expect(page.getByRole('button', { name: 'Review photo' })).toBeVisible();
@@ -60,7 +60,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
   const groupPath = 'e2e/fixtures/group-photo.jpg';
   const original = await sharp(groupPath).raw().toBuffer();
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(groupPath);
+  await page.getByLabel('Choose a photograph').setInputFiles(groupPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
   const settings = page.getByText('Decoration settings', { exact: true });
@@ -129,7 +129,7 @@ test('a group photo decorates all three faces in the preview and full-frame down
 
 test('an unreadable photo can be replaced on the welcome screen', async ({ page }) => {
   await page.goto('/');
-  const upload = page.getByLabel('Upload a photograph');
+  const upload = page.getByLabel('Choose a photograph');
   await upload.setInputFiles({
     name: 'unreadable.png',
     mimeType: 'image/png',
@@ -145,7 +145,7 @@ test('an unreadable photo can be replaced on the welcome screen', async ({ page 
 test('a cancelled or unreadable replacement keeps the original preview and edits', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   await page.getByText('Decoration settings', { exact: true }).click();
   const beard = page.getByRole('button', { name: /Fluffy beard/ });
@@ -212,7 +212,7 @@ test.describe('tracking progress and recovery', () => {
 
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
-    await page.getByLabel('Upload a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
+    await page.getByLabel('Choose a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
     await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
     const status = page.locator('#camera-status');
     const review = page.getByRole('button', { name: 'Review photo' });
@@ -261,7 +261,7 @@ test.describe('tracking progress and recovery', () => {
     await page.route(/\/face_landmarker\.task(?:\?|$)/, (route) =>
       blockTracking ? route.abort() : route.continue());
     await page.goto('/');
-    const upload = page.getByLabel('Upload a photograph');
+    const upload = page.getByLabel('Choose a photograph');
     const photo = 'e2e/fixtures/group-photo.jpg';
     const classic = page.getByRole('button', { name: 'Classic Santa', exact: true });
     const retry = page.getByRole('button', { name: 'Retry tracking' });
@@ -308,7 +308,7 @@ for (const outcome of ['unsupported', 'failed', 'cancelled'] as const) {
     }, outcome);
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto('/');
-    await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+    await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
     await page.getByRole('button', { name: 'Rudolph', exact: true }).click();
     await page.getByRole('button', { name: 'Review photo' }).click();
     const share = page.getByRole('button', { name: 'Share photo' });
@@ -364,7 +364,7 @@ test('Review ignores selfie preferences and Flip photo matches the preview and J
     </svg>
   `)).png().toBuffer();
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles({
+  await page.getByLabel('Choose a photograph').setInputFiles({
     name: 'orientation.png', mimeType: 'image/png', buffer: image,
   });
   await page.getByRole('button', { name: 'Classic Santa' }).click();
@@ -426,7 +426,7 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto('/');
-    await page.getByLabel('Upload a photograph').setInputFiles(photo);
+    await page.getByLabel('Choose a photograph').setInputFiles(photo);
     await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
     const preview = page.locator('.photo-frame__overlay');
     const full = page.getByRole('button', { name: 'Full photo', exact: true });
@@ -511,7 +511,7 @@ for (const subject of ['off-centre portrait', 'no faces', 'group'] as const) {
 
 test('download uses the santa-ify-me filename', async ({ page }) => {
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles(photoPath);
+  await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByRole('button', { name: 'Download photo' })).toBeVisible({ timeout: 30_000 });
@@ -533,7 +533,7 @@ test('an uploaded portrait keeps the photo and edits while comparing looks in th
   await page.goto('/');
   const portrait = await sharp('e2e/fixtures/group-photo.jpg')
     .extract({ left: 0, top: 0, width: 230, height: 300 }).jpeg().toBuffer();
-  await page.getByLabel('Upload a photograph').setInputFiles({
+  await page.getByLabel('Choose a photograph').setInputFiles({
     name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: portrait,
   });
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();

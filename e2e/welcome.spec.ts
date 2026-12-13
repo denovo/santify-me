@@ -8,9 +8,13 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
     page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Santify me!' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Upload a photo', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose a photo', exact: true })).toBeVisible();
   await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
   await expect(page.locator('.welcome__santa')).toBeVisible();
+  await expect(page.locator('.welcome__intro')).toContainText('Free. No sign-up.');
+  await expect(page.locator('.welcome__examples img')).toHaveCount(3);
+  await expect.poll(() => page.locator('.welcome__examples img').evaluateAll(images =>
+    images.every(image => (image as HTMLImageElement).naturalWidth === 192))).toBe(true);
   await expect(page.getByRole('button', { name: 'Classic Santa' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Take a selfie as/ })).toHaveCount(0);
 });
@@ -38,7 +42,7 @@ test('a returning visitor can open their last look directly from Welcome', async
     { width: 568, height: 320 }, { width: 640, height: 360 },
   ]) {
     await page.setViewportSize(viewport);
-    for (const button of [start, page.getByRole('button', { name: 'Upload a photo' }),
+    for (const button of [start, page.getByRole('button', { name: 'Choose a photo' }),
       page.getByRole('button', { name: /Group selfie/ }), shortcut]) {
       await expect(button).toBeInViewport({ ratio: 1 });
     }
@@ -129,9 +133,9 @@ test('snow ignores document growth, coalesces resize bursts and responds to moti
 
 test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Upload a photo', exact: true }).focus();
+  await page.getByRole('button', { name: 'Choose a photo', exact: true }).focus();
   await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Upload a photograph')).not.toBeFocused();
+  await expect(page.getByLabel('Choose a photograph')).not.toBeFocused();
   await page.getByRole('button', { name: 'Santify me!' }).focus();
   await expect(page.getByRole('button', { name: 'Santify me!' })).toBeFocused();
   await page.keyboard.press('Enter');

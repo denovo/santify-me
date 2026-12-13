@@ -16,7 +16,7 @@ test('browser Back closes the picker and follows the upload flow before leaving 
   await page.goto(previousSite);
   await page.goto('/');
   const appUrl = page.url();
-  await page.getByLabel('Upload a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
+  await page.getByLabel('Choose a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   const changeLook = page.getByRole('button', { name: 'Change look' });
   const picker = page.getByRole('dialog', { name: 'Choose a look' });
@@ -60,7 +60,7 @@ test('browser Back closes the picker and follows the upload flow before leaving 
 
 test('reload and Forward from a stale session show Welcome rather than a missing result', async ({ page }) => {
   await page.goto('/index.html');
-  await page.getByLabel('Upload a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
+  await page.getByLabel('Choose a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   await page.getByRole('button', { name: 'Review photo' }).click();
   await expect(page.getByRole('button', { name: 'Download photo' })).toBeVisible();

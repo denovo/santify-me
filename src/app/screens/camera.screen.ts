@@ -332,7 +332,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             <summary>Group selfie tips</summary>
             <p>
               Fit two or three faces in the frame, leaving room above everyone’s head for hats.
-              Face the camera with the light in front of you. For four to six people, upload a group photo.
+              Face the camera with the light in front of you. For four to six people, choose a group photo.
             </p>
           } @else {
             <summary>Tips for finding faces</summary>

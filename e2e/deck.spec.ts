@@ -40,7 +40,7 @@ for (const [name, line] of looks) {
       };
     });
     await page.goto('/');
-    await page.getByLabel('Upload a photograph').setInputFiles({
+    await page.getByLabel('Choose a photograph').setInputFiles({
       name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: await portrait(),
     });
     await expect(page.locator('.characters .character')).toHaveCount(8);
@@ -115,7 +115,7 @@ test('Snow Globe captures the last rendered snowfall and keeps it still with red
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles({
+  await page.getByLabel('Choose a photograph').setInputFiles({
     name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: await portrait(),
   });
   await page.getByRole('button', { name: 'Snow Globe', exact: true }).click();

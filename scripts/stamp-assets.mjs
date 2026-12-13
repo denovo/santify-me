@@ -43,6 +43,9 @@ const textFiles = () => {
 
 const releaseAssets = () => [
   'art/wordmark.svg',
+  'art/example-santa.webp',
+  'art/example-rudolph.webp',
+  'art/example-elf.webp',
   'art/star.svg',
   'art/snowflake.svg',
   'art/santa-waving.svg',

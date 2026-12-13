@@ -62,7 +62,7 @@ test('dragging one decoration edits only that face, matches the export, and can 
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.getByLabel('Upload a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
+  await page.getByLabel('Choose a photograph').setInputFiles('e2e/fixtures/group-photo.jpg');
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   await expect(page.getByRole('status').filter({ hasText: '3 faces found' })).toBeVisible();
   const preview = page.locator('.photo-frame__overlay');
