@@ -19,6 +19,7 @@ import {
   type ToggleId,
 } from '../core/accessory-catalog';
 import { AppState } from '../core/app-state.service';
+import { count } from '../core/events';
 import { AppNavigation } from '../core/app-navigation.service';
 import { CameraService, classifyCameraError, type CameraErrorKind } from '../core/camera.service';
 import { CaptureService } from '../core/capture.service';
@@ -762,6 +763,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       if (this.disposed) return;
     }
     this.photoPoses.set(image ? this.tracker.detectPhoto(image) : []);
+    if (image && !this.photoPoses().length && this.state.modelState() === 'ready') count('no_face');
     this.previewPrepared.set(true);
     if (!image || this.animated()) this.loop();
   }
@@ -907,6 +909,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         this.cameraStartup.set(null);
         this.cameraChanging.set(false);
         this.cameraError.set(classifyCameraError(error));
+        if (this.cameraError() === 'denied') count('permission_denied');
       }
       return;
     }
@@ -951,6 +954,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
         result = await this.captureGroupSelfie(source, specs, mirror, withoutDecorations, edits);
       } else {
         const pose = !withoutDecorations && this.state.hasFace() ? this.tracker.currentPose : null;
+        if (!withoutDecorations && !pose) count('no_face');
         result = await this.capture.capture(
           source, pose, pose ? specs : [], this.images, mirror, this.tracker.currentBodyPose, 1080, this.animationTimeMs, edits,
         );
@@ -965,6 +969,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.state.resultBlob.set(result.blob);
       this.state.resultUrl.set(result.jpegUrl);
       this.state.avatarUrl.set(result.avatarUrl);
+      count('generated');
       this.state.notice.set(null);
       this.state.announce(photo ? 'Photo ready to save' : 'Photograph taken');
       this.navigation.show('results');
@@ -993,6 +998,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     ctx.drawImage(video, 0, 0);
     const poses = withoutDecorations ? [] : this.tracker.detectGroupCapture(frame, performance.now());
     if (!withoutDecorations && this.state.modelState() === 'error') return null;
+    if (!withoutDecorations && !poses.length) count('no_face');
     return this.capture.captureFullPhoto(frame, poses, specs, this.images, mirror, this.animationTimeMs, null, edits);
   }
 

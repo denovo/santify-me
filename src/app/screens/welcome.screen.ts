@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CHARACTERS } from '../core/accessory-catalog';
+import { count } from '../core/events';
 import { AppState } from '../core/app-state.service';
 import { AppNavigation } from '../core/app-navigation.service';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
@@ -33,7 +34,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           Choose a photo
         </button>
         <button class="btn btn--secondary" type="button" (click)="start('group')">
-          Group selfie (2–3 people)
+          Group selfie · 2–3 on camera
         </button>
         @if (lastLook(); as look) {
           <button class="text-btn welcome__repeat" type="button" (click)="start('last-look')">
@@ -94,6 +95,8 @@ export class WelcomeScreen {
   private uploadRequest = 0;
 
   start(mode: 'solo' | 'group' | 'last-look' = 'solo'): void {
+    count(mode === 'group' ? 'group_start' : 'selfie_start');
+    if (mode === 'last-look') count(`look_${this.state.character()}`);
     this.uploadRequest++;
     this.state.clearNotice();
     this.state.groupSelfie.set(mode === 'group');
@@ -118,6 +121,7 @@ export class WelcomeScreen {
       this.state.clearNotice();
       this.state.groupSelfie.set(false);
       this.state.selectPhoto(image);
+      count('photo_start');
       this.navigation.show('character');
     } catch {
       if (!this.destroyRef.destroyed && request === this.uploadRequest) {

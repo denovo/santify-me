@@ -4,6 +4,7 @@ import { AppState } from '../core/app-state.service';
 import { AppNavigation } from '../core/app-navigation.service';
 import { CaptureService } from '../core/capture.service';
 import { APP_URL } from '../core/app-config';
+import { count } from '../core/events';
 
 @Component({
   selector: 'app-results',
@@ -94,6 +95,7 @@ export class ResultsScreen {
     const blob = this.state.resultBlob();
     if (!blob) return;
     this.captureService.download(blob);
+    count('download');
     this.state.announce('Download started');
   }
 
@@ -105,9 +107,11 @@ export class ResultsScreen {
       const outcome = await this.captureService.shareWebsite();
       if (this.destroyRef.destroyed || outcome === 'cancelled') return;
       if (outcome === 'shared') {
+        count('website_shared');
         this.websiteStatus.set('Website shared');
       } else if (outcome === 'unavailable' && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(APP_URL);
+        count('link_copied');
         this.websiteStatus.set('Website link copied. Paste it into a message.');
       } else {
         this.websiteStatus.set(`Copy this link to share the website: ${APP_URL}`);
@@ -124,6 +128,7 @@ export class ResultsScreen {
     if (!blob || this.sharing()) return;
     this.sharing.set(true);
     const outcome = await this.captureService.share(blob);
+    count(outcome === 'shared' ? 'photo_shared' : `photo_share_${outcome}`);
     if (this.destroyRef.destroyed) return;
     this.sharing.set(false);
     this.shareError.set(

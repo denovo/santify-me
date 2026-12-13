@@ -1,7 +1,20 @@
 import { expect, test } from '@playwright/test';
 import sharp from 'sharp';
 
+// Let Playwright inspect the outgoing POST before the installed PWA intercepts it.
+test.use({ serviceWorkers: 'block' });
+
 test('contextual help is reachable from camera permission through saving at enlarged text', async ({ page }) => {
+  const events: string[] = [];
+  await page.route('**/events', async route => {
+    const request = route.request();
+    expect(request.method()).toBe('POST');
+    expect(request.postData()).toBeNull();
+    expect(await request.headerValue('referer')).toBeNull();
+    expect(await request.headerValue('cookie')).toBeNull();
+    events.push(request.headers()['x-santify-event']);
+    await route.fulfill({ status: 204 });
+  });
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'mediaDevices', {
       configurable: true,
@@ -45,4 +58,7 @@ test('contextual help is reachable from camera permission through saving at enla
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download photo' }).click();
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
+  await expect.poll(() => [...events].sort()).toEqual([
+    'download', 'generated', 'group_start', 'look_santa', 'no_face', 'permission_denied',
+  ]);
 });

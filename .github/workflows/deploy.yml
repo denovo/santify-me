@@ -17,7 +17,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
-      - run: CI=1 PLAYWRIGHT_CHANNEL=chromium npm run e2e
+      # Avoid running multiple live MediaPipe inference loops on a shared runner.
+      - run: CI=1 PLAYWRIGHT_CHANNEL=chromium npm run e2e -- --workers=1
 
   deploy:
     needs: test

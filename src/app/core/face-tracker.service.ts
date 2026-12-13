@@ -7,6 +7,7 @@ import type {
 import { deriveBodyPose, deriveFacePose } from './accessory-geometry';
 import { smoothBodyPose, smoothGroupPoses, smoothPose } from './smoothing';
 import { AppState } from './app-state.service';
+import { count } from './events';
 import type {
   BodyPose,
   FacePose,
@@ -112,6 +113,7 @@ export class FaceTracker {
     } catch (error) {
       if (this.disposed) return;
       console.error('FaceLandmarker failed to initialise', error);
+      count('tracking_error');
       this.state.modelState.set('error');
     }
   }
@@ -307,6 +309,7 @@ export class FaceTracker {
   }
 
   private failTracking(): void {
+    count('tracking_error');
     const landmarker = this.landmarker;
     this.landmarker = null;
     this.reset();

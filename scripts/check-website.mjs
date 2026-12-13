@@ -25,13 +25,17 @@ async function checkSite(origin) {
   });
   const homeMs = Math.round(performance.now() - start);
   const html = await home.text();
-  assert.match(html, /<app-root><\/app-root>/, `${origin}: homepage is missing the app shell`);
+  assert.match(html, /<app-root>[\s\S]*?<\/app-root>/, `${origin}: homepage is missing the app shell`);
+  assert.match(html, /<link rel="canonical" href="https:\/\/santify\.me\/"/);
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1] ?? '{}');
+  assert.ok(schema['@graph']?.some(item => item['@type'] === 'WebApplication' && item.url === 'https://santify.me/'));
 
   const result = await get(`${origin}/ngsw.json`, /^application\/json\b/);
   const { appData, hashTable } = await result.json();
   const release = appData?.release;
   assert.match(release ?? '', /^[a-f0-9]{10}$/, `${origin}: invalid release in the service worker`);
   const prefix = `/release/${release}`;
+  assert.ok(html.includes(`property="og:image" content="https://santify.me${prefix}/og-image.png"`));
   assert.ok(html.includes(`${prefix}/art/wordmark.svg`), `${origin}: homepage and service worker disagree`);
   const main = Object.keys(hashTable).find((name) => /^\/main-.+\.js$/.test(name));
   const styles = Object.keys(hashTable).find((name) => /^\/styles-.+\.css$/.test(name));
@@ -44,6 +48,9 @@ async function checkSite(origin) {
     [styles, /^text\/css\b/],
     [`${prefix}/manifest.webmanifest`, /^application\/manifest\+json\b/],
     [`${prefix}/art/wordmark.svg`, /^image\/svg\+xml\b/],
+    [`${prefix}/art/example-santa.webp`, /^image\/webp\b/],
+    [`${prefix}/art/example-elf.webp`, /^image\/webp\b/],
+    [`${prefix}/art/example-rudolph.webp`, /^image\/webp\b/],
     [`${prefix}/art/santa-waving.svg`, /^image\/svg\+xml\b/],
   ].map(async ([urlPath, type]) => {
     const response = await get(`${origin}${urlPath}`, type);
@@ -53,6 +60,7 @@ async function checkSite(origin) {
   }));
 
   await get(`${origin}/ngsw-worker.js`, /^(text|application)\/javascript\b/);
+  await get(`${origin}${prefix}/og-image.png`, /^image\/png\b/);
   console.log(`${origin} is healthy: release ${release}, homepage ${homeMs} ms`);
 }
 

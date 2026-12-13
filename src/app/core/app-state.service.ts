@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { count } from './events';
 import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
 import type { DecorationEdit, DecorationEdits } from './tracking.types';
 
@@ -63,6 +64,7 @@ export class AppState {
   }
 
   setCharacter(id: CharacterId): void {
+    count(`look_${id}`);
     this.character.set(id);
     this.lastChosenCharacter.set(id);
     this.announce(`${CHARACTERS.find((character) => character.id === id)?.label ?? id} selected`);
