@@ -94,6 +94,39 @@ test('snow is decorative and excluded from the camera flow', async ({ page }) =>
   await expect(snow).toHaveCount(0);
 });
 
+test('snow ignores document growth, coalesces resize bursts and responds to motion changes', async ({ page }) => {
+  await page.setViewportSize({ width: 416, height: 844 });
+  await page.goto('/');
+  const snow = page.locator('.snow-overlay');
+  const measure = () => snow.evaluate((canvas: HTMLCanvasElement) => [canvas.width, canvas.height]);
+  await expect(snow).toBeVisible();
+  const normal = await measure();
+  expect(normal[0]).toBeLessThanOrEqual(624);
+  expect(normal[1]).toBeLessThanOrEqual(1266);
+  const writes = await snow.evaluate(async (canvas) => {
+    let count = 0;
+    const observer = new MutationObserver(records => count += records.length);
+    observer.observe(canvas, { attributes: true, attributeFilter: ['width', 'height'] });
+    document.body.style.height = '115556px';
+    Object.defineProperty(window, 'innerHeight', { value: 115556, configurable: true });
+    for (let i = 0; i < 100; i++) window.dispatchEvent(new Event('resize'));
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    observer.disconnect();
+    return count;
+  });
+  expect(writes).toBe(0);
+  expect(await measure()).toEqual(normal);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(snow).toBeHidden();
+  await expect.poll(measure).toEqual([1, 1]);
+  await page.setViewportSize({ width: 3000, height: 2800 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect.poll(async () => (await measure())[0]).toBeGreaterThan(1);
+  const [width, height] = await measure();
+  expect(Math.max(width, height)).toBeLessThanOrEqual(2048);
+  expect(width * height).toBeLessThanOrEqual(2_000_000);
+});
+
 test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Upload a photo', exact: true }).focus();
