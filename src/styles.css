@@ -257,7 +257,8 @@ h1 {
   .welcome__examples { margin: 6px 0; }
   .welcome__examples img { width: 52px; }
   .welcome__intro { font-size: 0.84rem; }
-  .welcome__actions .btn { min-height: 44px; padding: 8px; }
+  .welcome__actions .btn { min-height: 44px; padding: 8px; font-size: 1rem; }
+  .welcome .welcome__actions { gap: 8px; }
 }
 
 .welcome__stage {

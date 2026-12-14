@@ -20,6 +20,19 @@ const BODY_INFERENCE_INTERVAL_MS = 150;
 const GROUP_MISSED_DETECTIONS = 6;
 let nextGroupTrackId = 1;
 
+// GPU inference on software WebGL (e.g. headless Chromium) blocks the UI
+// for seconds per frame. Use MediaPipe's native CPU path on those devices.
+function usesSoftwareWebGL(): boolean {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  if (!gl) return true;
+  try {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return !!info && /SwiftShader|llvmpipe|softpipe/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  } finally {
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+}
+
 @Injectable()
 export class FaceTracker {
   private disposed = false;
@@ -80,11 +93,12 @@ export class FaceTracker {
       const { FilesetResolver, FaceLandmarker } = await import('@mediapipe/tasks-vision');
       if (this.disposed) return;
       const fileset = await FilesetResolver.forVisionTasks('/wasm');
+      const delegate = usesSoftwareWebGL() ? 'CPU' : 'GPU';
       const options = {
         baseOptions: {
           modelAssetPath: '/models/face_landmarker.task',
-          delegate: 'GPU' as const,
-        },
+          delegate,
+        } as const,
         runningMode: mode,
         numFaces: mode === 'IMAGE' ? 6 : groupSelfie ? 3 : 1,
         minFaceDetectionConfidence: 0.5,
@@ -96,8 +110,9 @@ export class FaceTracker {
       let landmarker: MediaPipeFaceLandmarker;
       try {
         landmarker = await FaceLandmarker.createFromOptions(fileset, options);
-      } catch {
+      } catch (error) {
         if (this.disposed) return;
+        if (delegate === 'CPU') throw error;
         landmarker = await FaceLandmarker.createFromOptions(fileset, {
           ...options,
           baseOptions: { ...options.baseOptions, delegate: 'CPU' },

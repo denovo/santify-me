@@ -34,7 +34,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           Choose a photo
         </button>
         <button class="btn btn--secondary" type="button" (click)="start('group')">
-          Group selfie · 2–3 on camera
+          Group selfie (2–3 people)
         </button>
         @if (lastLook(); as look) {
           <button class="text-btn welcome__repeat" type="button" (click)="start('last-look')">
