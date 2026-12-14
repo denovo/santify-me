@@ -59,6 +59,6 @@ test('contextual help is reachable from camera permission through saving at enla
   await page.getByRole('button', { name: 'Download photo' }).click();
   expect((await download).suggestedFilename()).toBe('santa-ify-me.jpg');
   await expect.poll(() => [...events].sort()).toEqual([
-    'download', 'generated', 'group_start', 'look_santa', 'no_face', 'permission_denied',
+    'download', 'generated', 'group_start', 'look_santa', 'no_face', 'page_view', 'permission_denied',
   ]);
 });

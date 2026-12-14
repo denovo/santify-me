@@ -222,6 +222,81 @@ h1 {
 
 /* ---------------- Welcome ---------------- */
 
+.app-shell.app-shell--team {
+  max-width: 980px;
+}
+
+.team {
+  display: grid;
+  grid-template-areas: "brand" "headline" "photos" "actions" "challenge";
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.team__brand { grid-area: brand; }
+.team__brand img { display: block; max-width: 100%; height: auto; }
+.team h1 { grid-area: headline; max-width: 20ch; }
+.team p, .team h2 { margin: 0; text-wrap: pretty; }
+.team a { color: var(--pine); font-weight: 700; }
+.team__actions, .team__challenge {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 440px;
+}
+.team__actions { grid-area: actions; }
+.team__actions strong { font-size: .9rem; color: var(--pine); }
+.team__photos {
+  grid-area: photos;
+  display: flex;
+  align-items: center;
+  padding: 10px 2px;
+  max-width: 510px;
+}
+.team figure {
+  margin: 0;
+  min-width: 0;
+  padding: 6px;
+  border: 2px solid var(--ink);
+  background: white;
+  box-shadow: var(--shadow);
+  transform: rotate(-5deg);
+}
+.team figure + figure { transform: rotate(5deg); }
+.team figure img { display: block; width: 100%; height: auto; }
+.team figcaption { padding-top: 4px; color: var(--pine); font-weight: 800; }
+.team__challenge {
+  grid-area: challenge;
+  max-width: 640px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 22px;
+  background: var(--pine);
+  color: var(--cream);
+  border-radius: 18px;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow);
+}
+.team__challenge h2 { line-height: 1.15; text-wrap: balance; }
+.team__challenge a { color: var(--cream); }
+.team__challenge :focus-visible { outline-color: var(--gold); }
+.team__challenge .btn { max-width: 300px; }
+.team__challenge [role=status]:empty { position: absolute; }
+
+@media (min-width: 800px) {
+  .team {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "brand photos" "headline photos" "actions photos" "challenge challenge";
+    column-gap: 32px;
+  }
+  .team__photos { flex-direction: column; justify-content: center; }
+  .team figure { width: 80%; align-self: start; }
+  .team figure:first-child figcaption { text-align: left; padding-left: 7%; }
+  .team figure + figure { align-self: end; margin-top: -12px; }
+  .team h1 { font-size: clamp(2rem, 4vw, 3rem); }
+}
+
 .welcome__logo {
   width: min(100%, 220px);
   height: auto;

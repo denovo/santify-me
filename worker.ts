@@ -18,7 +18,9 @@ export default {
       return new Response(null, { status: 404 });
     }
     if (request.headers.get('DNT') !== '1' && request.headers.get('Sec-GPC') !== '1') {
-      env.COUNTS.writeDataPoint({ blobs: [event] });
+      const page = request.headers.get('X-Santify-Page');
+      // Older installed clients send only the event. Keep their source unknown.
+      env.COUNTS.writeDataPoint({ blobs: page === 'home' || page === 'team' ? [event, page] : [event] });
     }
     return new Response(null, { status: 204 });
   },

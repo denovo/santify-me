@@ -1,2 +1,2 @@
-/** Public app URL used in share payloads. Update when the final domain goes live. */
-export const APP_URL = 'https://santify.me';
+export const TEAM_PAGE = typeof location !== 'undefined' && location.pathname === '/team';
+export const APP_URL = TEAM_PAGE ? 'https://santify.me/team' : 'https://santify.me';

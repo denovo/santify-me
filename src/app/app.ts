@@ -1,5 +1,7 @@
 import { Component, ElementRef, afterRenderEffect, inject } from '@angular/core';
 import { AppState } from './core/app-state.service';
+import { TEAM_PAGE } from './core/app-config';
+import { count } from './core/events';
 import { AppNavigation } from './core/app-navigation.service';
 import { AppUpdate } from './core/app-update.service';
 import { SnowOverlay } from './ui/snow-overlay';
@@ -17,7 +19,8 @@ import { WelcomeScreen } from './screens/welcome.screen';
     @if (state.screen() === 'welcome' || state.screen() === 'results') {
       <app-snow-overlay />
     }
-    <div class="app-shell" [class.app-shell--camera]="state.screen() === 'camera'">
+    <div class="app-shell" [class.app-shell--camera]="state.screen() === 'camera'"
+      [class.app-shell--team]="team && state.screen() === 'welcome'">
       @if (state.screen() === 'welcome' && updates.updateAvailable()) {
         <div class="app-update">
           <strong role="status">New version available</strong>
@@ -48,10 +51,12 @@ import { WelcomeScreen } from './screens/welcome.screen';
   `,
 })
 export class App {
+  readonly team = TEAM_PAGE;
   readonly state = inject(AppState);
   readonly updates = inject(AppUpdate);
 
   constructor() {
+    count('page_view');
     inject(AppNavigation);
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     let previous = this.state.screen();

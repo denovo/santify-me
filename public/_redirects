@@ -1,2 +1,4 @@
 / /index.html 200
+/team /team.html 200
+/team/ /team 301
 /privacy /privacy.html 301

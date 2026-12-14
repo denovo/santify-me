@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Santify Me · Conversion dashboard</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:#fff6e6; color:#262421; font:16px/1.45 system-ui,sans-serif; font-variant-numeric:tabular-nums }
+    main { max-width:1120px; margin:auto; padding:24px clamp(14px,4vw,40px) 48px }
+    header,.controls,.row { display:flex; align-items:center; flex-wrap:wrap; gap:12px }
+    header { justify-content:space-between; border-bottom:2px solid; padding-bottom:16px }
+    h1,h2,p { margin:0 }
+    h1 { font-size:clamp(1.55rem,4vw,2.5rem); line-height:1.12; letter-spacing:-.04em }
+    h2 { font-size:1.17rem; color:#164a35; margin-bottom:12px }
+    .controls { margin:22px 0 10px; align-items:end }
+    button,select { display:block; padding:8px 14px; min-height:44px; border:2px solid #262421; border-radius:10px; background:white; color:inherit; font:inherit; cursor:pointer }
+    button { background:#ad2023; color:white; font-weight:bold; box-shadow:2px 2px #262421 }
+    button:disabled { opacity:.7; cursor:wait }
+    :focus-visible { outline:3px solid #127461; outline-offset:3px }
+    label,small,.note { font-size:.88rem; color:#585346 }
+    [role=status] { min-height:1.5em; margin-bottom:16px }
+    .cards,.grid { display:grid; gap:16px; margin:16px 0; grid-template-columns:repeat(2,minmax(0,1fr)) }
+    article,section { background:#fffefa; border:2px solid; border-radius:15px; box-shadow:3px 3px #262421; padding:clamp(12px,2vw,20px) }
+    article strong { display:block; font-size:2rem; color:#164a35 }
+    article:nth-child(3) { background:#164a35; color:white; border-color:#262421 }
+    article:nth-child(3) strong,article:nth-child(3) small { color:#fff6e6 }
+    .row { justify-content:space-between; margin-top:9px; gap:4px }
+    .row meter { width:100%; height:14px; accent-color:#166243 }
+    .row span { overflow-wrap:anywhere }
+    .scroll { overflow:auto; max-height:380px }
+    table { border-collapse:collapse; width:100%; white-space:nowrap }
+    th,td { padding:10px; border-bottom:1px solid #ddd7c5; text-align:right }
+    th { background:#164a35; color:white; position:sticky; top:0 }
+    th:first-child,td:first-child { text-align:left }
+    footer { margin-top:24px }
+    @media(min-width:800px) { .cards { grid-template-columns:repeat(5,minmax(0,1fr)) } }
+    @media(max-width:620px) { .grid { grid-template-columns:1fr } .cards article:first-child { grid-column:1/-1 } }
+  </style>
+  <script defer src="/dashboard.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <img src="/wordmark.svg" alt="Santify Me!" width="128" height="73">
+      <h1>Conversion dashboard</h1>
+    </header>
+    <div class="controls">
+      <label>Period (UTC)
+        <select id="period">
+          <option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option>
+        </select>
+      </label>
+      <label>Landing page
+        <select id="source">
+          <option value="all">All pages</option><option value="home">Homepage</option><option value="team">Team</option><option value="">Earlier versions</option>
+        </select>
+      </label>
+      <button id="refresh">Refresh data</button>
+    </div>
+    <p role="status" id="status"></p>
+    <div id="report" hidden>
+      <p id="summary" class="note" role="status"></p>
+      <div id="cards" class="cards"></div>
+      <p class="note">Counts are actions, not unique people. Ratios can exceed 100% if someone creates or saves several photos. Page views and page labels are available only on the new release.</p>
+      <div class="grid">
+        <section><h2>How people start</h2><div id="starts"></div></section>
+        <section><h2>Sharing and invitations</h2><div id="sharing"></div></section>
+        <section><h2>Looks selected</h2><div id="looks"></div></section>
+        <section><h2>Where people get stuck</h2><div id="problems"></div></section>
+      </div>
+      <section>
+        <h2>Daily activity</h2>
+        <div class="scroll" tabindex="0" role="region" aria-label="Daily activity in UTC">
+          <table>
+            <thead><tr><th>Date</th><th>Views</th><th>Starts</th><th>Generated</th><th>Downloads</th><th>Photo shares</th></tr></thead>
+            <tbody id="days"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <footer class="note">Private · Cloudflare Analytics Engine · Sample-adjusted estimates. Today is incomplete. Downloads count clicks; photo shares count successful handoffs to the device. No photos or visitor IDs.</footer>
+  </main>
+</body>
+</html>

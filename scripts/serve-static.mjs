@@ -38,7 +38,11 @@ createServer((request, response) => {
   const url = new URL(request.url ?? '/', 'http://localhost');
   const pathname = decodeURIComponent(url.pathname);
   const relative = normalize(pathname).replace(/^(\.\.[/\\])+/, '').replace(/^\/+/, '');
-  const file = join(root, relative || 'index.html');
+  const file = join(root, pathname === '/team' ? 'team.html' : relative || 'index.html');
+  if (pathname === '/team/') {
+    response.writeHead(301, { Location: '/team' }).end();
+    return;
+  }
   if (pathname === '/privacy') {
     response.writeHead(301, { Location: '/privacy.html' }).end();
     return;

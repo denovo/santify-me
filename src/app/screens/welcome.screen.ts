@@ -1,6 +1,7 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { CHARACTERS } from '../core/accessory-catalog';
 import { count } from '../core/events';
+import { APP_URL, TEAM_PAGE } from '../core/app-config';
 import { AppState } from '../core/app-state.service';
 import { AppNavigation } from '../core/app-navigation.service';
 import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
@@ -8,6 +9,44 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
 @Component({
   selector: 'app-welcome',
   template: `
+    <input #fileInput hidden type="file" accept="image/*"
+      [attr.aria-label]="team ? 'Choose a team photograph' : 'Choose a photograph'"
+      [attr.aria-invalid]="uploadError() ? 'true' : null" aria-describedby="upload-status"
+      (change)="onFile($event)" />
+    @if (team) {
+      <main class="team">
+        <a class="team__brand" href="/" aria-label="Santify Me! home">
+          <img src="art/wordmark.svg" alt="Santify Me!" width="148" height="84" />
+        </a>
+        <h1 tabindex="-1">Give your team a little Christmas spirit.</h1>
+        <div class="team__photos">
+          <figure>
+            <img src="art/team-before.webp" width="451" height="271" alt="Three colleagues posing for a team photo" />
+            <figcaption>Before</figcaption>
+          </figure>
+          <figure>
+            <img src="art/team-after.webp" width="451" height="271" alt="The same colleagues wearing Santa hats and beards" />
+            <figcaption>After</figcaption>
+          </figure>
+        </div>
+        <div class="team__actions">
+          <p>Turn up to six teammates into Santas, elves or even Christmas puddings. Choose from eight festive looks.</p>
+          <button class="btn btn--primary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
+            Choose a team photo
+          </button>
+          <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
+          <button class="btn btn--secondary" type="button" (click)="start('group')">Live group selfie (2–3 people)</button>
+          <strong>Free. No sign-up. Photos stay on your device.</strong>
+        </div>
+        <section class="team__challenge" aria-labelledby="challenge-heading">
+          <h2 id="challenge-heading">The Christmas profile picture challenge</h2>
+          <p>Working remotely? Make a <a href="/">solo Christmas avatar</a>, set it as your Slack or Teams photo
+            and challenge three colleagues to join in.</p>
+          <button type="button" class="btn btn--secondary" (click)="copyChallenge()">Copy team challenge</button>
+          <p role="status">{{ challengeStatus() }}</p>
+        </section>
+      </main>
+    } @else {
     <main class="screen welcome">
       <img
         class="welcome__logo"
@@ -42,16 +81,6 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
             Take a selfie as {{ look.label }}
           </button>
         }
-        <input
-          #fileInput
-          hidden
-          type="file"
-          accept="image/*"
-          aria-label="Choose a photograph"
-          [attr.aria-invalid]="uploadError() ? 'true' : null"
-          aria-describedby="upload-status"
-          (change)="onFile($event)"
-        />
       </div>
       <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
 
@@ -84,9 +113,12 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       </div>
       <p class="tagline">Less corporate. More Christmas.</p>
     </main>
+    }
   `,
 })
 export class WelcomeScreen {
+  readonly team = TEAM_PAGE;
+  readonly challengeStatus = signal('');
   readonly looks = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(CHARACTERS.map(look => look.label));
   readonly state = inject(AppState);
   readonly uploadError = signal('');
@@ -94,6 +126,17 @@ export class WelcomeScreen {
   private readonly destroyRef = inject(DestroyRef);
   private readonly navigation = inject(AppNavigation);
   private uploadRequest = 0;
+
+  async copyChallenge(): Promise<void> {
+    const message = `Christmas profile picture challenge! Make a festive avatar, put it on Slack or Teams and nominate three teammates. ${APP_URL}`;
+    try {
+      await navigator.clipboard.writeText(message);
+      count('challenge_copied');
+      this.challengeStatus.set('Challenge copied. Paste it into your team chat.');
+    } catch {
+      this.challengeStatus.set(`Copy this message into your team chat: ${message}`);
+    }
+  }
 
   start(mode: 'solo' | 'group' | 'last-look' = 'solo'): void {
     count(mode === 'group' ? 'group_start' : 'selfie_start');

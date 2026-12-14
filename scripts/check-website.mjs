@@ -35,6 +35,9 @@ async function checkSite(origin) {
   const release = appData?.release;
   assert.match(release ?? '', /^[a-f0-9]{10}$/, `${origin}: invalid release in the service worker`);
   const prefix = `/release/${release}`;
+  const team = await (await get(`${origin}/team`, /^text\/html\b/)).text();
+  assert.ok(team.includes('rel="canonical" href="https://santify.me/team"'));
+  assert.ok(team.includes(`https://santify.me${prefix}/art/team-social.jpg`));
   assert.ok(html.includes(`property="og:image" content="https://santify.me${prefix}/og-image.png"`));
   assert.ok(html.includes(`${prefix}/art/wordmark.svg`), `${origin}: homepage and service worker disagree`);
   const main = Object.keys(hashTable).find((name) => /^\/main-.+\.js$/.test(name));
@@ -52,6 +55,9 @@ async function checkSite(origin) {
     [`${prefix}/art/example-tree.webp`, /^image\/webp\b/],
     [`${prefix}/art/example-pudding.webp`, /^image\/webp\b/],
     [`${prefix}/art/example-rudolph.webp`, /^image\/webp\b/],
+    [`${prefix}/art/team-before.webp`, /^image\/webp\b/],
+    [`${prefix}/art/team-after.webp`, /^image\/webp\b/],
+    [`${prefix}/art/team-social.jpg`, /^image\/jpeg\b/],
     [`${prefix}/art/santa-waving.svg`, /^image\/svg\+xml\b/],
   ].map(async ([urlPath, type]) => {
     const response = await get(`${origin}${urlPath}`, type);
