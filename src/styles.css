@@ -229,6 +229,7 @@ h1 {
 }
 
 .welcome__intro {
+  width: 100%;
   color: var(--pine);
   font-size: 0.92rem;
   text-align: center;
@@ -243,7 +244,8 @@ h1 {
 }
 
 .welcome__examples img {
-  width: min(28%, 96px);
+  width: min(23%, 96px);
+  min-width: 0;
   height: auto;
   aspect-ratio: 1;
   border: 2px solid var(--ink);
@@ -251,11 +253,15 @@ h1 {
   box-shadow: 2px 3px var(--ink);
 }
 
+.welcome__examples .welcome__family {
+  border-radius: 24%;
+}
+
 @media (max-height: 750px) {
   .welcome { gap: 8px; }
   .welcome .welcome__logo { width: 124px; }
   .welcome__examples { margin: 6px 0; }
-  .welcome__examples img { width: 52px; }
+  .welcome__examples img { width: min(23%, clamp(52px, 100svh - 520px, 84px)); }
   .welcome__intro { font-size: 0.84rem; }
   .welcome__actions .btn { min-height: 44px; padding: 8px; font-size: 1rem; }
   .welcome .welcome__actions { gap: 8px; }

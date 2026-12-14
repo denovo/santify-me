@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 72" width="144" height="72">
+  <defs>
+    <radialGradient id="berry" cx=".32" cy=".22" r=".8">
+      <stop stop-color="#ff975f"/><stop offset=".45" stop-color="#ef2b32"/><stop offset="1" stop-color="#a51129"/>
+    </radialGradient>
+  </defs>
+  <g id="leaf" stroke-linejoin="round">
+    <path d="M69 51Q49 35 34 48Q28 33 9 34Q18 21 4 8Q25 17 36 4Q43 23 56 17Q54 35 69 51Z" fill="#136244" stroke="#15382c" stroke-width="4"/>
+    <path d="M15 14Q30 19 35 10Q41 25 51 23L58 39Z" fill="#62ae60"/>
+    <path d="M26 21Q44 27 64 47" fill="none" stroke="#c0d578" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <use href="#leaf" transform="translate(144) scale(-1 1)"/>
+  <g fill="url(#berry)" stroke="#541928" stroke-width="3.5">
+    <circle cx="58" cy="46" r="13"/><circle cx="85" cy="43" r="14"/><circle cx="73" cy="56" r="13"/>
+  </g>
+  <g fill="#fff5d7"><circle cx="54" cy="41" r="3"/><circle cx="81" cy="38" r="3"/><circle cx="69" cy="51" r="3"/></g>
+</svg>

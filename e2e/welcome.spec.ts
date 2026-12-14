@@ -12,7 +12,7 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
   await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
   await expect(page.locator('.welcome__santa')).toBeVisible();
   await expect(page.locator('.welcome__intro')).toContainText('Free. No sign-up.');
-  await expect(page.locator('.welcome__examples img')).toHaveCount(3);
+  await expect(page.locator('.welcome__examples img')).toHaveCount(4);
   await expect.poll(() => page.locator('.welcome__examples img').evaluateAll(images =>
     images.every(image => (image as HTMLImageElement).naturalWidth === 192))).toBe(true);
   await expect(page.getByRole('button', { name: 'Classic Santa' })).toHaveCount(0);

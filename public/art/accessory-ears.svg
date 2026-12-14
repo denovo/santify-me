@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150" width="360" height="150" role="img" aria-hidden="true">
 
-<path d="M66 75 L48 108 L18 91 L14 52 L37 28 L64 51Z" fill="#F3E3C8" stroke="#252525" stroke-width="5" stroke-linejoin="round"/>
-<path d="M294 75 L312 108 L342 91 L346 52 L323 28 L296 51Z" fill="#F3E3C8" stroke="#252525" stroke-width="5" stroke-linejoin="round"/>
-<path d="M56 68 L38 88 L27 57 L43 43Z M304 68 L322 88 L333 57 L317 43Z" fill="#C62828" opacity=".65"/>
+<g id="ear">
+<path d="M83 103C44 112 12 84 6 25Q47 22 68 49L70 40Q91 62 83 103Z" fill="#b46535" stroke="#252525" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M77 98Q36 95 20 43Q64 46 77 98Z" fill="#ffc1a7" stroke="#252525" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 57Q53 61 61 78" fill="none" stroke="#d8796c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 33Q36 32 49 41" fill="none" stroke="#ffc985" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</g><use href="#ear" transform="translate(360) scale(-1 1)"/>
 </svg>

@@ -317,11 +317,18 @@ const accessories = {
 ${stroke('M24 45 Q52 22 80 45', 3, C.red, 'opacity="0.5"')}
 ${stroke('M160 45 Q188 22 216 45', 3, C.red, 'opacity="0.5"')}`),
   'accessory-antlers': () => svg(360, 250, `
-${stroke('M132 214 Q80 142 62 48', 18)}${stroke('M62 48 Q24 22 18 62', 13)}${stroke('M88 104 Q38 98 30 142', 12)}
-${stroke('M228 214 Q280 142 298 48', 18)}${stroke('M298 48 Q336 22 342 62', 13)}${stroke('M272 104 Q322 98 330 142', 12)}
-${stroke('M106 184 Q80 162 72 132', 8, C.creamDeep)}
-${stroke('M254 184 Q280 162 288 132', 8, C.creamDeep)}
-${circle(30, 142, 9, C.red, 3)}${circle(330, 142, 9, C.red, 3)}`),
+<defs>
+  <linearGradient id="caramel" x2="0" y2="1">
+    <stop stop-color="#ffce83"/><stop offset=".55" stop-color="#b86a37"/><stop offset="1" stop-color="#73371e"/>
+  </linearGradient>
+</defs>
+<g id="tine">
+${fill('M118 220Q111 186 86 167Q40 145 20 108C9 86 26 77 39 94Q55 114 75 123Q55 83 62 34C65 10 85 11 85 34Q84 61 94 84Q110 72 113 47C116 26 134 28 135 49Q135 87 104 111Q108 132 123 151Q140 143 142 119C144 101 162 100 163 123Q164 158 138 179L150 213Q135 232 118 220Z','url(#caramel)',6)}
+${stroke('M72 34Q67 85 90 128M28 101Q45 132 82 147M125 46Q125 63 116 77',5,'#ffe3ac')}
+${stroke('M105 168Q119 180 128 206',5,'#e9a354')}
+${fill('M108 201L142 188L149 206L114 219Z',C.red,4)}
+${circle(115,211,12,C.gold,4)}${stroke('M109 210L120 206',3,C.cream)}
+</g><use href="#tine" transform="translate(360) scale(-1 1)"/>`),
   'accessory-antlers-realistic': () => svg(600, 480, `
 <defs>
   <linearGradient id="antler-bone" x1="0" y1="1" x2=".72" y2="0">
@@ -354,10 +361,20 @@ ${circle(30, 142, 9, C.red, 3)}${circle(330, 142, 9, C.red, 3)}`),
   <path d="M126 174 Q77 147 50 103 M474 174 Q523 147 550 103" stroke="#e5cda8" stroke-width="5" opacity=".4"/>
 </g>`),
   'accessory-ears': () => svg(360, 150, `
-<path d="M66 75 L48 108 L18 91 L14 52 L37 28 L64 51Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
-<path d="M294 75 L312 108 L342 91 L346 52 L323 28 L296 51Z" fill="${C.creamDeep}" stroke="${C.ink}" stroke-width="5" stroke-linejoin="round"/>
-<path d="M56 68 L38 88 L27 57 L43 43Z M304 68 L322 88 L333 57 L317 43Z" fill="${C.red}" opacity=".65"/>`),
-  'accessory-nose': () => svg(100, 100, `${circle(50, 50, 38, C.red, 5)}${circle(38, 36, 8, C.snow, 0)}`),
+<g id="ear">
+${fill('M83 103C44 112 12 84 6 25Q47 22 68 49L70 40Q91 62 83 103Z','#b46535',6)}
+${fill('M77 98Q36 95 20 43Q64 46 77 98Z','#ffc1a7',3)}
+${stroke('M39 57Q53 61 61 78',5,'#d8796c')}
+${stroke('M18 33Q36 32 49 41',4,'#ffc985')}
+</g><use href="#ear" transform="translate(360) scale(-1 1)"/>`),
+  'accessory-nose': () => svg(100, 100, `
+<defs><radialGradient id="ruby" cx=".36" cy=".27" r=".72">
+  <stop stop-color="#ff9668"/><stop offset=".45" stop-color="#ff3434"/><stop offset=".8" stop-color="#d10a24"/><stop offset="1" stop-color="#8b0b2c"/>
+</radialGradient></defs>
+${el(50,50,43,39,'url(#ruby)',5)}
+${stroke('M23 40Q26 28 40 26',8,'#fff5d9')}
+${circle(51,25,3,'#fff5d9',0)}
+${stroke('M58 78Q72 76 78 65',4,'#ff7372')}`),
   'accessory-elf-hat': () => svg(360, 280, `
 ${halftone('elf-dots', C.gold, 0.25)}
 <path d="M41 216 L83 92 L176 28 L236 70 L267 125 L319 151 L298 194Z" fill="${C.pine}" stroke="${C.ink}" stroke-width="7" stroke-linejoin="round"/>

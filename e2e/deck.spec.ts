@@ -85,6 +85,31 @@ for (const [name, line] of looks) {
   });
 }
 
+for (const name of ['Oh Christmas Tree!', 'Christmas Pudding', 'Rudolph']) {
+  test(`${name} animates the photo preview only when motion is allowed`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByLabel('Choose a photograph').setInputFiles({
+      name: 'portrait.jpg', mimeType: 'image/jpeg', buffer: await portrait(),
+    });
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
+    const changes = () => page.locator('.photo-frame__overlay').evaluate(async (canvas: HTMLCanvasElement) => {
+      const ctx = canvas.getContext('2d')!;
+      const pixels = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      const before = pixels();
+      // Sample before the first glint or antler sway so only the new effect is visible.
+      const start = performance.now();
+      while (performance.now() - start < 215) await new Promise(requestAnimationFrame);
+      const after = pixels();
+      return before.some((value, i) => Math.abs(value - after[i]) > 8);
+    });
+    expect(await changes()).toBe(false);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect.poll(changes).toBe(true);
+  });
+}
+
 test('Snow Globe captures the last rendered snowfall and keeps it still with reduced motion', async ({ page }) => {
   await page.addInitScript(() => {
     const trace = { preview: 0, export: 0, capturedPreview: 0 };

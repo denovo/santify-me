@@ -90,6 +90,8 @@ export type RotationMode = 'face' | 'cheeks' | 'body' | 'none' | number;
 
 export interface AccessoryAnimation {
   snow?: boolean;
+  glow?: 'fairy-lights' | 'nose';
+  hollyAsset?: string;
   /** Sideways movement at the crown, as a fraction of the headwear width. */
   sway?: { distance: number; offsetMs: number };
   /** Position and radius as fractions of the artwork; offset staggers the pulse. */

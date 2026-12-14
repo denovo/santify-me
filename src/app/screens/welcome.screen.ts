@@ -21,9 +21,10 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       <div class="welcome__intro">
         <strong>Free. No sign-up. Your face stays on your device.</strong>
         <div class="welcome__examples">
-          <img src="art/example-rudolph.webp" alt="Rudolph with antlers and a red nose" width="192" height="192" />
-          <img src="art/example-santa.webp" alt="Classic Santa with a hat and beard" width="192" height="192" />
-          <img src="art/example-elf.webp" alt="Christmas Elf with a festive hat" width="192" height="192" />
+          <img src="art/example-rudolph.webp" alt="A child as Rudolph with antlers and a red nose" width="192" height="192" />
+          <img src="art/example-tree.webp" alt="A woman framed by a Christmas tree with fairy lights" width="192" height="192" />
+          <img src="art/example-pudding.webp" alt="A laughing woman in a Christmas pudding with holly" width="192" height="192" />
+          <img class="welcome__family" src="art/example-santa.webp" alt="A family of four in Santa hats and fluffy beards" width="192" height="192" />
         </div>
         8 looks · Photos with up to 6 faces
       </div>

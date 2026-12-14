@@ -49,7 +49,8 @@ async function checkSite(origin) {
     [`${prefix}/manifest.webmanifest`, /^application\/manifest\+json\b/],
     [`${prefix}/art/wordmark.svg`, /^image\/svg\+xml\b/],
     [`${prefix}/art/example-santa.webp`, /^image\/webp\b/],
-    [`${prefix}/art/example-elf.webp`, /^image\/webp\b/],
+    [`${prefix}/art/example-tree.webp`, /^image\/webp\b/],
+    [`${prefix}/art/example-pudding.webp`, /^image\/webp\b/],
     [`${prefix}/art/example-rudolph.webp`, /^image\/webp\b/],
     [`${prefix}/art/santa-waving.svg`, /^image\/svg\+xml\b/],
   ].map(async ([urlPath, type]) => {

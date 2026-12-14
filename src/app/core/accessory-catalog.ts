@@ -302,6 +302,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   {
     id: 'red-nose',
     asset: 'art/accessory-nose.svg',
+    animation: { glow: 'nose', glint: { x: 0.32, y: 0.32, radius: 0.15, offsetMs: 3600 } },
     anchor: 'noseTip',
     anchorRatio: { x: 0.5, y: 0.5 },
     scale: 0.3,
@@ -353,7 +354,7 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   ),
   frame('tree', 'tree-lights', {
     opening: treeOpening, avatarBounds: [0.07, 0.20, 0.93, 0.94], order: 20, toggle: 'lights',
-    animation: { glint: { x: 63 / 360, y: 127 / 360, radius: 0.023, offsetMs: 2400 } },
+    animation: { glow: 'fairy-lights', glint: { x: 63 / 360, y: 127 / 360, radius: 0.023, offsetMs: 2400 } },
   }),
   frame('tree', 'tree-tinsel', {
     opening: treeOpening, avatarBounds: [0.05, 0.26, 0.95, 0.97], order: 18, requiresToggle: 'tinsel',
@@ -382,7 +383,10 @@ export const ACCESSORIES: readonly AccessorySpec[] = [
   }),
   frame('pudding', 'pudding', {
     opening: puddingOpening, avatarBounds: [0.05, 0.01, 0.95, 0.95],
-    animation: { glint: { x: 168 / 360, y: 43 / 360, radius: 0.027, offsetMs: 4200 } },
+    animation: {
+      hollyAsset: 'art/deck-accessory-holly.svg',
+      glint: { x: 163 / 360, y: 42 / 360, radius: 0.027, offsetMs: 4200 },
+    },
   }),
 ];
 
@@ -401,5 +405,6 @@ export function activeAccessories(
 }
 
 export function assetsForCharacter(character: CharacterId): string[] {
-  return ACCESSORIES.filter((spec) => spec.characters.includes(character)).map((spec) => spec.asset);
+  return ACCESSORIES.filter((spec) => spec.characters.includes(character))
+    .flatMap(({ asset, animation }) => animation?.hollyAsset ? [asset, animation.hollyAsset] : [asset]);
 }

@@ -22,6 +22,7 @@ import type {
 export type ImageCache = Map<string, HTMLImageElement>;
 
 interface LitAccessory extends PlacedAccessory {
+  holly?: HTMLImageElement;
   lighting: SceneLighting;
   rasterize: boolean;
   editKey: string;
@@ -32,6 +33,7 @@ interface LitAccessory extends PlacedAccessory {
 
 export interface PreviewScene {
   items: readonly LitAccessory[];
+  animationTimeMs: number;
   transform: SceneTransform;
   viewport: Viewport;
   photoBounds?: { width: number; height: number };
@@ -125,6 +127,7 @@ export function placeSceneAccessories(
     placed.push({
       ...placeAccessory(pose, spec, image.naturalWidth, image.naturalHeight, opacity, bodyPose, animationTimeMs),
       lighting: pose,
+      holly: spec.animation?.hollyAsset ? images.get(spec.animation.hollyAsset) : undefined,
       rasterize: spec.requiresToggle === 'outfit',
       editKey: `${pose.trackId ?? 0}:${spec.id}`,
       trackId: pose.trackId ?? 0,
@@ -275,6 +278,44 @@ function drawGlobeSnow(ctx: CanvasRenderingContext2D, width: number, height: num
   ctx.stroke();
 }
 
+// Centres of the bulbs in deck-accessory-tree-lights.svg's 360-unit viewBox.
+const bulbs = [
+  [63, 127], [53, 187], [61, 254], [110, 314], [176, 327],
+  [247, 315], [301, 256], [308, 188], [296, 126],
+];
+const lightColours = ['#ffcb36', '#ff384b', '#45f5eb'];
+
+function glow(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, colour: string): void {
+  const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+  gradient.addColorStop(0, '#fffde5');
+  gradient.addColorStop(0.22, colour);
+  gradient.addColorStop(1, colour + '00');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+function drawGlow(ctx: CanvasRenderingContext2D, item: LitAccessory, timeMs: number): void {
+  ctx.save();
+  const opacity = ctx.globalAlpha;
+  if (item.animation?.glow === 'nose') {
+    ctx.globalAlpha = opacity * (0.38 + 0.28 * Math.sin(timeMs / 320));
+    glow(ctx, item.width / 2, item.height / 2, item.width * 0.82, '#ff392c');
+  } else {
+    ctx.scale(item.width / 360, item.height / 360);
+    bulbs.forEach(([x, y], index) => {
+      // A slow chase, keeping a little light in every bulb between peaks.
+      const pulse = (1 + Math.cos(timeMs / 295 - index * 2.1)) / 2;
+      ctx.globalAlpha = opacity * (0.26 + 0.74 * pulse);
+      glow(ctx, x, y, 17 + 12 * pulse, lightColours[index % 3]);
+      ctx.fillStyle = '#fffde6';
+      ctx.beginPath();
+      ctx.arc(x, y, 3 + 2 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+  ctx.restore();
+}
+
 function drawGlint(
   ctx: CanvasRenderingContext2D,
   glint: NonNullable<AccessoryAnimation['glint']>,
@@ -329,7 +370,8 @@ function drawAccessory(
   item: LitAccessory,
   image: HTMLImageElement,
   clip: { x: number; y: number; width: number; height: number },
-  animationTimeMs?: number,
+  animationTimeMs: number,
+  hitTest = false,
 ): void {
   ctx.save();
   ctx.globalAlpha = item.opacity;
@@ -351,8 +393,21 @@ function drawAccessory(
       item.rasterize ? outfitBitmap(image) : image,
       -item.pivotX, -item.pivotY, item.width, item.height,
     );
-    if (item.animation && animationTimeMs !== undefined) {
+    if (item.animation) {
       ctx.translate(-item.pivotX, -item.pivotY);
+      if (item.holly) {
+        // Pivot at the berries, keeping the sprig attached to the icing.
+        const phase = (animationTimeMs % 3400) / 1400;
+        ctx.save();
+        ctx.scale(item.width / 360, item.height / 360);
+        ctx.translate(180, 51);
+        if (phase < 1) ctx.rotate(0.23 * Math.sin(phase * Math.PI * 4) * Math.sin(phase * Math.PI));
+        ctx.drawImage(item.holly, -72, -50, 144, 72);
+        ctx.restore();
+      }
+    }
+    if (item.animation && !hitTest) {
+      if (item.animation.glow) drawGlow(ctx, item, animationTimeMs);
       if (item.animation.snow) {
         ctx.save();
         drawGlobeSnow(ctx, item.width, item.height, animationTimeMs);
@@ -398,7 +453,7 @@ export function hitDecoration(
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, 1, 1);
     ctx.translate(0.5 - x, 0.5 - y);
-    drawAccessory(ctx, { ...item, sheen: false }, image, { x, y, width: 1, height: 1 });
+    drawAccessory(ctx, { ...item, sheen: false }, image, { x, y, width: 1, height: 1 }, scene.animationTimeMs, true);
     if (ctx.getImageData(0, 0, 1, 1).data[3] > 32) return item;
   }
   return undefined;
@@ -450,7 +505,7 @@ export function drawScene(
     if (image) drawAccessory(ctx, item, image, clip, animationTimeMs);
   }
   ctx.restore();
-  return { items, transform, viewport };
+  return { items, transform, viewport, animationTimeMs };
 }
 
 type PhotoSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
