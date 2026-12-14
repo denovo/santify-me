@@ -18,6 +18,7 @@ type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
 const BODY_INPUT_MAX_EDGE = 512;
 const BODY_INFERENCE_INTERVAL_MS = 150;
 const GROUP_MISSED_DETECTIONS = 6;
+const MAX_GROUP_FACES = 6;
 let nextGroupTrackId = 1;
 
 // GPU inference on software WebGL (e.g. headless Chromium) blocks the UI
@@ -38,6 +39,7 @@ export class FaceTracker {
   private disposed = false;
   private landmarker: MediaPipeFaceLandmarker | null = null;
   private runningMode: 'IMAGE' | 'VIDEO' | null = null;
+  private liveGroup = false;
   private bodyLandmarker: MediaPipePoseLandmarker | null = null;
   private bodyLoad: Promise<void> | null = null;
   private bodyInput: CanvasRenderingContext2D | null = null;
@@ -85,7 +87,9 @@ export class FaceTracker {
 
   /** Loads MediaPipe on demand. Geometry only; no identity outputs are requested. */
   async load(mode: 'IMAGE' | 'VIDEO' = 'VIDEO', groupSelfie = false): Promise<void> {
-    if ((this.landmarker && this.runningMode === mode) || this.state.modelState() === 'loading') return;
+    const liveGroup = mode === 'VIDEO' && groupSelfie;
+    if ((this.landmarker && this.runningMode === mode && this.liveGroup === liveGroup) ||
+        this.state.modelState() === 'loading') return;
     this.landmarker?.close();
     this.landmarker = null;
     this.state.modelState.set('loading');
@@ -100,7 +104,7 @@ export class FaceTracker {
           delegate,
         } as const,
         runningMode: mode,
-        numFaces: mode === 'IMAGE' ? 6 : groupSelfie ? 3 : 1,
+        numFaces: mode === 'IMAGE' || liveGroup ? MAX_GROUP_FACES : 1,
         minFaceDetectionConfidence: 0.5,
         minFacePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -124,6 +128,7 @@ export class FaceTracker {
       }
       this.landmarker = landmarker;
       this.runningMode = mode;
+      this.liveGroup = liveGroup;
       this.state.modelState.set('ready');
     } catch (error) {
       if (this.disposed) return;
@@ -290,6 +295,7 @@ export class FaceTracker {
     this.lastGroupUpdate = 0;
     this.groupTracks.clear();
     this.lastInfer = 0;
+    this.intervalMs = 42;
     this.bodyPose = null;
     this.lastSeenAt = 0;
     this.lastPoseUpdate = 0;
@@ -314,7 +320,7 @@ export class FaceTracker {
     try {
       const result = this.landmarker.detectForVideo(source, timestamp);
       this.durationMs = performance.now() - started;
-      this.adaptCadence(this.durationMs);
+      if (!force) this.adaptCadence(this.durationMs);
       return this.facePoses(result, width, height);
     } catch (error) {
       console.error('Face inference failed', error);
@@ -352,6 +358,14 @@ export class FaceTracker {
   }
 
   private adaptCadence(duration: number): void {
+    if (this.liveGroup) {
+      // Inference runs synchronously. Budget ~40% of the main thread for it,
+      // leaving time to paint video, animate decorations and handle taps.
+      // Even a very slow pass must yield before another detection starts.
+      const target = Math.min(180, Math.max(50, duration * 2.5));
+      this.intervalMs = Math.max(duration + 24, target, this.intervalMs * 0.85);
+      return;
+    }
     if (duration > 28) this.intervalMs = Math.min(84, this.intervalMs + 6);
     else if (duration < 14) this.intervalMs = Math.max(38, this.intervalMs - 3);
   }

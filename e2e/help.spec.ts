@@ -35,7 +35,7 @@ test('contextual help is reachable from camera permission through saving at enla
   await page.setViewportSize({ width: 568, height: 320 });
   await expect(page.locator('#camera-status')).toContainText('Camera access is blocked');
   await page.getByText('Group selfie tips', { exact: true }).click();
-  await expect(page.getByText(/Fit two or three faces in the frame/)).toBeVisible();
+  await expect(page.getByText(/Fit up to six faces in the frame/)).toBeVisible();
   const picker = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Choose a photo instead' }).click();
   const buffer = await sharp({ create: { width: 240, height: 180, channels: 3, background: '#fff5e4' } })

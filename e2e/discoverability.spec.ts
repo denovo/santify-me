@@ -8,7 +8,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('free Christmas profile picture maker');
     await expect(page.getByRole('main')).toContainText('up to six faces');
-    await expect(page.getByRole('complementary')).toContainText('two or three people');
+    await expect(page.getByRole('complementary')).toContainText('two to six people');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://santify.me/',

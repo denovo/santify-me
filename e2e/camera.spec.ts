@@ -116,10 +116,34 @@ test('a group selfie tracks two and three people and saves the whole camera fram
   await checkRotatedSelfie(page, true);
 });
 
-async function checkRotatedSelfie(page: Page, group: boolean) {
+test('live team selfie decorates six faces in the downloaded JPEG', async ({ page }) => {
+  const fixture = await mockSelfieCamera(page, true);
+  await page.goto('/team');
+  await page.getByRole('button', { name: /Live group selfie/ }).click();
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(page.locator('#camera-status')).toContainText('6 faces in frame.');
+  await page.getByRole('button', { name: 'Mirror the preview' }).click();
+  await page.getByRole('checkbox', { name: '3s timer' }).uncheck();
+  await page.getByRole('button', { name: 'Take photo' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  const { data, info } = await sharp(await (await download).path()).raw().toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([690, 600]);
+  const original = await sharp(fixture).raw().toBuffer();
+  const changed = Array(6).fill(0);
+  for (let pixel = 0; pixel < info.width * info.height; pixel++) {
+    const offset = pixel * 3;
+    if (Math.abs(data[offset] - original[offset % original.length]) > 40) {
+      changed[Math.floor(offset / original.length) * 3 + Math.floor((pixel % info.width) / 230)]++;
+    }
+  }
+  for (const pixels of changed) expect(pixels).toBeGreaterThan(100);
+});
+
+async function mockSelfieCamera(page: Page, twoRows = false) {
   const fixture = readFileSync('e2e/fixtures/group-photo.jpg');
-  await page.addInitScript((jpeg) => {
-    let faces = 2;
+  await page.addInitScript(({ jpeg, twoRows }) => {
+    let faces = twoRows ? 6 : 2;
     document.addEventListener('show-third-face', () => { faces = 3; });
     document.addEventListener('hide-third-face', () => { faces = 2; });
     const getUserMedia = async () => {
@@ -128,13 +152,14 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
       await image.decode();
       const canvas = document.createElement('canvas');
       canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
+      canvas.height = image.naturalHeight * (twoRows ? 2 : 1);
       const ctx = canvas.getContext('2d')!;
       const stream = canvas.captureStream(20);
       const track = stream.getVideoTracks()[0];
       const draw = () => {
         if (track.readyState === 'ended') return;
         ctx.drawImage(image, 0, 0);
+        if (twoRows) ctx.drawImage(image, 0, image.naturalHeight);
         if (faces === 2) {
           ctx.fillStyle = '#eee';
           ctx.fillRect(460, 0, 230, canvas.height);
@@ -145,7 +170,12 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
       return stream;
     };
     Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia } });
-  }, `data:image/jpeg;base64,${fixture.toString('base64')}`);
+  }, { jpeg: `data:image/jpeg;base64,${fixture.toString('base64')}`, twoRows });
+  return fixture;
+}
+
+async function checkRotatedSelfie(page: Page, group: boolean) {
+  const fixture = await mockSelfieCamera(page);
 
   const landscape = [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 812, height: 375 }];
   await page.setViewportSize(landscape[0]);

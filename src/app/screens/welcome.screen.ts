@@ -35,7 +35,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
             Choose a team photo
           </button>
           <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
-          <button class="btn btn--secondary" type="button" (click)="start('group')">Live group selfie (2–3 people)</button>
+          <button class="btn btn--secondary" type="button" (click)="start('group')">Live group selfie (2–6 people)</button>
           <strong>Free. No sign-up. Photos stay on your device.</strong>
         </div>
         <section class="team__challenge" aria-labelledby="challenge-heading">
@@ -74,7 +74,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           Choose a photo
         </button>
         <button class="btn btn--secondary" type="button" (click)="start('group')">
-          Group selfie (2–3 people)
+          Group selfie (2–6 people)
         </button>
         @if (lastLook(); as look) {
           <button class="text-btn welcome__repeat" type="button" (click)="start('last-look')">
