@@ -400,6 +400,50 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.welcome__team {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 12px;
+  font-size: .9rem;
+}
+
+.welcome__team .text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+}
+
+@media (max-width: 360px) {
+  .welcome__team { gap: 4px; font-size: .8rem; }
+  .welcome__team .text-btn { padding-inline: 2px; }
+}
+
+.team-demo {
+  width: min(94vw, 440px);
+  max-height: 96dvh;
+  padding: 0 12px;
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  background: var(--cream);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+
+.team-demo::backdrop { background: rgb(0 0 0 / .7); }
+.team-demo header { display: flex; align-items: center; justify-content: space-between; }
+.team-demo video {
+  width: 100%;
+  height: min(73dvh, 730px);
+  display: block;
+  background: black;
+}
+.team-demo video[hidden] { display: none; }
+.team-demo .context-help { width: 100%; }
+.team-demo a { color: var(--pine); }
+
 .btn {
   position: relative;
   overflow: hidden;
@@ -1494,6 +1538,7 @@ app-look-options {
       'logo actions'
       'title actions'
       'intro actions'
+      'team team'
       'lede error'
       'privacy stage'
       'help stage'
@@ -1505,6 +1550,7 @@ app-look-options {
   .welcome h1 { grid-area: title; }
   .welcome__intro { grid-area: intro; }
   .welcome__actions { grid-area: actions; }
+  .welcome__team { grid-area: team; }
   .welcome .inline-error { grid-area: error; }
   .welcome .lede { grid-area: lede; }
   .welcome .privacy-note { grid-area: privacy; }

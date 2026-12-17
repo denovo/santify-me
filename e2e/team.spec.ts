@@ -1,5 +1,31 @@
 import { expect, test } from '@playwright/test';
 
+test('welcome and team offer the demo on demand with accessible offline instructions', async ({ page, context }) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (request.url().endsWith('.mp4')) requests.push(request.url());
+  });
+  await page.goto('/');
+  const demo = page.getByRole('button', { name: /Watch.*demo/ });
+  await expect(demo).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Santify your team' })).toBeInViewport();
+  expect(requests).toEqual([]);
+  await demo.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Team photo demo' });
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => requests.length).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(demo).toBeFocused();
+  await expect(page.locator('video')).toHaveJSProperty('paused', true);
+  await page.goto('/team');
+  await context.setOffline(true);
+  await demo.click();
+  await expect(dialog.getByText(/The video couldn’t play/)).toBeVisible();
+  await expect(dialog.getByText(/drag the new hat/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+});
+
 test('team page has its own crawlable preview and sitemap entry', async ({ request }) => {
   const team = await request.get('/team');
   expect(team.status()).toBe(200);

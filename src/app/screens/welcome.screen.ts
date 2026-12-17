@@ -37,6 +37,9 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
           <button class="btn btn--secondary" type="button" (click)="start('group')">Live group selfie (2–6 people)</button>
           <strong>Free. No sign-up. Photos stay on your device.</strong>
+          <button type="button" class="text-btn" aria-haspopup="dialog" (click)="watchDemo(demo, player)">
+            <span aria-hidden="true">▶</span> Watch the team photo demo (29s)
+          </button>
         </div>
         <section class="team__challenge" aria-labelledby="challenge-heading">
           <h2 id="challenge-heading">The Christmas profile picture challenge</h2>
@@ -84,6 +87,12 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       </div>
       <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
 
+      <div class="welcome__team">
+        <a class="text-btn" href="/team">Santify your team</a>
+        <button type="button" class="text-btn" aria-haspopup="dialog" (click)="watchDemo(demo, player)">
+          <span aria-hidden="true">▶</span> Watch demo (29s)
+        </button>
+      </div>
       <p class="lede">
         {{ looks }}
       </p>
@@ -114,6 +123,26 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       <p class="tagline">Less corporate. More Christmas.</p>
     </main>
     }
+    <dialog #demo class="team-demo" aria-labelledby="demo-title" (close)="player.pause()">
+      <header>
+        <strong id="demo-title">Team photo demo</strong>
+        <button class="text-btn" type="button" (click)="demo.close()">Close</button>
+      </header>
+      <video #player controls playsinline preload="none" aria-label="Editing a team photo and placing a hat by hand"
+        [hidden]="demoFailed()" (error)="demoFailed.set(true)"></video>
+      @if (demoFailed()) {
+        <p role="status">The video couldn’t play. Follow the steps below or <a href="/team-photo-demo.mp4" download>download the video</a>.</p>
+      }
+      <details class="context-help" [open]="demoFailed()">
+        <summary>Read the steps</summary>
+        <ol>
+          <li>Choose a photo with up to 12 people and pick Subtle Santa.</li>
+          <li>Open Decoration settings and turn off Moustache to keep just the hats.</li>
+          <li>Missed someone? Choose Add look manually and drag the new hat onto their head.</li>
+          <li>Adjust any other hats, then choose Review photo and Download photo.</li>
+        </ol>
+      </details>
+    </dialog>
   `,
 })
 export class WelcomeScreen {
@@ -126,6 +155,18 @@ export class WelcomeScreen {
   private readonly destroyRef = inject(DestroyRef);
   private readonly navigation = inject(AppNavigation);
   private uploadRequest = 0;
+
+  readonly demoFailed = signal(false);
+
+  watchDemo(dialog: HTMLDialogElement, player: HTMLVideoElement): void {
+    this.demoFailed.set(false);
+    dialog.showModal();
+    // Keep the video out of the initial page load and offline install.
+    if (!player.src || player.error) player.src = '/team-photo-demo.mp4';
+    void player.play().catch(() => {
+      if (player.error) this.demoFailed.set(true);
+    });
+  }
 
   async copyChallenge(): Promise<void> {
     const message = `Christmas profile picture challenge! Make a festive avatar, put it on Slack or Teams and nominate three teammates. ${APP_URL}`;

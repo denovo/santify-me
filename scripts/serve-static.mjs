@@ -27,6 +27,7 @@ const types = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
   '.webmanifest': 'application/manifest+json',
   '.wasm': 'application/wasm',
   '.task': 'application/octet-stream',
@@ -61,6 +62,7 @@ createServer((request, response) => {
   const revalidated = /\/[^/]+-[A-Za-z0-9_-]{8,}\.(?:js|css)$/.test(pathname);
   for (const [name, value] of headers) response.setHeader(name, value);
   response.setHeader('Content-Type', types[extname(file)] ?? 'application/octet-stream');
+  response.setHeader('Content-Length', statSync(file).size);
   response.setHeader(
     'Cache-Control',
     immutable
