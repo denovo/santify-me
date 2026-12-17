@@ -5,13 +5,13 @@ test('welcome screen establishes the brand and privacy promise', async ({ page }
 
   await expect(page).toHaveTitle(/Santify Me! — Free Christmas Profile Picture Maker/);
   await expect(
-    page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
+    page.getByRole('heading', { name: /Give your photos a little Christmas spirit/ }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Santify me!' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Take a selfie', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Choose a photo', exact: true })).toBeVisible();
-  await expect(page.getByText(/Even Santa doesn’t get a copy/)).toBeVisible();
+  await expect(page.getByText(/Free · Private · No sign-up/)).toBeVisible();
   await expect(page.locator('.welcome__santa')).toBeVisible();
-  await expect(page.locator('.welcome__intro')).toContainText('Free. No sign-up.');
+  await expect(page.locator('.welcome__actions .btn')).toHaveCount(2);
   await expect(page.locator('.welcome__examples img')).toHaveCount(4);
   await expect.poll(() => page.locator('.welcome__examples img').evaluateAll(images =>
     images.every(image => (image as HTMLImageElement).naturalWidth === 192))).toBe(true);
@@ -31,7 +31,7 @@ test('a returning visitor can open their last look directly from Welcome', async
     });
   });
   await page.goto('/');
-  const start = page.getByRole('button', { name: 'Santify me!' });
+  const start = page.getByRole('button', { name: 'Take a selfie', exact: true });
   await start.click();
   await page.getByRole('button', { name: 'Christmas Elf', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-camera-requests', '1');
@@ -68,19 +68,19 @@ for (const storage of ['invalid', 'unavailable'] as const) {
     }, storage);
     await page.goto('/');
     await expect(page.getByRole('button', { name: /Take a selfie as/ })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Santify me!' }).click();
+    await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
   });
 }
 
 test('character choice is remembered and carried into the camera', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   await page.getByText('Decoration settings', { exact: true }).click();
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Christmas Elf' })).toHaveAccessibleDescription(
     /Current choice/,
   );
@@ -92,7 +92,7 @@ test('snow is decorative and excluded from the camera flow', async ({ page }) =>
   await expect(snow).toBeVisible();
   await expect(snow).toHaveAttribute('aria-hidden', 'true');
 
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeVisible();
   await expect(snow).toHaveCount(0);
@@ -136,8 +136,8 @@ test('primary actions are reachable by keyboard', async ({ page }) => {
   await page.getByRole('button', { name: 'Choose a photo', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Choose a photograph')).not.toBeFocused();
-  await page.getByRole('button', { name: 'Santify me!' }).focus();
-  await expect(page.getByRole('button', { name: 'Santify me!' })).toBeFocused();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).focus();
+  await expect(page.getByRole('button', { name: 'Take a selfie', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Take photo' })).toHaveCount(0);

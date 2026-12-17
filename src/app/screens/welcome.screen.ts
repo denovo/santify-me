@@ -38,7 +38,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           <button class="btn btn--secondary" type="button" (click)="start('group')">Live group selfie (2–6 people)</button>
           <strong>Free. No sign-up. Photos stay on your device.</strong>
           <button type="button" class="text-btn" aria-haspopup="dialog" (click)="watchDemo(demo, player)">
-            <span aria-hidden="true">▶</span> Watch the team photo demo (29s)
+            <span aria-hidden="true">▶</span> See how to decorate a team photo (29s)
           </button>
         </div>
         <section class="team__challenge" aria-labelledby="challenge-heading">
@@ -49,6 +49,26 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           <p role="status">{{ challengeStatus() }}</p>
         </section>
       </main>
+      <dialog #demo class="team-demo" aria-labelledby="demo-title" (close)="player.pause()">
+        <header>
+          <strong id="demo-title">Team photo demo</strong>
+          <button class="text-btn" type="button" (click)="demo.close()">Close</button>
+        </header>
+        <video #player controls playsinline preload="none" aria-label="Editing a team photo and placing a hat by hand"
+          [hidden]="demoFailed()" (error)="demoFailed.set(true)"></video>
+        @if (demoFailed()) {
+          <p role="status">The video couldn’t play. Follow the steps below or <a href="/team-photo-demo.mp4" download>download the video</a>.</p>
+        }
+        <details class="context-help" [open]="demoFailed()">
+          <summary>Read the steps</summary>
+          <ol>
+            <li>Choose a photo with up to 12 people and pick Subtle Santa.</li>
+            <li>Open Decoration settings and turn off Moustache to keep just the hats.</li>
+            <li>Missed someone? Choose Add look manually and drag the new hat onto their head.</li>
+            <li>Adjust any other hats, then choose Review photo and Download photo.</li>
+          </ol>
+        </details>
+      </dialog>
     } @else {
     <main class="screen welcome">
       <img
@@ -59,24 +79,34 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
         height="208"
       />
 
-      <h1 tabindex="-1">Give your profile picture a little Christmas spirit.</h1>
+      <h1 tabindex="-1">Give your photos a little Christmas spirit.</h1>
       <div class="welcome__intro">
-        <strong>Free. No sign-up. Your face stays on your device.</strong>
         <div class="welcome__examples">
           <img src="art/example-rudolph.webp" alt="A child as Rudolph with antlers and a red nose" width="192" height="192" />
           <img src="art/example-tree.webp" alt="A woman framed by a Christmas tree with fairy lights" width="192" height="192" />
           <img src="art/example-pudding.webp" alt="A laughing woman in a Christmas pudding with holly" width="192" height="192" />
           <img class="welcome__family" src="art/example-santa.webp" alt="A family of four in Santa hats and fluffy beards" width="192" height="192" />
         </div>
-        8 looks · Photos with up to 12 faces
+        <strong>Free · Private · No sign-up</strong>
       </div>
 
       <div class="welcome__actions">
-        <button class="btn btn--primary" type="button" aria-description="Take a live selfie" (click)="start()">Santify me!</button>
+        <button class="btn btn--primary" type="button" (click)="start()">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/>
+            <circle cx="12" cy="13" r="4"/>
+          </svg>
+          Take a selfie
+        </button>
         <button class="btn btn--secondary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
+          <svg class="action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="2"/>
+            <path d="m3 18 5-5 4 4 5-7 4 5"/>
+          </svg>
           Choose a photo
         </button>
-        <button class="btn btn--secondary" type="button" (click)="start('group')">
+        <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
+        <button class="text-btn" type="button" (click)="start('group')">
           Group selfie (2–6 people)
         </button>
         @if (lastLook(); as look) {
@@ -85,27 +115,17 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           </button>
         }
       </div>
-      <p id="upload-status" class="inline-error" role="status">{{ uploadError() }}</p>
-
       <div class="welcome__team">
-        <a class="text-btn" href="/team">Santify your team</a>
-        <button type="button" class="text-btn" aria-haspopup="dialog" (click)="watchDemo(demo, player)">
-          <span aria-hidden="true">▶</span> Watch demo (29s)
-        </button>
+        <a class="text-btn" href="/team">Santify your team <span aria-hidden="true">→</span></a>
+        <span>8 festive looks · Up to 12 faces</span>
       </div>
-      <p class="lede">
-        {{ looks }}
-      </p>
-      <p class="privacy-note">
-        <span class="privacy-note__star" aria-hidden="true">✦</span>
-        Your photos stay private. Even Santa doesn’t get a copy.
-      </p>
       <details class="context-help welcome__help">
-        <summary>Why does Santify Me need camera access?</summary>
-        <p>
-          Allow camera access when prompted to see decorations on the live preview before you take a selfie.
-          You can also use <strong>Choose a photo</strong> without allowing camera access.
-        </p>
+        <summary>How it works</summary>
+        <ol>
+          <li>Take a selfie or choose a photo from your device.</li>
+          <li>Pick a festive look. Drag decorations to move them or use Decoration settings to adjust the fit.</li>
+          <li>Review your photo, then download or share it.</li>
+        </ol>
       </details>
 
       <div class="welcome__stage">
@@ -123,32 +143,11 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
       <p class="tagline">Less corporate. More Christmas.</p>
     </main>
     }
-    <dialog #demo class="team-demo" aria-labelledby="demo-title" (close)="player.pause()">
-      <header>
-        <strong id="demo-title">Team photo demo</strong>
-        <button class="text-btn" type="button" (click)="demo.close()">Close</button>
-      </header>
-      <video #player controls playsinline preload="none" aria-label="Editing a team photo and placing a hat by hand"
-        [hidden]="demoFailed()" (error)="demoFailed.set(true)"></video>
-      @if (demoFailed()) {
-        <p role="status">The video couldn’t play. Follow the steps below or <a href="/team-photo-demo.mp4" download>download the video</a>.</p>
-      }
-      <details class="context-help" [open]="demoFailed()">
-        <summary>Read the steps</summary>
-        <ol>
-          <li>Choose a photo with up to 12 people and pick Subtle Santa.</li>
-          <li>Open Decoration settings and turn off Moustache to keep just the hats.</li>
-          <li>Missed someone? Choose Add look manually and drag the new hat onto their head.</li>
-          <li>Adjust any other hats, then choose Review photo and Download photo.</li>
-        </ol>
-      </details>
-    </dialog>
   `,
 })
 export class WelcomeScreen {
   readonly team = TEAM_PAGE;
   readonly challengeStatus = signal('');
-  readonly looks = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(CHARACTERS.map(look => look.label));
   readonly state = inject(AppState);
   readonly uploadError = signal('');
   readonly lastLook = computed(() => CHARACTERS.find(({ id }) => id === this.state.lastChosenCharacter()));

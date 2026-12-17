@@ -205,11 +205,6 @@ h1 {
   text-align: center;
 }
 
-.privacy-note__star {
-  color: var(--gold);
-  -webkit-text-stroke: 1px var(--ink);
-}
-
 .tagline {
   margin: 0;
   font-size: 0.78rem;
@@ -400,25 +395,33 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.welcome__team {
+.welcome__actions .btn {
   display: flex;
-  flex-wrap: wrap;
+  gap: 10px;
   justify-content: center;
   align-items: center;
-  gap: 0 12px;
+}
+
+.welcome__team {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  border-top: 1px solid var(--pine);
+  text-align: center;
+  color: var(--ink-soft);
   font-size: .9rem;
 }
 
 .welcome__team .text-btn {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
+  font-size: 1.05rem;
   padding: 4px;
 }
 
-@media (max-width: 360px) {
-  .welcome__team { gap: 4px; font-size: .8rem; }
-  .welcome__team .text-btn { padding-inline: 2px; }
+.welcome__help summary {
+  text-align: center;
 }
 
 .team-demo {
@@ -675,6 +678,28 @@ h1 {
   text-align: center;
 }
 
+.camera__resize { display: none; }
+
+@media (any-pointer: fine) {
+  .camera__touch-tip { display: none; }
+  .camera__resize {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    color: var(--pine);
+    font-size: .88rem;
+  }
+  .camera__resize strong { text-transform: capitalize; }
+  .camera__resize .chip {
+    flex: 0 0 44px;
+    justify-content: center;
+    padding: 0;
+    font-size: 1.3rem;
+  }
+}
+
 .camera__adjustment {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -812,11 +837,7 @@ h1 {
 .photo-frame__overlay--editable {
   pointer-events: auto;
   touch-action: none;
-  cursor: grab;
-}
-
-.photo-frame__overlay--editable:active {
-  cursor: grabbing;
+  user-select: none;
 }
 
 .photo-frame__overlay--full {
@@ -873,6 +894,7 @@ h1 {
 }
 
 .photo-frame__badge {
+  pointer-events: none;
   position: absolute;
   top: 16px;
   left: 16px;
@@ -1538,9 +1560,7 @@ app-look-options {
       'logo actions'
       'title actions'
       'intro actions'
-      'team team'
-      'lede error'
-      'privacy stage'
+      'team stage'
       'help stage'
       'tagline stage';
     justify-items: center;
@@ -1551,9 +1571,6 @@ app-look-options {
   .welcome__intro { grid-area: intro; }
   .welcome__actions { grid-area: actions; }
   .welcome__team { grid-area: team; }
-  .welcome .inline-error { grid-area: error; }
-  .welcome .lede { grid-area: lede; }
-  .welcome .privacy-note { grid-area: privacy; }
   .welcome__help { grid-area: help; }
   .welcome__stage { grid-area: stage; height: auto; }
   .welcome__santa { width: min(100%, 100px); }

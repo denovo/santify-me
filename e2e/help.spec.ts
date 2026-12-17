@@ -24,13 +24,13 @@ test('contextual help is reachable from camera permission through saving at enla
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
-  const cameraHelp = page.getByText('Why does Santify Me need camera access?', { exact: true });
+  const cameraHelp = page.getByText('How it works', { exact: true });
   await cameraHelp.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByText(/without allowing camera access/)).toBeVisible();
-  await expect(page.getByText(/Your face stays on your device/)).toBeVisible();
+  await expect(page.getByText(/Take a selfie or choose a photo/)).toBeVisible();
 
   await page.getByRole('button', { name: /Group selfie/ }).click();
+  await expect(page.getByText(/allow camera access for your group selfie/)).toBeVisible();
   await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
   await page.setViewportSize({ width: 568, height: 320 });
   await expect(page.locator('#camera-status')).toContainText('Camera access is blocked');

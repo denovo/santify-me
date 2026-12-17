@@ -52,7 +52,7 @@ test('welcome screen works offline after the service worker is installed', async
   });
   // Launch once online from the installed app's start URL under SW control.
   await page.goto('/index.html');
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeVisible();
   // On HTTPS Angular defers prefetch until idle. Wait for both the shell and
   // its illustrated assets before simulating an installed app going offline.
   const prefetchGroups = await page.evaluate(async () => {
@@ -80,18 +80,18 @@ test('welcome screen works offline after the service worker is installed', async
   await page.setViewportSize({ width: 568, height: 320 });
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: /Give your profile picture a little Christmas spirit/ }),
+    page.getByRole('heading', { name: /Give your photos a little Christmas spirit/ }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Choose your character' })).toBeFocused();
   await page.goBack();
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeFocused();
 });
 
 test('layout fits portrait and landscape viewports', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   const classic = page.getByRole('button', { name: 'Classic Santa' });
   const portrait = await classic.locator('img').boundingBox();
   expect(portrait?.width).toBeGreaterThanOrEqual(88);

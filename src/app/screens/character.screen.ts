@@ -19,9 +19,9 @@ import { LookOptions } from '../ui/look-options';
       <h1 tabindex="-1">Choose your character</h1>
       <p class="lede">
         @if (state.groupSelfie()) {
-          Pick one look for everyone in your group selfie.
+          Pick a look for everyone, then allow camera access for your group selfie.
         } @else {
-          {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look to open your camera.' }}
+          {{ state.photo() ? 'Pick a look for your photo.' : 'Pick a look, then allow camera access to preview it.' }}
         }
       </p>
       <app-look-options (chosen)="choose($event)" />

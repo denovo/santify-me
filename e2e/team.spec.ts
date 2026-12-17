@@ -1,14 +1,17 @@
 import { expect, test } from '@playwright/test';
 
-test('welcome and team offer the demo on demand with accessible offline instructions', async ({ page, context }) => {
+test('the demo is exclusive to the team page and has offline instructions', async ({ page, context }) => {
   const requests: string[] = [];
   page.on('request', request => {
     if (request.url().endsWith('.mp4')) requests.push(request.url());
   });
   await page.goto('/');
-  const demo = page.getByRole('button', { name: /Watch.*demo/ });
-  await expect(demo).toBeInViewport();
-  await expect(page.getByRole('link', { name: 'Santify your team' })).toBeInViewport();
+  await expect(page.locator('video')).toHaveCount(0);
+  const team = page.getByRole('link', { name: 'Santify your team' });
+  await expect(team).toBeInViewport();
+  await team.click();
+  const demo = page.getByRole('button', { name: /See how to decorate a team photo/ });
+  await expect(demo).toBeVisible();
   expect(requests).toEqual([]);
   await demo.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Team photo demo' });

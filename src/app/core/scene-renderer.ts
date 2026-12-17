@@ -423,11 +423,12 @@ function drawAccessory(
 
 let hitContext: CanvasRenderingContext2D | null = null;
 
-/** Find the frontmost painted decoration at a canvas pixel, excluding transparent artwork. */
+/** Prefer an exact hit, then the nearest painted edge within four display pixels. */
 export function hitDecoration(
   scene: PreviewScene,
   point: Point,
   images: ImageCache,
+  displayScale: number,
 ): LitAccessory | undefined {
   const { items, viewport, transform } = scene;
   const { scale, offsetX, offsetY } = transform;
@@ -438,25 +439,41 @@ export function hitDecoration(
   }
   if (!hitContext) {
     const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
+    canvas.width = canvas.height = 9;
     hitContext = canvas.getContext('2d', { willReadFrequently: true });
   }
   const ctx = hitContext;
   if (!ctx) return undefined;
+  const pixelsPerUnit = scale * displayScale;
+  const padding = 4.5 / pixelsPerUnit;
+  let nearest: LitAccessory | undefined;
+  let bestDistance = 17;
   for (let index = items.length - 1; index >= 0; index--) {
     const item = items[index];
     const image = images.get(item.asset);
     if (!image || item.opacity <= 0) continue;
     const local = rotateOffset({ x: x - item.x - item.pivotX, y: y - item.y - item.pivotY }, -item.rotation);
-    if (local.x < -item.pivotX || local.x > item.width - item.pivotX ||
-        local.y < -item.pivotY || local.y > item.height - item.pivotY) continue;
+    if (local.x < -item.pivotX - padding || local.x > item.width - item.pivotX + padding ||
+        local.y < -item.pivotY - padding || local.y > item.height - item.pivotY + padding) continue;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.translate(0.5 - x, 0.5 - y);
-    drawAccessory(ctx, { ...item, sheen: false }, image, { x, y, width: 1, height: 1 }, scene.animationTimeMs, true);
-    if (ctx.getImageData(0, 0, 1, 1).data[3] > 32) return item;
+    ctx.clearRect(0, 0, 9, 9);
+    ctx.translate(4.5, 4.5);
+    ctx.scale(pixelsPerUnit, pixelsPerUnit);
+    ctx.translate(-x, -y);
+    const clip = { x: x - padding, y: y - padding, width: padding * 2, height: padding * 2 };
+    drawAccessory(ctx, { ...item, sheen: false }, image, clip, scene.animationTimeMs, true);
+    const pixels = ctx.getImageData(0, 0, 9, 9).data;
+    for (let i = 0; i < 81; i++) {
+      if (pixels[i * 4 + 3] <= 32) continue;
+      const distance = (i % 9 - 4) ** 2 + (Math.floor(i / 9) - 4) ** 2;
+      if (distance === 0) return item;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        nearest = item;
+      }
+    }
   }
-  return undefined;
+  return nearest;
 }
 
 /**

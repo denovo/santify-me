@@ -4,7 +4,7 @@ import sharp from 'sharp';
 
 test('camera controls and toggles work with the chosen character', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await expect(page.locator('video')).toHaveCount(0);
   await page.getByRole('button', { name: 'Rudolph' }).click();
 
@@ -88,7 +88,7 @@ test('the Elf outfit keeps drawing from one bitmap as the subject steps back', a
   }, `data:image/jpeg;base64,${portrait.toString('base64')}`);
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
   await expect(page.locator('.camera__status')).toContainText('Looking tree-mendous');
   await page.getByText('Decoration settings', { exact: true }).click();
@@ -180,7 +180,7 @@ async function checkRotatedSelfie(page: Page, group: boolean) {
   const landscape = [{ width: 568, height: 320 }, { width: 640, height: 360 }, { width: 812, height: 375 }];
   await page.setViewportSize(landscape[0]);
   await page.goto('/');
-  await page.getByRole('button', { name: group ? /Group selfie/ : 'Santify me!' }).click();
+  await page.getByRole('button', { name: group ? /Group selfie/ : /^Take a selfie$/ }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const status = page.locator('.camera__status');
   const shutter = page.getByRole('button', { name: 'Take photo' });
@@ -294,7 +294,7 @@ test('camera permission denial can be recovered with a photo and the same look',
 
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Rudolph' }).click();
   const status = page.locator('#camera-status');
   await expect(status).toHaveText('Waiting for camera permission…');
@@ -348,7 +348,7 @@ test('a failed camera switch can fall back to still-photo tracking', async ({ pa
       : Promise.reject(new DOMException('denied', 'NotAllowedError'));
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await expect(page.getByRole('button', { name: 'Take photo' })).toBeEnabled();
   await page.getByRole('button', { name: 'Switch camera' }).click();
@@ -376,12 +376,12 @@ test('leaving the camera stops a stream that finishes opening later', async ({ p
       });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const body = page.locator('body');
   await expect(body).toHaveAttribute('data-camera-requested', 'true');
   await page.getByRole('button', { name: 'Home', exact: true }).click();
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeFocused();
   await page.evaluate(() => document.dispatchEvent(new Event('finish-camera-request')));
   await expect.poll(() => body.evaluate((element) => {
     document.dispatchEvent(new Event('check-camera-track'));
@@ -406,7 +406,7 @@ test('browser Back during countdown clears it and the camera stops on results', 
     });
   });
   await page.goto('/');
-  const start = page.getByRole('button', { name: 'Santify me!' });
+  const start = page.getByRole('button', { name: 'Take a selfie', exact: true });
   const classic = page.getByRole('button', { name: 'Classic Santa' });
   const shutter = page.getByRole('button', { name: 'Take photo' });
   await start.click();
@@ -432,7 +432,7 @@ test('browser Back during countdown clears it and the camera stops on results', 
 
 test('switch camera and countdown controls are present and operable', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   await page.getByRole('button', { name: 'Switch camera' }).click();
   await expect(page.locator('.camera__status')).toBeVisible();
@@ -443,7 +443,7 @@ test('switch camera and countdown controls are present and operable', async ({ p
 
 test('a live countdown can be cancelled and then restarted', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Classic Santa' }).click();
   const shutter = page.getByRole('button', { name: 'Take photo' });
   const cancel = page.getByRole('button', { name: 'Cancel countdown' });

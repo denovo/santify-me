@@ -52,7 +52,7 @@ test('browser Back closes the picker and follows the upload flow before leaving 
   await expect(page.getByText('Pick a look for your photo.')).toBeVisible();
   await expect(page.locator('body')).not.toHaveAttribute('data-camera-requested');
   await page.goBack();
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeFocused();
   await page.goBack();
   await expect(page).toHaveURL(previousSite);
   await expect(page.getByRole('heading', { name: 'Previous site' })).toBeVisible();
@@ -67,11 +67,11 @@ test('reload and Forward from a stale session show Welcome rather than a missing
   await page.goBack();
   await expect(page.getByRole('button', { name: 'Review photo' })).toBeVisible();
   await page.reload();
-  const welcome = page.getByRole('heading', { name: /Give your profile picture/ });
+  const welcome = page.getByRole('heading', { name: /Give your photos/ });
   await expect(welcome).toBeVisible();
   await page.goForward();
   await expect(welcome).toBeVisible();
   await expect(page.getByRole('button', { name: 'Download photo' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Santify me!' }).click();
-  await expect(page.getByText('Pick a look to open your camera.')).toBeVisible();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
+  await expect(page.getByText(/allow camera access to preview it/)).toBeVisible();
 });

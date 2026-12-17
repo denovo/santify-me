@@ -184,7 +184,7 @@ test('the wreath disappears when tracking is lost and returns when the face come
   }, `data:image/jpeg;base64,${(await portrait()).toString('base64')}`);
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await page.getByRole('button', { name: 'Wreath Yourself' }).click();
   const status = page.locator('.camera__status');
   const hasFoliage = () => page.locator('.photo-frame__overlay').evaluate((canvas: HTMLCanvasElement) => {

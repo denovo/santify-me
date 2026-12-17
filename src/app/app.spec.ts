@@ -29,9 +29,9 @@ describe('Santify Me shell', () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.querySelector('h1')?.textContent).toContain('Give your profile picture');
-    expect(element.querySelector('.btn--primary')?.textContent).toContain('Santify me!');
-    expect(element.textContent).toContain('Even Santa doesn’t get a copy');
+    expect(element.querySelector('h1')?.textContent).toContain('Give your photos');
+    expect(element.querySelector('.btn--primary')?.textContent).toContain('Take a selfie');
+    expect(element.textContent).toContain('Free · Private · No sign-up');
   });
 
   it('switches screens through shared state', async () => {

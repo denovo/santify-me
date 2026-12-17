@@ -67,12 +67,17 @@ test('dragging one decoration edits only that face, matches the export, and can 
   await expect(page.getByRole('status').filter({ hasText: '3 faces found' })).toBeVisible();
   const preview = page.locator('.photo-frame__overlay');
   const reset = page.locator('.camera__header').getByRole('button', { name: 'Reset edits' });
-  await expect(page.getByText('Drag to move. Pinch to resize.')).toBeVisible();
+  if (hasTouch) {
+    await expect(page.getByText('Drag to move. Pinch to resize.')).toBeVisible();
+  } else {
+    await expect(page.getByText(/Use − .* to resize/)).toBeVisible();
+  }
   const before = await hats(preview);
   expect(before.left).toBeGreaterThan(200);
   await expect(reset).toBeHidden();
 
   await page.mouse.move(before.x, before.y);
+  await expect(preview).toHaveCSS('cursor', 'grab');
   await page.mouse.down();
   await page.mouse.move(before.x, before.y + 15, { steps: 4 });
   await page.mouse.up();
@@ -107,6 +112,17 @@ test('dragging one decoration edits only that face, matches the export, and can 
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(async () => (await hats(preview)).left).toBeGreaterThan(dragged.left * 1.15);
     expect(await page.evaluate(() => visualViewport!.scale)).toBe(1);
+  } else {
+    const dragged = await hats(preview);
+    await page.getByRole('button', { name: 'Enlarge selection' }).click();
+    await expect.poll(async () => (await hats(preview)).left).toBeGreaterThan(dragged.left * 1.12);
+    expect((await hats(preview)).right).toBe(before.right);
+    await page.getByRole('button', { name: 'Shrink selection' }).click();
+    await expect.poll(async () => (await hats(preview)).left).toBeCloseTo(dragged.left, 0);
+    await preview.dispatchEvent('wheel', {
+      clientX: dragged.x, clientY: dragged.y, deltaY: -10, ctrlKey: true, cancelable: true,
+    });
+    await expect.poll(async () => (await hats(preview)).left).toBeGreaterThan(dragged.left * 1.12);
   }
 
   const edited = await hats(preview);

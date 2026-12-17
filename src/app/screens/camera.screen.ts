@@ -125,6 +125,7 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               aria-hidden="true"
               (pointerdown)="startDecorationEdit($event)"
               (pointermove)="moveDecoration($event)"
+              (wheel)="pinchDecoration($event)"
               (pointerup)="finishDecorationEdit($event)"
               (pointercancel)="finishDecorationEdit($event)"
               (lostpointercapture)="finishDecorationEdit($event)"
@@ -155,7 +156,19 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             }
           </div>
         </div>
-        <p class="camera__edit-tip">{{ moveTogether() ? 'Drag the whole look. Pinch to resize.' : 'Drag to move. Pinch to resize.' }}</p>
+        @if (decorationOptions().length) {
+          <p class="camera__edit-tip camera__touch-tip">{{ moveTogether() ? 'Drag the whole look. Pinch to resize.' : 'Drag to move. Pinch to resize.' }}</p>
+          <div class="camera__resize" role="group" aria-label="Resize selected decoration">
+            <div>
+              <strong>{{ selectionLabel() }}</strong>
+              <p class="camera__edit-tip">Drag a decoration to move it. Use − / + to resize.</p>
+            </div>
+            <button class="chip" type="button" aria-label="Shrink selection" [disabled]="state.capturing()"
+              (click)="nudgeDecoration(0, 0, 1 / 1.1)">−</button>
+            <button class="chip" type="button" aria-label="Enlarge selection" [disabled]="state.capturing()"
+              (click)="nudgeDecoration(0, 0, 1.1)">+</button>
+          </div>
+        }
       </section>
       <div class="camera__sidebar">
         <div class="camera__feedback">
@@ -396,6 +409,11 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly selectedDecoration = computed(() => {
     const options = this.decorationOptions();
     return options.find(({ key }) => key === this.selectedKey())?.key ?? options[0]?.key ?? '';
+  });
+  readonly selectionLabel = computed(() => {
+    const key = this.selectedDecoration();
+    if (this.editTogether(key)) return `Manual look ${-Number(key.split(':')[0])}`;
+    return this.decorationOptions().find(option => option.key === key)?.label;
   });
   private readonly loadingLook = signal(false);
   readonly maxFaces = MAX_PHOTO_FACES;
@@ -655,16 +673,35 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     } : look));
   }
 
+  private decorationAt(event: MouseEvent) {
+    const scene = this.previewScene;
+    if (!scene) return;
+    const { point, displayScale } = canvasPoint(event.currentTarget as HTMLCanvasElement,
+      { x: event.clientX, y: event.clientY });
+    const item = hitDecoration(scene, point, this.images, displayScale);
+    if (item) return { item, displayScale, scene };
+    return;
+  }
+
+  pinchDecoration(event: WheelEvent): void {
+    // Chromium reports trackpad pinch as Ctrl+wheel. Leave page scrolling alone.
+    if (!event.ctrlKey || this.state.capturing() || !event.cancelable) return;
+    const hit = this.decorationAt(event);
+    if (!hit) return;
+    event.preventDefault();
+    this.selectedKey.set(hit.item.editKey);
+    this.nudgeDecoration(0, 0, Math.exp(-event.deltaY * .01));
+  }
+
   startDecorationEdit(event: PointerEvent): void {
     if (event.button !== 0 || this.state.capturing()) return;
     const canvas = event.currentTarget as HTMLCanvasElement;
     const client = { x: event.clientX, y: event.clientY };
-    const scene = this.previewScene;
-    if (!scene) return;
     if (!this.decorationGesture) {
-      const { point, displayScale } = canvasPoint(canvas, client);
-      const item = hitDecoration(scene, point, this.images);
-      if (!item) return;
+      const hit = this.decorationAt(event);
+      if (!hit) return;
+      const { item, displayScale, scene } = hit;
+      canvas.style.cursor = 'grabbing';
       this.selectedKey.set(item.editKey);
       this.decorationGesture = new DecorationGesture(
         item.editKey, item.faceWidth * scene.transform.scale * displayScale, item.faceRoll, scene.viewport.mirror,
@@ -675,7 +712,13 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
 
   moveDecoration(event: PointerEvent): void {
     const gesture = this.decorationGesture;
-    if (!gesture || this.state.capturing()) return;
+    if (this.state.capturing()) return;
+    if (!gesture) {
+      if (event.pointerType === 'mouse') {
+        (event.currentTarget as HTMLCanvasElement).style.cursor = this.decorationAt(event) ? 'grab' : '';
+      }
+      return;
+    }
     const edit = gesture.move(
       event.pointerId, { x: event.clientX, y: event.clientY },
       this.editTogether(gesture.key) ? undefined : this.state.decorationEdits().get(gesture.key),
@@ -684,7 +727,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   finishDecorationEdit(event: PointerEvent): void {
-    if (this.decorationGesture?.remove(event.pointerId)) this.decorationGesture = null;
+    if (this.decorationGesture?.remove(event.pointerId)) {
+      this.decorationGesture = null;
+      (event.currentTarget as HTMLCanvasElement).style.cursor = '';
+    }
   }
 
   selectDecoration(key: string): void {

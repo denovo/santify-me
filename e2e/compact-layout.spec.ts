@@ -49,7 +49,7 @@ test('the app and privacy notice fit a narrow screen at enlarged text size', asy
 });
 
 test('Welcome shows both source actions and Group selfie on compact phones', async ({ page }) => {
-  const selfie = page.getByRole('button', { name: 'Santify me!' });
+  const selfie = page.getByRole('button', { name: 'Take a selfie', exact: true });
   const upload = page.getByRole('button', { name: 'Choose a photo', exact: true });
   const groupSelfie = page.getByRole('button', { name: /Group selfie/ });
 
@@ -91,11 +91,11 @@ test('back actions and the settings disclosure have 44px targets on a narrow pho
   await expectButtonTextToFit(privacyBack);
   await privacyBack.click();
 
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   const back = page.getByRole('button', { name: 'Back to welcome' });
   await expectButtonTextToFit(back);
   await back.press('Enter');
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeFocused();
 
   await page.getByLabel('Choose a photograph').setInputFiles(groupPath);
   await page.getByRole('button', { name: 'Christmas Elf' }).click();
@@ -117,7 +117,7 @@ test('back actions and the settings disclosure have 44px targets on a narrow pho
   await backToEdit.press('Enter');
   await expect(page.getByRole('heading', { name: 'Photo preview' })).toBeFocused();
   await home.press('Enter');
-  await expect(page.getByRole('heading', { name: /Give your profile picture/ })).toBeFocused();
+  await expect(page.getByRole('heading', { name: /Give your photos/ })).toBeFocused();
 });
 
 for (const format of ['square', 'landscape group', 'tall group'] as const) {

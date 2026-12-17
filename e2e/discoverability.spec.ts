@@ -8,7 +8,8 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('free Christmas profile picture maker');
     await expect(page.getByRole('main')).toContainText('up to 12 faces');
-    await expect(page.getByRole('complementary')).toContainText('two to six people');
+    await page.getByText('Frequently asked questions').click();
+    await expect(page.getByText(/two to six people/)).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://santify.me/',
@@ -44,6 +45,6 @@ test('the guide is available when Angular runs and stays out of the editor', asy
   await page.goto('/');
   const guide = page.getByRole('complementary');
   await expect(guide).toBeVisible();
-  await page.getByRole('button', { name: 'Santify me!' }).click();
+  await page.getByRole('button', { name: 'Take a selfie', exact: true }).click();
   await expect(guide).toBeHidden();
 });
