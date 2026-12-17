@@ -55,6 +55,60 @@ test('uploaded photo produces a square export and circular preview', async ({ pa
   expect(externalRequests).toEqual([]);
 });
 
+test('a wide team photo finds and exports all 12 small faces', async ({ page }) => {
+  const buffer = await sharp({ create: { width: 1380, height: 600, channels: 3, background: 'white' } })
+    .composite([0, 1, 2, 3].map(i => ({
+      input: 'e2e/fixtures/group-photo.jpg', left: i % 2 * 690, top: Math.floor(i / 2) * 300,
+    }))).png().toBuffer();
+  await page.goto('/team');
+  await page.getByLabel('Choose a team photograph').setInputFiles({ name: 'team.png', mimeType: 'image/png', buffer });
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(page.locator('#camera-status')).toContainText('12 faces found.');
+  await expect(page.getByRole('button', { name: /Add look manually/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Review photo' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  const original = await sharp(buffer).raw().toBuffer();
+  const { data, info } = await sharp(await (await download).path()).raw().toBuffer({ resolveWithObject: true });
+  expect([info.width, info.height]).toEqual([1380, 600]);
+  const changes = Array(12).fill(0);
+  for (let i = 0; i < data.length; i += 3) {
+    if (Math.abs(data[i] - original[i]) > 50) {
+      changes[Math.floor(i / 3 / 1380 / 300) * 6 + Math.floor((i / 3 % 1380) / 230)]++;
+    }
+  }
+  for (const count of changes) expect(count).toBeGreaterThan(500);
+});
+
+test('a missed face can be decorated, dragged, exported and removed', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Choose a photograph').setInputFiles(photoPath);
+  await page.getByRole('button', { name: 'Classic Santa', exact: true }).click();
+  await expect(page.locator('#camera-status')).toContainText('No face found');
+  await page.getByRole('button', { name: /Add look manually/ }).click();
+  await expect(page.locator('#camera-status')).toContainText('1 added manually');
+  const canvas = page.locator('canvas.photo-frame__overlay');
+  await canvas.scrollIntoViewIfNeeded();
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height * .21;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - box.width * .22, y, { steps: 5 });
+  await page.mouse.up();
+  await page.getByRole('button', { name: 'Move together' }).click();
+  await page.getByRole('button', { name: 'Review photo' }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download photo' }).click();
+  const pixel = await sharp(await (await download).path()).extract({ left: 200, top: 150, width: 1, height: 1 }).raw().toBuffer();
+  expect(pixel[0]).toBeGreaterThan(pixel[1] * 2);
+  await page.getByRole('button', { name: 'Back to edit' }).click();
+  await expect(page.locator('#camera-status')).toContainText('1 added manually');
+  await page.getByRole('button', { name: 'Undo last addition' }).click();
+  await expect(page.locator('#camera-status')).toContainText('No face found');
+  await expect(page.getByRole('button', { name: 'Reset edits' })).toBeHidden();
+});
+
 test('a group photo decorates all three faces in the preview and full-frame download', async ({ page }) => {
   // Test collage made from NASA's public-domain Eileen Collins portrait, via scikit-image's astronaut fixture.
   const groupPath = 'e2e/fixtures/group-photo.jpg';
@@ -65,6 +119,10 @@ test('a group photo decorates all three faces in the preview and full-frame down
   await expect(page.locator('.camera__status')).toHaveText('3 faces found. The whole photo will be saved.');
   const settings = page.getByText('Decoration settings', { exact: true });
   await settings.click();
+  await page.getByRole('button', { name: /Add look manually/ }).click();
+  await expect(page.locator('#manual-decoration option:checked')).toContainText('Manual 1');
+  await page.getByRole('button', { name: 'Undo last addition' }).click();
+  await expect(page.locator('#manual-decoration option:checked')).toContainText('Face');
   await expect(page.getByRole('button', { name: /Festive outfit/ })).toHaveCount(0);
   const canvas = page.locator('canvas.photo-frame__overlay');
   await expect(canvas).toHaveAttribute('width', '690');
@@ -271,6 +329,9 @@ test.describe('tracking progress and recovery', () => {
     await expect(page.locator('.camera__status')).toContainText('We couldn’t track faces.');
     await expect(bypass).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Review photo' })).toBeDisabled();
+    await page.getByRole('button', { name: /Add look manually/ }).click();
+    await expect(page.getByRole('button', { name: 'Review photo' })).toBeEnabled();
+    await page.getByRole('button', { name: 'Undo last addition' }).click();
 
     const square = page.getByRole('button', { name: 'Square avatar' });
     await square.click();

@@ -30,7 +30,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           </figure>
         </div>
         <div class="team__actions">
-          <p>Turn up to six teammates into Santas, elves or even Christmas puddings. Choose from eight festive looks.</p>
+          <p>Turn up to 12 teammates into Santas, elves or even Christmas puddings. Choose from eight festive looks.</p>
           <button class="btn btn--primary" type="button" aria-describedby="upload-status" (click)="fileInput.click()">
             Choose a team photo
           </button>
@@ -65,7 +65,7 @@ import { decodePhoto, UNREADABLE_PHOTO } from '../core/photo-file';
           <img src="art/example-pudding.webp" alt="A laughing woman in a Christmas pudding with holly" width="192" height="192" />
           <img class="welcome__family" src="art/example-santa.webp" alt="A family of four in Santa hats and fluffy beards" width="192" height="192" />
         </div>
-        8 looks · Photos with up to 6 faces
+        8 looks · Photos with up to 12 faces
       </div>
 
       <div class="welcome__actions">

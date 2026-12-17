@@ -18,7 +18,8 @@ type ImageSource = Parameters<MediaPipeFaceLandmarker['detectForVideo']>[0];
 const BODY_INPUT_MAX_EDGE = 512;
 const BODY_INFERENCE_INTERVAL_MS = 150;
 const GROUP_MISSED_DETECTIONS = 6;
-const MAX_GROUP_FACES = 6;
+const MAX_LIVE_FACES = 6;
+export const MAX_PHOTO_FACES = 12;
 let nextGroupTrackId = 1;
 
 // GPU inference on software WebGL (e.g. headless Chromium) blocks the UI
@@ -104,7 +105,7 @@ export class FaceTracker {
           delegate,
         } as const,
         runningMode: mode,
-        numFaces: mode === 'IMAGE' || liveGroup ? MAX_GROUP_FACES : 1,
+        numFaces: mode === 'IMAGE' ? MAX_PHOTO_FACES : liveGroup ? MAX_LIVE_FACES : 1,
         minFaceDetectionConfidence: 0.5,
         minFacePresenceConfidence: 0.5,
         minTrackingConfidence: 0.5,
@@ -138,10 +139,15 @@ export class FaceTracker {
     }
   }
 
-  detectPhoto(image: HTMLImageElement): FacePose[] {
+  async detectPhoto(image: HTMLImageElement): Promise<FacePose[]> {
     if (!this.landmarker) return [];
     try {
       const poses = this.facePoses(this.landmarker.detect(image), image.naturalWidth, image.naturalHeight);
+      const portrait = poses.length === 1 && poses[0].faceWidth > Math.max(image.naturalWidth, image.naturalHeight) * 0.28;
+      if (poses.length < MAX_PHOTO_FACES && !portrait) {
+        await this.scanPhotoTiles(image, poses);
+        if (this.disposed) return [];
+      }
       this.hasFace.set(poses.length > 0);
       return poses
         .sort((a, b) => a.centre.x - b.centre.x || a.centre.y - b.centre.y)
@@ -150,6 +156,43 @@ export class FaceTracker {
       console.error('Photo face inference failed', error);
       this.failTracking();
       return [];
+    }
+  }
+
+  // The detector shrinks the whole frame, losing small faces in team photos.
+  // Overlap by half a tile so a face on a seam gets a second, complete view.
+  private async scanPhotoTiles(image: HTMLImageElement, poses: FacePose[]): Promise<void> {
+    const width = image.naturalWidth / 2;
+    const height = image.naturalHeight / 2;
+    const canvas = document.createElement('canvas');
+    const scale = Math.min(1, 768 / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx || !this.landmarker) return;
+    try {
+      for (const row of [0, 1, 0.5]) {
+        for (const col of [0, 1, 0.5]) {
+          // Yield between synchronous scans so navigation and input still work.
+          await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+          if (this.disposed || !this.landmarker) return;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(image, col * width, row * height, width, height, 0, 0, canvas.width, canvas.height);
+          const result = this.landmarker.detect(canvas);
+          for (const [i, landmarks] of result.faceLandmarks.entries()) {
+            const pose = deriveFacePose(landmarks.map(({ x, y }) => ({
+              x: x + col, y: y + row,
+            })), width, height, result.facialTransformationMatrixes[i]);
+            if (!pose || poses.some(p =>
+              Math.hypot(p.centre.x - pose.centre.x, p.centre.y - pose.centre.y) <
+              Math.max(p.faceWidth, pose.faceWidth) * 0.55)) continue;
+            poses.push(pose);
+            if (poses.length === MAX_PHOTO_FACES) return;
+          }
+        }
+      }
+    } catch {
+      // Extra passes are optional; keep any successful full-frame detections.
     }
   }
 

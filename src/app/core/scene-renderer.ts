@@ -540,9 +540,14 @@ function placePhotoAccessories(
   if (poses.length === 1) {
     return placeSceneAccessories(poses[0], specs, images, 1, bodyPose, animationTimeMs);
   }
-  // Approximate depth from face size so the foreground look wins any overlap.
+  // Newly added manual looks must be on top so they can be dragged away.
+  // Keep automatic looks in approximate depth order.
   return [...poses]
-    .sort((a, b) => a.faceWidth - b.faceWidth)
+    .sort((a, b) => {
+      const manualA = Math.min(0, a.trackId ?? 0);
+      const manualB = Math.min(0, b.trackId ?? 0);
+      return manualB - manualA || a.faceWidth - b.faceWidth;
+    })
     .flatMap((pose) => placeSceneAccessories(pose, specs, images, 1, null, animationTimeMs));
 }
 
@@ -562,7 +567,8 @@ export function drawAvatarPhoto(
   const placed = placePhotoAccessories(poses, specs, images, animationTimeMs, bodyPose);
   // Use the usual portrait framing for one face, and a centred crop for
   // groups and photos without detections.
-  const pose = poses.length === 1 ? poses[0] : null;
+  // A manually dragged look must not pull the crop along with it.
+  const pose = poses.length === 1 && (poses[0].trackId ?? 0) >= 0 ? poses[0] : null;
   const outfitBody = pose && specs.some((spec) => spec.scaleBasis === 'shoulderWidth')
     ? (bodyPose ?? bodyPoseFromFace(pose)) : null;
   const transform = pose

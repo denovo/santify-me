@@ -7,7 +7,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('free Christmas profile picture maker');
-    await expect(page.getByRole('main')).toContainText('up to six faces');
+    await expect(page.getByRole('main')).toContainText('up to 12 faces');
     await expect(page.getByRole('complementary')).toContainText('two to six people');
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
@@ -18,7 +18,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('heading', { name: 'Privacy notice', level: 1 })).toBeVisible();
     await expect(page.getByRole('main')).toContainText('does not upload or keep copies');
     await page.getByRole('link', { name: 'Back to Santify Me!' }).click();
-    await expect(page.getByRole('main')).toContainText('up to six faces');
+    await expect(page.getByRole('main')).toContainText('up to 12 faces');
   });
 });
 

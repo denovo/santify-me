@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { count } from './events';
+import type { ManualLook } from './manual-look';
 import { CHARACTERS, DEFAULT_TOGGLES, type CharacterId, type ToggleId } from './accessory-catalog';
 import type { DecorationEdit, DecorationEdits } from './tracking.types';
 
@@ -44,6 +45,7 @@ export class AppState {
   readonly hatAngle = signal(0);
   readonly accessorySize = signal(100);
   readonly decorationEdits = signal<DecorationEdits>(new Map());
+  readonly manualLooks = signal<readonly ManualLook[]>([]);
 
   private lastAnnouncement = '';
 
@@ -94,6 +96,7 @@ export class AppState {
   }
 
   resetEdits(): void {
+    this.manualLooks.set([]);
     this.hatAngle.set(0);
     this.accessorySize.set(100);
     this.decorationEdits.set(new Map());

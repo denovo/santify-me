@@ -23,7 +23,8 @@ import { count } from '../core/events';
 import { AppNavigation } from '../core/app-navigation.service';
 import { CameraService, classifyCameraError, type CameraErrorKind } from '../core/camera.service';
 import { CaptureService } from '../core/capture.service';
-import { FaceTracker } from '../core/face-tracker.service';
+import { FaceTracker, MAX_PHOTO_FACES } from '../core/face-tracker.service';
+import { manualPose } from '../core/manual-look';
 import { avatarFraming, buildCoverTransform } from '../core/accessory-geometry';
 import { adjustDecoration, canvasPoint, DecorationGesture } from '../core/decoration-gesture';
 import {
@@ -154,11 +155,22 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
             }
           </div>
         </div>
-        <p class="camera__edit-tip">Drag to move. Pinch to resize.</p>
+        <p class="camera__edit-tip">{{ moveTogether() ? 'Drag the whole look. Pinch to resize.' : 'Drag to move. Pinch to resize.' }}</p>
       </section>
       <div class="camera__sidebar">
         <div class="camera__feedback">
           <p id="camera-status" class="camera__status" role="status" aria-atomic="true">{{ statusText() }}</p>
+          @if (state.photo() && previewReady()) {
+            <div class="camera__recovery">
+              <button class="text-btn" type="button" [disabled]="!captureReady() || photoPoses().length >= maxFaces"
+                (click)="addLook()">+ Add look manually</button>
+              @if (state.manualLooks().length) {
+                <button class="chip" type="button" [attr.aria-pressed]="moveTogether()" [class.is-on]="moveTogether()"
+                  (click)="moveTogether.set(!moveTogether())">Move together</button>
+                <button class="text-btn" type="button" [disabled]="!captureReady()" (click)="removeLook()">Undo last addition</button>
+              }
+            </div>
+          }
           <input
             #photoInput hidden type="file" accept="image/*" aria-label="Choose a photograph"
             [attr.aria-invalid]="uploadError() ? 'true' : null"
@@ -308,10 +320,9 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
               <div class="manual-edits">
                 <label for="manual-decoration">Decoration</label>
                 <select #decoration id="manual-decoration"
-                  [value]="selectedDecoration()"
                   (change)="selectDecoration(decoration.value)">
                   @for (option of decorationOptions(); track option.key) {
-                    <option [value]="option.key">{{ option.label }}</option>
+                    <option [value]="option.key" [selected]="option.key === selectedDecoration()">{{ option.label }}</option>
                   }
                 </select>
                 <div class="manual-edits__actions" role="group" aria-label="Move or resize selected decoration">
@@ -338,7 +349,9 @@ const CAMERA_MESSAGES: Record<CameraProblem, string> = {
           } @else {
             <summary>Tips for finding faces</summary>
             @if (state.photo()) {
-              <p>Try a clear photo with people facing the camera in good light. Santify Me can decorate up to six faces in one photo.</p>
+              <p>Try a clear photo with people facing the camera in good light. Decorate up to 12 faces.
+                Missed someone? Add a look manually and drag it into place. Turn off Move together to adjust individual pieces.
+                You can also use the buttons in Decoration settings.</p>
             } @else {
               <p>Face the camera with the light in front of you. Keep your whole face and the top of your head in the frame.</p>
             }
@@ -375,7 +388,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   readonly uploadError = signal('');
   readonly lookPickerOpen = this.navigation.lookPickerOpen;
   readonly hasEdits = computed(() =>
-    this.state.hatAngle() !== 0 || this.state.accessorySize() !== 100 || this.state.decorationEdits().size > 0,
+    this.state.hatAngle() !== 0 || this.state.accessorySize() !== 100 || this.state.decorationEdits().size > 0 ||
+    this.state.manualLooks().length > 0,
   );
   readonly decorationOptions = signal<readonly { key: string; label: string }[]>([]);
   private readonly selectedKey = signal('');
@@ -384,7 +398,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     return options.find(({ key }) => key === this.selectedKey())?.key ?? options[0]?.key ?? '';
   });
   private readonly loadingLook = signal(false);
-  private readonly photoPoses = signal<readonly FacePose[]>([]);
+  readonly maxFaces = MAX_PHOTO_FACES;
+  readonly moveTogether = signal(this.state.manualLooks().length > 0);
+  private readonly detected = signal<readonly FacePose[]>([]);
+  readonly photoPoses = computed(() => [...this.detected(), ...this.state.manualLooks().map(manualPose)]);
   private readonly selfieFaceCount = signal(0);
   private readonly previewMirrored = computed(() => this.state.photo() ? this.state.photoFlipped() : this.state.mirror());
   readonly isGroupPhoto = computed(() => this.photoPoses().length > 1);
@@ -402,7 +419,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       this.state.countdown() === null,
   );
   readonly captureReady = computed(() => this.previewAvailable() && !this.readingPhoto() && !this.loadingLook());
-  readonly canCapture = computed(() => this.captureReady() && this.state.modelState() !== 'error');
+  readonly canCapture = computed(() => this.captureReady() &&
+    (this.state.modelState() !== 'error' || this.state.manualLooks().length > 0));
   readonly canReplacePhoto = computed(() =>
     this.state.photo() !== null && this.previewAvailable() && this.state.modelState() === 'ready' && !this.state.hasFace(),
   );
@@ -520,6 +538,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     if (modelState === 'ready' && this.findingFaces() && !this.previewReady()) return 'Finding faces…';
     const notice = this.state.notice();
     if (notice) return notice;
+    if (this.state.manualLooks().length && this.previewReady()) {
+      return `${this.detected().length} detected · ${this.state.manualLooks().length} added manually. ${
+        this.moveTogether() ? 'Turn off Move together to drag individual pieces.' : 'Drag any decoration to adjust it.'}`;
+    }
     if (modelState === 'error') {
       return 'We couldn’t track faces. Retry tracking or continue without decorations.';
     }
@@ -538,7 +560,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     }
     if (this.state.hasFace()) return this.character()?.photoLine ?? 'Looking tree-mendous. Pick your festive look!';
     return this.state.photo()
-      ? 'No face found. Replace the photo or review it without decorations.'
+      ? 'No face found. Add a look manually or replace the photo.'
       : 'No face found. Move into the light or take a photo without decorations.';
   }
 
@@ -589,6 +611,50 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.state.announce(flipped ? 'Photo flipped' : 'Original photo orientation');
   }
 
+  addLook(): void {
+    const photo = this.state.photo();
+    if (!photo || !this.captureReady() || this.photoPoses().length >= this.maxFaces) return;
+    const trackId = -1 - this.state.manualLooks().length;
+    const edge = Math.min(photo.naturalWidth, photo.naturalHeight);
+    this.state.photoFormat.set('full');
+    const width = Math.min(edge * .3, this.photoPoses()[0]?.faceWidth ?? edge * .3);
+    this.state.manualLooks.update(looks => [...looks, {
+      x: photo.naturalWidth / 2, y: photo.naturalHeight / 2,
+      width, trackId,
+    }]);
+    this.moveTogether.set(true);
+    this.selectedKey.set(`${trackId}:${this.specs()[0]?.id}`);
+    this.overlayRef()?.nativeElement.scrollIntoView({ block: 'nearest' });
+  }
+
+  removeLook(): void {
+    const last = this.state.manualLooks().at(-1);
+    if (!last) return;
+    this.decorationGesture = null;
+    this.state.manualLooks.update(looks => looks.slice(0, -1));
+    this.state.decorationEdits.update(edits => new Map([...edits].filter(([key]) => !key.startsWith(`${last.trackId}:`))));
+    if (!this.state.manualLooks().length) this.moveTogether.set(false);
+  }
+
+  private editTogether(key: string): boolean {
+    return this.moveTogether() && key.startsWith('-');
+  }
+
+  private applyEdit(key: string, edit: ReturnType<typeof adjustDecoration>): void {
+    const photo = this.state.photo();
+    if (!photo || !this.editTogether(key)) {
+      this.state.setDecorationEdit(key, edit);
+      return;
+    }
+    const edge = Math.min(photo.naturalWidth, photo.naturalHeight);
+    this.state.manualLooks.update(looks => looks.map(look => key.startsWith(`${look.trackId}:`) ? {
+      ...look,
+      x: Math.max(0, Math.min(photo.naturalWidth, look.x + edit.offset.x * look.width)),
+      y: Math.max(0, Math.min(photo.naturalHeight, look.y + edit.offset.y * look.width)),
+      width: Math.max(edge * .025, Math.min(edge, look.width * edit.scale)),
+    } : look));
+  }
+
   startDecorationEdit(event: PointerEvent): void {
     if (event.button !== 0 || this.state.capturing()) return;
     const canvas = event.currentTarget as HTMLCanvasElement;
@@ -611,9 +677,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const gesture = this.decorationGesture;
     if (!gesture || this.state.capturing()) return;
     const edit = gesture.move(
-      event.pointerId, { x: event.clientX, y: event.clientY }, this.state.decorationEdits().get(gesture.key),
+      event.pointerId, { x: event.clientX, y: event.clientY },
+      this.editTogether(gesture.key) ? undefined : this.state.decorationEdits().get(gesture.key),
     );
-    if (edit) this.state.setDecorationEdit(gesture.key, edit);
+    if (edit) this.applyEdit(gesture.key, edit);
   }
 
   finishDecorationEdit(event: PointerEvent): void {
@@ -628,11 +695,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const scene = this.previewScene;
     const item = scene?.items.find(({ editKey }) => editKey === this.selectedDecoration());
     if (!scene || !item || this.state.capturing()) return;
-    const edit = this.state.decorationEdits().get(item.editKey);
-    this.state.setDecorationEdit(item.editKey, adjustDecoration(edit, { x, y }, sizeRatio, item.faceRoll, scene.viewport.mirror));
+    const edit = this.editTogether(item.editKey) ? undefined : this.state.decorationEdits().get(item.editKey);
+    this.applyEdit(item.editKey, adjustDecoration(edit, { x, y }, sizeRatio, item.faceRoll, scene.viewport.mirror));
   }
 
   resetEdits(): void {
+    this.moveTogether.set(false);
     this.decorationGesture = null;
     this.state.resetEdits();
     this.lookTriggerRef().nativeElement.focus({ preventScroll: true });
@@ -682,6 +750,8 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     this.state.clearNotice();
     this.state.groupSelfie.set(false);
     this.state.decorationEdits.set(new Map());
+    this.state.manualLooks.set([]);
+    this.moveTogether.set(false);
     this.state.photo.set(image);
     this.tracker.reset();
     await this.preparePreview();
@@ -762,8 +832,10 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
       if (this.disposed) return;
     }
-    this.photoPoses.set(image ? this.tracker.detectPhoto(image) : []);
-    if (image && !this.photoPoses().length && this.state.modelState() === 'ready') count('no_face');
+    const detected = image ? await this.tracker.detectPhoto(image) : [];
+    if (this.disposed) return;
+    this.detected.set(detected.slice(0, this.maxFaces - this.state.manualLooks().length));
+    if (image && !detected.length && this.state.modelState() === 'ready') count('no_face');
     this.previewPrepared.set(true);
     if (!image || this.animated()) this.loop();
   }
@@ -855,10 +927,12 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
     const current = untracked(this.decorationOptions);
     const items = scene.items;
     if (current.length === items.length && current.every(({ key }, index) => key === items[index].editKey)) return;
-    const faces = [...new Set(items.map(({ trackId }) => trackId))].sort((a, b) => a - b);
+    const faces = [...new Set(items.map(({ trackId }) => trackId))].filter(id => id >= 0).sort((a, b) => a - b);
     this.decorationOptions.set(items.map(({ id, editKey, trackId }) => {
       const name = id.replaceAll('-', ' ');
-      return { key: editKey, label: faces.length > 1 ? `${name} — Face ${faces.indexOf(trackId) + 1}` : name };
+      const label = trackId < 0 ? `${name} — Manual ${-trackId}` :
+        faces.length > 1 ? `${name} — Face ${faces.indexOf(trackId) + 1}` : name;
+      return { key: editKey, label };
     }));
   }
 
@@ -921,7 +995,7 @@ export class CameraScreen implements AfterViewInit, OnDestroy {
   }
 
   private async captureNow(withoutDecorations: boolean): Promise<void> {
-    if (!withoutDecorations && this.state.modelState() === 'error') return;
+    if (!withoutDecorations && this.state.modelState() === 'error' && !this.state.manualLooks().length) return;
     const video = this.videoRef()?.nativeElement;
     const photo = this.state.photo();
     const source =
